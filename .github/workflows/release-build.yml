@@ -157,6 +157,16 @@ jobs:
           docker buildx build --platform "linux/$RC_ARCH" --secret id=github_token,env=GH_TOKEN --output "type=docker,dest=release-docker/image.tar,compression=gzip" --tag "pipcloudlab/glean:v$RC_VERSION-$RC_ARCH" --build-arg "APP_VERSION=$RC_VERSION" --build-arg "VCS_REF=$GITHUB_SHA" .
           docker load -i release-docker/image.tar
           node scripts/release-cloud-ci.mjs docker-stage
+      - name: Push arch tag to Docker Hub
+        env:
+          RC_ARCH: ${{ matrix.arch }}
+          RC_VERSION: ${{ inputs.version }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$DOCKERHUB_TOKEN" ]; then echo "Docker Hub secrets 未配置，跳过推送"; exit 0; fi
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+          docker push "pipcloudlab/glean:v$RC_VERSION-$RC_ARCH"
       - uses: actions/upload-artifact@v4
         with:
           name: release-docker-${{ matrix.arch }}
@@ -164,6 +174,27 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
+  docker-hub-publish:
+    # 两个架构 tag 都推完后，组装多架构版本 tag 与 latest（secrets 未配置时跳过）
+    needs: docker
+    if: ${{ !cancelled() && needs.docker.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Assemble multi-arch v<version> and latest on Docker Hub
+        env:
+          RC_VERSION: ${{ inputs.version }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$DOCKERHUB_TOKEN" ]; then echo "Docker Hub secrets 未配置，跳过推送"; exit 0; fi
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+          docker buildx imagetools create -t "pipcloudlab/glean:v$RC_VERSION" \
+            "pipcloudlab/glean:v$RC_VERSION-amd64" \
+            "pipcloudlab/glean:v$RC_VERSION-arm64"
+          docker buildx imagetools create -t "pipcloudlab/glean:latest" \
+            "pipcloudlab/glean:v$RC_VERSION-amd64" \
+            "pipcloudlab/glean:v$RC_VERSION-arm64"
   nas:
     needs: [plan, docker]
     if: contains(fromJSON(needs.plan.outputs.targets), 'fpk') || contains(fromJSON(needs.plan.outputs.targets), 'upk')
