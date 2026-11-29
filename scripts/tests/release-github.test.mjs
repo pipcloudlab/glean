@@ -190,7 +190,7 @@ test("legacy hosted publication stays disabled and unified publication remains v
   assert.ok(metadataStep);
   assert.match(metadataStep.run, /gh api/);
   assert.match(metadataStep.run, /release-r2-links\.mjs/);
-  assert.match(metadataStep.run, /download\.glean\.cn/);
+  assert.match(metadataStep.run, /download\.glean\.pipcloud\.cn/);
   assert.match(metadataStep.run, /mirror_file/);
   assert.match(metadataStep.run, /-X PATCH/);
   assert.match(metadataStep.run, /status=success/);
