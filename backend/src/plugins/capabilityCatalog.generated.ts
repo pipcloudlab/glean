@@ -7,7 +7,7 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-export const EXTENSION_CAPABILITY_CATALOG_DIGEST = "92f21643d12cce01955d6164e01340da5dc97ba293b87d2810f10ca400df86da" as const;
+export const EXTENSION_CAPABILITY_CATALOG_DIGEST = "4b48e4baa8eef012862880840ad141c3264e94cbecde97e38ceed429a91bd511" as const;
 export const EXTENSION_CAPABILITY_CATALOG = deepFreeze({
   "catalogVersion": 1,
   "hostApi": {
@@ -1817,5 +1817,5 @@ export const EXTENSION_CAPABILITY_CATALOG = deepFreeze({
       }
     ]
   },
-  "digest": "92f21643d12cce01955d6164e01340da5dc97ba293b87d2810f10ca400df86da"
+  "digest": "4b48e4baa8eef012862880840ad141c3264e94cbecde97e38ceed429a91bd511"
 } as const);
