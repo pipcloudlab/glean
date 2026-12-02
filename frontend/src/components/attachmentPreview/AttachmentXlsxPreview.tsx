@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Download, Loader2, Upload } from "lucide-react";
+import { Download, Loader2, Table2, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { sheetToTiptapTableHtml } from "@/lib/sheetToTiptapTable";
 import SheetGrid from "@/components/SheetGrid";
 import { loadAttachmentWorkbook } from "@/lib/attachmentXlsx";
 import { workbookSheetToImport, XlsxError, type WorkbookPreviewModel } from "@/lib/sheetXlsx";
@@ -10,9 +11,16 @@ import { downloadAttachment } from "@/lib/downloadFile";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-interface Props { url: string; filename: string; size: number; heightClass?: string }
+interface Props {
+  url: string;
+  filename: string;
+  size: number;
+  heightClass?: string;
+  /** 传入时显示「插入当前笔记」，把当前工作表转成正文可编辑表格 */
+  onInsertNoteTable?: (html: string, title: string, truncated: boolean) => void;
+}
 
-export default function AttachmentXlsxPreview({ url, filename, size, heightClass }: Props) {
+export default function AttachmentXlsxPreview({ url, filename, size, heightClass, onInsertNoteTable }: Props) {
   const { t } = useTranslation();
   const [workbook, setWorkbook] = useState<WorkbookPreviewModel | null>(null);
   const [loading, setLoading] = useState(true);
@@ -88,11 +96,22 @@ export default function AttachmentXlsxPreview({ url, filename, size, heightClass
     }
   };
 
+  const insertIntoNote = () => {
+    if (!sheet || !onInsertNoteTable) return;
+    const result = sheetToTiptapTableHtml(importData || sheet.data);
+    if (!result.html) {
+      toast.error(t("xlsxPreview.empty"));
+      return;
+    }
+    onInsertNoteTable(result.html, sheet.name, result.truncated);
+  };
+
   return (
     <section className={cn("flex min-w-0 flex-col bg-app-bg", heightClass)} data-xlsx-preview>
       <div className="flex flex-wrap items-center gap-2 border-b border-app-border p-2 text-xs text-tx-secondary">
         <span className="min-w-0 flex-1">{t("xlsxPreview.readOnly")}</span>
         <button type="button" onClick={() => void download()} className="flex items-center gap-1 rounded px-2 py-1 hover:bg-app-hover"><Download size={14} />{t("xlsxPreview.download")}</button>
+        {sheet && onInsertNoteTable && <button type="button" disabled={busy} onClick={insertIntoNote} className="flex items-center gap-1 rounded px-2 py-1 hover:bg-app-hover disabled:opacity-40"><Table2 size={14} />{t("xlsxPreview.insertIntoNote")}</button>}
         {sheet && <button type="button" disabled={busy || Boolean(tooManyImportCells)} onClick={() => void importSheet()} className="flex items-center gap-1 rounded px-2 py-1 hover:bg-app-hover disabled:opacity-40">{busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}{t("xlsxPreview.import")}</button>}
       </div>
       {destinations && <div className="flex flex-wrap items-center gap-2 border-b border-app-border p-2 text-xs text-tx-secondary">

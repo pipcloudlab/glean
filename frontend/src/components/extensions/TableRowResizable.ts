@@ -134,6 +134,19 @@ function rowResizePlugin(): Plugin {
     if (!target.contains(tr)) return null;
     return tr;
   }
+  // 列宽拖拽热区在单元格右边界（columnResizing 的 handleWidth 默认 5px）。
+  // 这里放宽到 8px，命中时让位给列宽拖拽，避免行高手柄抢事件导致「列宽拖不动」。
+  function isNearColumnResizeEdge(x: number, y: number): boolean {
+    const stack = typeof document.elementsFromPoint === "function"
+      ? document.elementsFromPoint(x, y)
+      : [];
+    const cell = stack
+      .map((element) => (element as HTMLElement).closest?.("td, th"))
+      .find(Boolean) as HTMLElement | null;
+    if (!cell) return false;
+    const rect = cell.getBoundingClientRect();
+    return rect.right - x <= 8;
+  }
   function getRowDocPos(view: EditorView, rowEl: HTMLTableRowElement): number | null {
     // 让 prosemirror 帮我们算 <tr> 节点在 doc 中的位置
     // 取 <tr> 第一个文本子节点的 posAtDOM 然后回溯到 row 起点
@@ -162,6 +175,11 @@ function rowResizePlugin(): Plugin {
         const target = view.dom as HTMLElement;
         const rowEl = findRowAtY(target, x, y);
         if (!rowEl) {
+          hideHandle();
+          return;
+        }
+        // 列边框附近不显示行高手柄，把命中让给列宽拖拽
+        if (isNearColumnResizeEdge(x, y)) {
           hideHandle();
           return;
         }
@@ -216,6 +234,8 @@ function rowResizePlugin(): Plugin {
         if (!handleEl || handleEl.style.display === "none") return;
         const rowEl = (handleEl as unknown as { _rowEl?: HTMLTableRowElement })._rowEl;
         if (!rowEl) return;
+        // 列边框附近交给 columnResizing，避免行高拖拽吞掉列宽拖拽
+        if (isNearColumnResizeEdge(e.clientX, e.clientY)) return;
         // 仅当鼠标在手柄区域内才开始拖拽
         const handleRect = handleEl.getBoundingClientRect();
         if (

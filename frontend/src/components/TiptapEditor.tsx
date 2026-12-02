@@ -20,6 +20,8 @@ import { Plugin, PluginKey } from "prosemirror-state";
 // 懒加载 docx 内联预览：office 解析器（fflate + 自研 OOXML parser）有几十 KB，
 // 而绝大多数会话不会点 docx 附件，所以拆出去按需拉。
 const DocxAttachmentPreview = lazy(() => import("@/office/word/DocxAttachmentPreview"));
+// xlsx 附件插入正文：懒加载预览组件，避免把 OOXML 解析器打进首屏
+const XlsxAttachmentPreview = lazy(() => import("@/components/attachmentPreview/AttachmentXlsxPreview"));
 // 复用的附件详情抽屉（与 FileManager 同一份实现）
 import AttachmentDetailDrawer from "@/components/attachmentDetail/AttachmentDetailDrawer";
 import AttachmentLibraryPicker from "@/components/AttachmentLibraryPicker";
@@ -430,6 +432,92 @@ function extractImagesFromRtf(rtf: string): string[] {
   return result;
 }
 
+/**
+ * 外部表格粘贴清洗（Excel / WPS / 网页）。
+ * ------------------------------------------------------------
+ * Tiptap 的 table schema 只接受 table > tr > td/th，且不解析原生 <colgroup>。
+ * 外部剪贴板常带 thead/tbody、colgroup、固定宽高 inline style，直接交给
+ * ProseMirror 会出现列宽错位、表格被拆散或样式丢失。
+ *
+ * 这里做「最小可解析化」：
+ *   1) 展平 thead/tbody/tfoot（保留 tr）
+ *   2) 删除 colgroup/col（Tiptap 只认单元格上的 colwidth）
+ *   3) 删除 table/tr/td/th 的宽高与边框属性
+ *   4) 单元格 style 白名单只留 text-align / vertical-align，并同步 align 属性
+ *
+ * 应用内复制（data-pm-slice / data-glean-*）整体跳过，避免破坏保真元数据。
+ */
+function cleanPastedTablesForPaste(root: HTMLElement): void {
+  if (typeof root.querySelector !== "function") return;
+  const tables = Array.from(root.querySelectorAll("table")) as HTMLTableElement[];
+  if (tables.length === 0) return;
+  // 应用内复制：保留原样
+  if (root.querySelector("[data-pm-slice]")) return;
+
+  for (const table of tables) {
+    if (
+      table.hasAttribute("data-glean-table-aligns")
+      || table.hasAttribute("data-glean-table-colgroup")
+      || table.hasAttribute("data-glean-table-width")
+    ) {
+      continue;
+    }
+
+    // 1) 展平 section 包裹
+    for (const section of Array.from(table.querySelectorAll("thead, tbody, tfoot"))) {
+      const parent = section.parentNode;
+      if (!parent) continue;
+      while (section.firstChild) parent.insertBefore(section.firstChild, section);
+      parent.removeChild(section);
+    }
+
+    // 2) 删除 colgroup / col
+    for (const node of Array.from(table.querySelectorAll("colgroup, col"))) {
+      node.parentNode?.removeChild(node);
+    }
+
+    // 3) 表格自身尺寸与边框
+    for (const name of ["width", "height", "border", "cellpadding", "cellspacing"]) {
+      table.removeAttribute(name);
+    }
+    table.removeAttribute("style");
+
+    // 4) 行与单元格
+    for (const tr of Array.from(table.querySelectorAll("tr"))) {
+      tr.removeAttribute("height");
+      tr.removeAttribute("style");
+    }
+    for (const cell of Array.from(table.querySelectorAll("td, th"))) {
+      cell.removeAttribute("width");
+      cell.removeAttribute("height");
+      const style = (cell.getAttribute("style") || "").trim();
+      const kept: string[] = [];
+      const horizontal = /(?:^|;)\s*text-align\s*:\s*([^;]+)/i.exec(style);
+      if (horizontal) {
+        const value = horizontal[1].trim();
+        kept.push(`text-align: ${value}`);
+        const normalized = value.toLowerCase();
+        if (normalized === "left" || normalized === "center" || normalized === "right") {
+          cell.setAttribute("align", normalized);
+        }
+      }
+      const vertical = /(?:^|;)\s*vertical-align\s*:\s*([^;]+)/i.exec(style);
+      if (vertical) kept.push(`vertical-align: ${vertical[1].trim()}`);
+      if (kept.length > 0) cell.setAttribute("style", kept.join("; "));
+      else cell.removeAttribute("style");
+    }
+  }
+
+  // 兜底：源 HTML 可能已有 <p><table> 的非法包装，拆开避免 ProseMirror 丢表格
+  for (const table of Array.from(root.querySelectorAll("p > table"))) {
+    const paragraph = table.parentElement;
+    if (!paragraph) continue;
+    if (paragraph.childNodes.length === 1 && !(paragraph.textContent || "").trim()) {
+      paragraph.replaceWith(table);
+    }
+  }
+}
+
 function normalizePastedHtmlForBlocks(html: string): { html: string; imageStats: RescueStats; isWordSource: boolean } {
   const empty: RescueStats = { total: 0, rescued: 0, failed: 0 };
   if (!html) return { html, imageStats: empty, isWordSource: false };
@@ -444,14 +532,19 @@ function normalizePastedHtmlForBlocks(html: string): { html: string; imageStats:
     //    避免后续 PM DOMParser 把"src 是占位 / 空 / 相对路径"的 <img> 节点丢掉。
     const imageStats = rescuePastedImages(root);
 
+    // 0.5) 清洗外部表格：统一成 Tiptap 可稳定解析的最简结构
+    cleanPastedTablesForPaste(root);
+
     // 1) 顶层 <div> 直接替换为 <p>（保留内部内联内容）
     //    注意只处理"直接子节点层"，不递归改动引用/表格内的 <div>。
+    //    守卫：含表格/列表/代码块/引用等块级后代的 div 不能变成 <p>，
+    //    否则会产生 <p><table> 这种非法结构，ProseMirror 解析时表格被拆散。
     Array.from(root.children).forEach((child) => {
-      if (child.tagName === "DIV") {
-        const p = doc.createElement("p");
-        while (child.firstChild) p.appendChild(child.firstChild);
-        child.replaceWith(p);
-      }
+      if (child.tagName !== "DIV") return;
+      if (child.querySelector("table, ul, ol, pre, blockquote, dl, figure")) return;
+      const p = doc.createElement("p");
+      while (child.firstChild) p.appendChild(child.firstChild);
+      child.replaceWith(p);
     });
 
     // 2) 递归遍历 block 元素内部：<p>/<h1..h6>/<li>/<blockquote> 里若出现顶层 <br>，
@@ -1480,7 +1573,7 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
   // 采用 attachmentId 走 api.files.get 拿完整详情（包含外链分享 / 重命名 / 引用列表），
   // 与文件管理抽屉体验一致。
   const [attachmentPreview, setAttachmentPreview] = useState<
-    { id: string; isDocx: boolean } | null
+    { id: string; isDocx: boolean; isXlsx: boolean } | null
   >(null);
   const [attachmentLibraryOpen, setAttachmentLibraryOpen] = useState(false);
   const attachmentLibraryAnchorRef = useRef<AsyncInsertAnchor | null>(null);
@@ -1572,9 +1665,11 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
 
   const showAttachmentDetail = useCallback((detail: FileDetail) => {
     setLinkBubble((current) => (current.open ? { ...current, open: false } : current));
+    const kind = detectAttachmentPreviewKind(detail.mimeType, detail.filename);
     setAttachmentPreview({
       id: detail.id,
-      isDocx: detectAttachmentPreviewKind(detail.mimeType, detail.filename) === "docx",
+      isDocx: kind === "docx",
+      isXlsx: kind === "xlsx",
     });
   }, []);
 
@@ -6681,7 +6776,28 @@ const TiptapEditor = forwardRef<NoteEditorHandle, TiptapEditorProps>(function Ti
                     />
                   </Suspense>
                 )
-              : undefined
+              : attachmentPreview.isXlsx
+                ? (detail) => (
+                    <Suspense fallback={<div className="p-6 text-xs text-tx-tertiary">加载预览组件…</div>}>
+                      <XlsxAttachmentPreview
+                        url={resolveAttachmentUrl(detail.url)}
+                        filename={detail.filename}
+                        size={detail.size}
+                        onInsertNoteTable={(html, _title, truncated) => {
+                          const inserted = editor.chain().focus().insertContent(html).run();
+                          if (!inserted) {
+                            toast.error(t("xlsxPreview.insertIntoNoteFailed", { defaultValue: "插入表格失败" }));
+                            return;
+                          }
+                          setAttachmentPreview(null);
+                          toast.success(truncated
+                            ? t("xlsxPreview.insertIntoNoteTruncated", { defaultValue: "工作表过大，已截断后插入" })
+                            : t("xlsxPreview.insertIntoNoteDone", { defaultValue: "已插入到笔记正文" }));
+                        }}
+                      />
+                    </Suspense>
+                  )
+                : undefined
           }
         />
       )}

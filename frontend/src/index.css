@@ -843,6 +843,8 @@ html[data-code-theme="solarized-light"] {
 /* ===== Table 琛ㄦ牸锛堝弬鑰冧负鐭ョ瑪璁帮細鎸夊唴瀹硅嚜閫傚簲瀹藉害锛屾敮鎸佸垪瀹芥嫋鎷斤級 ===== */
 .ProseMirror .tableWrapper {
   overflow-x: auto;
+  /* 宽表格在容器内横向滚动，不能撑破编辑区 */
+  max-width: 100%;
   margin: 1rem 0;
   padding: 2px 0;
 }
@@ -853,7 +855,7 @@ html[data-code-theme="solarized-light"] {
   width: auto;
   max-width: none;
   table-layout: fixed;
-  border-radius: 6px;
+  /* border-collapse: collapse 下圆角不生效，去掉以免造成边框视觉噪音 */
   border: 1px solid var(--color-border);
 }
 
@@ -887,6 +889,8 @@ html[data-code-theme="solarized-light"] {
 .tiptap-row-resize-handle {
   /* 閫忔槑鐑尯锛屾墿灞曟€ф洿濂斤紱閫氳繃 ::before 鐢诲彲瑙佺殑妯嚎 */
   background: transparent !important;
+  /* 让鼠标事件穿透到单元格边框，避免吞掉 columnResizing 的列宽拖拽 */
+  pointer-events: none;
 }
 .tiptap-row-resize-handle::before {
   content: "";
@@ -952,7 +956,8 @@ body.density-compact {
   padding: 0.5rem 0.75rem;
   text-align: center;
   vertical-align: middle;
-  min-width: 60px;
+  /* 不放 min-width：最小列宽由 columnResizing 的 cellMinWidth 控制，
+     否则 Excel 的小列宽（<60px）会被 CSS 顶宽，导致与 colgroup 不一致而错位 */
   font-size: 0.875rem;
   line-height: 1.5;
   word-break: break-word;
@@ -974,8 +979,10 @@ body.density-compact {
 }
 
 /* 琛ㄦ牸閫変腑鐘舵€侊紙Tiptap table 鎵╁睍锛?*/
-.ProseMirror .selectedCell {
-  background: rgba(var(--color-accent-primary-rgb, 59, 130, 246), 0.1);
+.ProseMirror td.selectedCell,
+.ProseMirror th.selectedCell {
+  /* 提高特异性，避免被 tr:nth-child(even) td 的斑马纹覆盖 */
+  background: rgba(var(--color-accent-primary-rgb, 59, 130, 246), 0.16);
 }
 
 .ProseMirror img {

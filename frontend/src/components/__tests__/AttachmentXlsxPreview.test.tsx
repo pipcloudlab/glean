@@ -76,4 +76,23 @@ describe("Excel attachment preview", () => {
     await act(async () => button("导入工作表").click());
     expect(mocks.create).not.toHaveBeenCalled(); expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining("工作区已切换"));
   });
+  it("inserts the current worksheet into the note when a handler is provided", async () => {
+    const onInsertNoteTable = vi.fn();
+    const buffer = await workbookFixture([{ name: "预算", xml: dataWorksheet }]);
+    fetchMock.mockResolvedValue({ ok: true, headers: new Headers(), arrayBuffer: async () => buffer });
+    await act(async () => root.render(
+      <AttachmentXlsxPreview url="/attachment.xlsx" filename="预算.xlsx" size={123} onInsertNoteTable={onInsertNoteTable} />,
+    ));
+    for (let i = 0; i < 50 && host.textContent?.includes("正在加载"); i++) {
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+    }
+    await act(async () => button("插入当前笔记").click());
+    expect(onInsertNoteTable).toHaveBeenCalledTimes(1);
+    const [html, title, truncated] = onInsertNoteTable.mock.calls[0];
+    expect(html).toContain("<th");
+    expect(html).not.toContain("thead");
+    expect(html).toContain("房租");
+    expect(title).toBe("预算");
+    expect(truncated).toBe(false);
+  });
 });
