@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 校验一个版本的热更新产物：签名、摘要、文件清单、命名，以及（可选）与源码提交的壳指纹是否一致。
 //
-//   node scripts/hot-update/verify.mjs --dir release-hot --version X.Y.Z [--commit SHA] [--check-runtime]
+//   node scripts/hot-update/verify.mjs --dir release-hot --version X.Y.Z [--tag vX.Y.Z] [--commit SHA] [--check-runtime]
 //
 // 公钥默认读入库的 hot-update/public-keys.json；只有测试会用 --keys 指向临时公钥。
 import { readdir, readFile } from "node:fs/promises";
@@ -37,6 +37,7 @@ function checkContent(target, entries, manifest) {
 export async function verifyBundles({
   dir,
   version,
+  tag,
   keysFile = path.join(DEFAULT_REPO_ROOT, "hot-update/public-keys.json"),
   commit,
   checkRuntime = false,
@@ -60,7 +61,7 @@ export async function verifyBundles({
       throw new Error(`${target} 的 runtimeVersion ${manifest.runtimeVersion} 与源码计算的 ${runtime[target]} 不一致`);
     }
     if (commit && manifest.commit !== commit) throw new Error(`${target} 清单的 commit 不是 ${commit}`);
-    if (JSON.stringify(manifest.urls) !== JSON.stringify(bundleUrls(`v${version}`, assets.zip))) throw new Error(`${target} 清单的下载地址不符`);
+    if (JSON.stringify(manifest.urls) !== JSON.stringify(bundleUrls(tag || `v${version}`, assets.zip))) throw new Error(`${target} 清单的下载地址不符`);
     if (!names.includes(assets.zip)) throw new Error(`缺少 ${assets.zip}`);
     const zip = await readFile(path.join(dir, assets.zip));
     if (zip.length !== manifest.size || sha256Hex(zip) !== manifest.sha256) throw new Error(`${assets.zip} 的大小或 SHA-256 与清单不符`);
@@ -79,6 +80,7 @@ async function main() {
     options: {
       dir: { type: "string" },
       version: { type: "string" },
+      tag: { type: "string" },
       keys: { type: "string" },
       commit: { type: "string" },
       "check-runtime": { type: "boolean", default: false },
@@ -88,6 +90,7 @@ async function main() {
   const results = await verifyBundles({
     dir: values.dir && path.resolve(values.dir),
     version: values.version,
+    tag: values.tag,
     commit: values.commit,
     checkRuntime: values["check-runtime"],
     ...(values.keys ? { keysFile: path.resolve(values.keys) } : {}),

@@ -101,7 +101,7 @@ export function validateManifest(manifest, { draft = false } = {}) {
   return manifest;
 }
 
-export function buildDraftManifest({ target, version, runtimeVersion, commit, commitTime, zip, files, revokedBundleIds = [] }) {
+export function buildDraftManifest({ target, version, tag, runtimeVersion, commit, commitTime, zip, files, revokedBundleIds = [] }) {
   const sha256 = sha256Hex(zip);
   const names = assetNames(target, version, runtimeVersion);
   const manifest = orderManifest({
@@ -118,7 +118,7 @@ export function buildDraftManifest({ target, version, runtimeVersion, commit, co
     size: zip.length,
     sha256,
     zipSignature: null,
-    urls: bundleUrls(`v${version}`, names.zip),
+    urls: bundleUrls(tag || `v${version}`, names.zip),
     files,
     revokedBundleIds: [...revokedBundleIds],
   });

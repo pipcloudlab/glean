@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 用本次构建好的 frontend/dist、backend/dist 等产物生成热更新包和未签名的清单草稿。
 //
-//   node scripts/hot-update/build-bundles.mjs --out release-hot [--version X.Y.Z]
+//   node scripts/hot-update/build-bundles.mjs --out release-hot [--version X.Y.Z] [--tag vX.Y.Z]
 //
 // 输出：glean-hot-<target>-<version>.zip 和 draft-<target>.json；草稿由 sign.mjs 签名后删除。
 import { execFileSync } from "node:child_process";
@@ -80,7 +80,7 @@ export async function collectBundleFiles(repoRoot) {
   return { android: frontend, desktop };
 }
 
-export async function buildBundles({ repoRoot = DEFAULT_REPO_ROOT, outDir, version } = {}) {
+export async function buildBundles({ repoRoot = DEFAULT_REPO_ROOT, outDir, version, tag } = {}) {
   if (!outDir) throw new Error("需要 --out 输出目录");
   const pkg = JSON.parse(await readFile(path.join(repoRoot, "package.json"), "utf8"));
   if (version && version !== pkg.version) throw new Error(`--version ${version} 与 package.json 的 ${pkg.version} 不一致`);
@@ -103,6 +103,7 @@ export async function buildBundles({ repoRoot = DEFAULT_REPO_ROOT, outDir, versi
     const draft = buildDraftManifest({
       target,
       version: releaseVersion,
+      tag,
       runtimeVersion: runtime[target],
       commit,
       commitTime,
@@ -118,8 +119,8 @@ export async function buildBundles({ repoRoot = DEFAULT_REPO_ROOT, outDir, versi
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { out: { type: "string" }, version: { type: "string" }, repo: { type: "string" } } });
-  const results = await buildBundles({ repoRoot: values.repo ? path.resolve(values.repo) : DEFAULT_REPO_ROOT, outDir: values.out && path.resolve(values.out), version: values.version });
+  const { values } = parseArgs({ options: { out: { type: "string" }, version: { type: "string" }, tag: { type: "string" }, repo: { type: "string" } } });
+  const results = await buildBundles({ repoRoot: values.repo ? path.resolve(values.repo) : DEFAULT_REPO_ROOT, outDir: values.out && path.resolve(values.out), version: values.version, tag: values.tag });
   for (const item of results) {
     console.log(`[hot-update] ${item.target}: ${item.zip} ${item.size} bytes, ${item.files} files, runtime ${item.runtimeVersion}, bundle ${item.bundleId}`);
   }
