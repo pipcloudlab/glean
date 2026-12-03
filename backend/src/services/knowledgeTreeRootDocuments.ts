@@ -146,13 +146,14 @@ export function createKnowledgeChild(input: {
   actorUserId: string;
   workspaceId: string | null;
   parentId: string | null;
-  nodeType: "folder" | "note" | "markdown" | "word" | "mindmap" | "sheet";
+  nodeType: "folder" | "note" | "markdown" | "word" | "mindmap" | "sheet" | "office";
   title: string;
   encryptedContent?: string;
   encryptedNoteId?: string;
   noteId?: string;
   contentFormat?: "plaintext";
   sheetData?: unknown;
+  officeDocType?: "word" | "excel";
   db?: Database.Database;
 }): KnowledgeTreeNode {
   if (input.parentId !== null) {

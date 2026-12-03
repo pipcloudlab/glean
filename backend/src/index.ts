@@ -56,6 +56,7 @@ import icloudRouter from "./routes/icloud";
 import mindmapsRouter from "./routes/mindmaps";
 import mindmapFoldersRouter from "./routes/mindmap-folders";
 import sheetsRouter from "./routes/sheets";
+import officeRouter, { handleOfficeFile, handleOfficeCallback } from "./routes/office";
 import diaryRouter, { handleDownloadDiaryImage } from "./routes/diary";
 import journalsRouter from "./routes/journals";
 import urlImportRouter from "./routes/url-import";
@@ -123,6 +124,36 @@ const app = new Hono();
 // Preserve legacy route-level error payloads; normalize only uncaught exceptions.
 app.onError(handleUnhandledRequestError);
 app.use("*", requestErrorTracing);
+
+// OnlyOffice Document Server 的源：用于 CSP 放行 api.js（script-src）与编辑器 iframe（frame-src）。
+function onlyOfficeCspOrigin(): string {
+  const raw = (process.env.ONLYOFFICE_URL || "").trim();
+  if (!raw) return "";
+  try {
+    return ` ${new URL(raw).origin}`;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * index.html 内联了 <meta> CSP（Electron / file:// 场景也生效），其 script-src
+ * 是固定的 'self'。浏览器会取 meta 与响应头的交集，因此必须把 OnlyOffice 源
+ * 同时注入 meta，否则动态加载 api.js 会被静默拦截。
+ */
+function injectOnlyOfficeIntoMetaCsp(html: string): string {
+  const origin = onlyOfficeCspOrigin().trim();
+  if (!origin) return html;
+  return html.replace(
+    /(<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*content=)(["'])([\s\S]*?)\2(\s*\/?>)/i,
+    (matched, head: string, quote: string, policy: string, tail: string) => {
+      if (policy.includes(origin)) return matched;
+      if (!/script-src/i.test(policy)) return matched;
+      const patched = policy.replace(/script-src([^;]*);/i, (_segment, sources: string) => `script-src${sources} ${origin};`);
+      return `${head}${quote}${patched}${quote}${tail}`;
+    },
+  );
+}
 
 function normalizeProxyCompatibilityPath(pathname: string): string {
   if (pathname === "/public/api" || pathname.startsWith("/public/api/")) {
@@ -314,13 +345,13 @@ app.use("/api/shared/*", async (c, next) => {
     "Content-Security-Policy",
     [
       "default-src 'self'",
-      "script-src 'self' 'wasm-unsafe-eval'",
+      "script-src 'self' 'wasm-unsafe-eval'" + onlyOfficeCspOrigin(),
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
       "connect-src 'self' ws: wss:",
       "media-src 'self' blob: https:",
-      "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.bilibili.com https://v.qq.com https://player.vimeo.com",
+      "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.bilibili.com https://v.qq.com https://player.vimeo.com" + onlyOfficeCspOrigin(),
       "object-src 'none'",
       "base-uri 'self'",
       "frame-ancestors 'none'",
@@ -459,6 +490,11 @@ app.get("/api/task-attachments/:id", handleDownloadTaskAttachment);
 //   注意路径具体：/api/diary/attachments/:id，必须比 diaryRouter（在 JWT 之后挂的
 //   /api/diary/*）注册得**更早**，否则会被 JWT 中间件拦截。
 app.get("/api/diary/attachments/:id", handleDownloadDiaryImage);
+
+// OnlyOffice Document Server 不携带 Glean JWT：文件下载与保存回调在 JWT 中间件之前注册，
+// 由签名 URL（noteId + 过期时间 + HMAC）自行鉴权。编辑器配置接口仍需 JWT。
+app.get("/api/office/file/:noteId", handleOfficeFile);
+app.post("/api/office/callback/:noteId", handleOfficeCallback);
 
 // 高熵 capability token + 可选 HMAC，自身完成鉴权；外部系统不会携带 Glean JWT。
 app.route("/api/automation/webhooks", automationWebhookRouter);
@@ -657,6 +693,7 @@ app.route("/api/icloud", icloudRouter);
 app.route("/api/mindmaps", mindmapsRouter);
 app.route("/api/mindmap-folders", mindmapFoldersRouter);
 app.route("/api/sheets", sheetsRouter);
+app.route("/api/office", officeRouter);
 app.route("/api/diary", diaryRouter);
 app.route("/api/journals", journalsRouter);
 app.route("/api/url-import", urlImportRouter);
@@ -902,13 +939,21 @@ if (process.env.NODE_ENV === "production") {
     if (filePath) {
       const ext = path.extname(filePath).toLowerCase();
       const contentType = mimeTypes[ext] || "application/octet-stream";
-      const stat = await fs.promises.stat(filePath);
-      const assetHeaders = createStaticAssetHeaders(c.req.path, filePath, stat);
-      for (const [name, value] of Object.entries(assetHeaders)) c.header(name, value);
-      if (isStaticAssetNotModified(c.req.raw.headers, assetHeaders)) {
-        return c.body(null, 304);
+      const isHtml = contentType.startsWith("text/html");
+      if (!isHtml) {
+        const stat = await fs.promises.stat(filePath);
+        const assetHeaders = createStaticAssetHeaders(c.req.path, filePath, stat);
+        for (const [name, value] of Object.entries(assetHeaders)) c.header(name, value);
+        if (isStaticAssetNotModified(c.req.raw.headers, assetHeaders)) {
+          return c.body(null, 304);
+        }
       }
       const content = await fs.promises.readFile(filePath);
+      if (isHtml) {
+        // HTML 会被注入 OnlyOffice 源，禁止缓存/304，避免浏览器复用旧 CSP。
+        c.header("Cache-Control", "no-store");
+        return c.body(injectOnlyOfficeIntoMetaCsp(content.toString("utf-8")), 200, { "Content-Type": contentType });
+      }
       return c.body(content, 200, { "Content-Type": contentType });
     }
     if (path.extname(c.req.path) !== "") {
@@ -917,30 +962,26 @@ if (process.env.NODE_ENV === "production") {
     // SPA fallback：返回 index.html
     const indexPath = path.join(frontendDist, "index.html");
     if (fs.existsSync(indexPath)) {
-      const stat = await fs.promises.stat(indexPath);
-      const assetHeaders = createStaticAssetHeaders(c.req.path, indexPath, stat);
-      for (const [name, value] of Object.entries(assetHeaders)) c.header(name, value);
-      if (isStaticAssetNotModified(c.req.raw.headers, assetHeaders)) {
-        return c.body(null, 304);
-      }
+      // index.html 会按环境注入 OnlyOffice 源，必须 no-store，避免 304 复用旧 CSP。
+      c.header("Cache-Control", "no-store");
       // SEC-XSS-01-C-RV1: CSP 必须加在 HTML document 响应上才对浏览器生效
       c.header(
         "Content-Security-Policy",
         [
           "default-src 'self'",
-          "script-src 'self' 'wasm-unsafe-eval'",
+          "script-src 'self' 'wasm-unsafe-eval'" + onlyOfficeCspOrigin(),
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https:",
           "font-src 'self' data:",
           "connect-src 'self' ws: wss: https://raw.githubusercontent.com/pipcloudlab/glean/main/frontend/public/holidays/",
           "media-src 'self' blob: https:",
-          `frame-src ${getApplicationV3FeatureFlags().appPages ? "'self' " : ""}https://www.youtube.com https://www.youtube-nocookie.com https://player.bilibili.com https://v.qq.com https://player.vimeo.com`,
+          `frame-src ${getApplicationV3FeatureFlags().appPages ? "'self' " : ""}https://www.youtube.com https://www.youtube-nocookie.com https://player.bilibili.com https://v.qq.com https://player.vimeo.com` + onlyOfficeCspOrigin(),
           "object-src 'none'",
           "base-uri 'self'",
           "frame-ancestors 'none'",
         ].join("; "),
       );
-      return c.html(await fs.promises.readFile(indexPath, "utf-8"));
+      return c.html(injectOnlyOfficeIntoMetaCsp(await fs.promises.readFile(indexPath, "utf-8")));
     }
     return c.json({ error: "Not Found" }, 404);
   });

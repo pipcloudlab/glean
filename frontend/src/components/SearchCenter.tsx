@@ -25,6 +25,7 @@ import { useNoteLoader } from "@/hooks/useNoteLoader";
 import { api } from "@/lib/api";
 import { pushMindMapAppPath } from "@/lib/mindMapDeepLink";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
+import { pushOfficeAppPath } from "@/lib/officeDeepLink";
 import { searchIncludingExcludedNotebooks } from "@/lib/searchNotebookExclusions";
 import { highlightTextNode, sanitizeSearchHtml } from "@/lib/searchHighlight";
 import { cn } from "@/lib/utils";
@@ -301,6 +302,15 @@ export default function SearchCenter() {
       actions.setMobileSidebar(false);
       updateMountedSidebarSearch("");
       pushSheetAppPath(result.id);
+      setOpeningId(null);
+      return;
+    }
+    if (result.noteType === "office-word" || result.noteType === "office-excel") {
+      actions.clearSelectedTags();
+      actions.setSearchQuery("");
+      actions.setMobileSidebar(false);
+      updateMountedSidebarSearch("");
+      pushOfficeAppPath(result.id);
       setOpeningId(null);
       return;
     }

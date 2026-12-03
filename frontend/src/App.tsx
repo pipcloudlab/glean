@@ -29,6 +29,7 @@ import TaskCenter from "@/components/TaskCenter";
 import TrashPage from "@/features/trash/TrashPage";
 import MindMapCenter from "@/components/MindMapEditor";
 import SheetEditor from "@/components/SheetEditor";
+import OfficeEditor from "@/components/OfficeEditor";
 import AIChatPanel from "@/components/AIChatPanel";
 import DiaryCenter from "@/components/DiaryCenter";
 import FileManager from "@/components/FileManager";
@@ -99,6 +100,11 @@ import {
   parseSheetAppPath,
   type SheetAppRoute,
 } from "@/lib/sheetDeepLink";
+import {
+  getCurrentOfficeAppRoute,
+  parseOfficeAppPath,
+  type OfficeAppRoute,
+} from "@/lib/officeDeepLink";
 import {
   clearAuthTokens,
   fetchWithAuthRefresh,
@@ -399,6 +405,7 @@ function AppLayout() {
   const aiAvailable = useAIConnectionAvailable();
   const [mindMapRoute, setMindMapRoute] = useState<MindMapAppRoute>(() => getCurrentMindMapAppRoute());
   const [sheetRoute, setSheetRoute] = useState<SheetAppRoute>(() => getCurrentSheetAppRoute());
+  const [officeRoute, setOfficeRoute] = useState<OfficeAppRoute>(() => getCurrentOfficeAppRoute());
   const [pluginAppRoute, setPluginAppRoute] = useState(() => parsePluginAppPath(resolveCurrentAppPathname()));
   const [issueRoute, setIssueRoute] = useState(() => parseIssueAppPath(resolveCurrentAppPathname()));
   const [notificationCount, setNotificationCount] = useState(0);
@@ -420,8 +427,10 @@ function AppLayout() {
       setPluginAppRoute(nextPluginAppRoute);
       const route = parseMindMapAppPath(pathname);
       const nextSheetRoute = parseSheetAppPath(pathname);
+      const nextOfficeRoute = parseOfficeAppPath(pathname);
       setMindMapRoute(route);
       setSheetRoute(nextSheetRoute);
+      setOfficeRoute(nextOfficeRoute);
       const nextIssueRoute = parseIssueAppPath(pathname);
       setIssueRoute(nextIssueRoute);
 
@@ -437,6 +446,10 @@ function AppLayout() {
         actions.setViewMode("issues");
         actions.setEditorFullscreen(false);
         actions.setMobileSidebar(false);
+      } else if (nextOfficeRoute.matched) {
+        actions.setViewMode("all");
+        actions.setActiveNote(null);
+        actions.setMobileView("editor");
       } else if (nextSheetRoute.matched) {
         actions.setViewMode("all");
         actions.setActiveNote(null);
@@ -502,6 +515,7 @@ function AppLayout() {
   const [mobileRailHidden] = useMobileRailHidden();
   const railVisible = railMode !== "hidden" || state.sidebarCollapsed;
   const isSheetView = sheetRoute.matched && sheetRoute.sheetId !== null;
+  const isOfficeView = officeRoute.matched && officeRoute.noteId !== null;
   const isTaskView = state.viewMode === "tasks";
   const isMindMapView = state.viewMode === "mindmaps";
   const isAIChatView = aiAvailable && state.viewMode === "ai-chat";
@@ -518,6 +532,7 @@ function AppLayout() {
   // 页面级切换淡入：同一视图内切笔记本 / 笔记不触发（见 useViewSwitchFade）。
   const appShellRef = useRef<HTMLDivElement>(null);
   const viewSurfaceKey = state.viewMode === "trash" ? "trash"
+    : isOfficeView ? "office"
     : isSheetView ? "sheet"
     : isIssuesView ? "issues"
     : isTaskView ? "tasks"
@@ -951,6 +966,11 @@ function AppLayout() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <MobileTopBar />
           <TrashPage />
+        </div>
+      ) : isOfficeView ? (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <MobileTopBar />
+          <OfficeEditor key={officeRoute.noteId} noteId={officeRoute.noteId!} />
         </div>
       ) : isSheetView ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">

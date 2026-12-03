@@ -25,6 +25,8 @@ import {
   Trash2,
   TreePine,
   Table2,
+  FileSpreadsheet,
+  FileType2,
   X,
 } from "lucide-react";
 
@@ -56,6 +58,7 @@ import { useKnowledgeTreeDisplaySize } from "@/hooks/useKnowledgeTreeDisplaySize
 import { api } from "@/lib/api";
 import { getCurrentMindMapAppId, pushMindMapAppPath, subscribeMindMapAppPath } from "@/lib/mindMapDeepLink";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
+import { pushOfficeAppPath } from "@/lib/officeDeepLink";
 import { markNewNoteForImmediateEdit } from "@/lib/newNoteImmediateEdit";
 import { affectedKnowledgeNoteIds } from "@/lib/knowledgeTreeDeleteReconcile";
 import {
@@ -64,7 +67,10 @@ import {
 } from "@/lib/knowledgeTreeMultiSelect";
 import {
   defaultInlineCreateTitle,
+  isOfficeCreateKind,
+  knowledgeNodeTypeForKind,
   normalizeInlineCreateTitle,
+  officeDocTypeForKind,
   type KnowledgeTreeInlineCreateKind,
   type KnowledgeTreeInlineDraft,
 } from "@/lib/knowledgeTreeInlineCreate";
@@ -168,6 +174,8 @@ function nodeIcon(node: KnowledgeTreeNode) {
   if (node.nodeType === "mindmap") return <BrainCircuit data-knowledge-tree-icon="" size={15} className="text-accent-primary" />;
   if (node.resourceType === "file") return <Paperclip data-knowledge-tree-icon="" size={15} className="text-amber-500" />;
   if (node.noteType === "sheet") return <Table2 data-knowledge-tree-icon="" size={15} className="text-sky-500" />;
+  if (node.noteType === "office-word") return <FileType2 data-knowledge-tree-icon="" size={15} className="text-sky-500" />;
+  if (node.noteType === "office-excel") return <FileSpreadsheet data-knowledge-tree-icon="" size={15} className="text-emerald-500" />;
   return <FileText data-knowledge-tree-icon="" size={15} className="text-accent-primary" />;
 }
 
@@ -176,6 +184,8 @@ function draftIcon(kind: KnowledgeTreeInlineCreateKind) {
   if (kind === "markdown") return <FileCode size={15} className="text-emerald-500" />;
   if (kind === "mindmap") return <BrainCircuit size={15} className="text-accent-primary" />;
   if (kind === "sheet") return <Table2 size={15} className="text-sky-500" />;
+  if (kind === "office-word") return <FileType2 size={15} className="text-sky-500" />;
+  if (kind === "office-excel") return <FileSpreadsheet size={15} className="text-emerald-500" />;
   return <FileText size={15} className="text-accent-primary" />;
 }
 
@@ -795,6 +805,11 @@ export function KnowledgeTreePanel({
       if (variant === "mobile") actions.setMobileSidebar(false);
       return;
     }
+    if (node.noteType === "office-word" || node.noteType === "office-excel") {
+      pushOfficeAppPath(node.resourceId);
+      if (variant === "mobile") actions.setMobileSidebar(false);
+      return;
+    }
     if (state.activeNote?.id === node.resourceId) {
       cancelNoteLoad();
       activateNote(state.activeNote, node.parentId);
@@ -1057,8 +1072,9 @@ export function KnowledgeTreePanel({
     try {
       created = await knowledgeTreeApi.create({
         parentId: snapshot.parentId,
-        nodeType: snapshot.kind === "plaintext" ? "note" : snapshot.kind,
+        nodeType: knowledgeNodeTypeForKind(snapshot.kind),
         ...(snapshot.kind === "plaintext" ? { contentFormat: "plaintext" as const } : {}),
+        ...(officeDocTypeForKind(snapshot.kind) ? { docType: officeDocTypeForKind(snapshot.kind)! } : {}),
         title,
       });
     } catch (requestError: any) {
@@ -1092,6 +1108,10 @@ export function KnowledgeTreePanel({
     }
     if (snapshot.kind === "sheet") {
       pushSheetAppPath(created.resourceId);
+      return;
+    }
+    if (isOfficeCreateKind(snapshot.kind)) {
+      pushOfficeAppPath(created.resourceId);
       return;
     }
 

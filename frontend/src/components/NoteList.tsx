@@ -65,6 +65,7 @@ import {
 import { KNOWLEDGE_TREE_REVEAL_NOTE_EVENT, revealCreatedKnowledgeTreeNote } from "@/lib/knowledgeTreeCreateVisibility";
 import { emitKnowledgeTreeRefresh } from "@/lib/workspaceRefreshBridge";
 import { isMobileLocalMode } from "@/lib/mobileLocalMode";
+import { pushOfficeAppPath } from "@/lib/officeDeepLink";
 import { compactNotebookLabels, noteListPreview, noteListRowHeight } from "@/lib/noteListPresentation";
 import NoteColorMarkDot from "@/components/NoteColorMarkDot";
 import { NOTE_COLOR_MARK_OPTIONS, isNoteColorMark } from "@/lib/noteColorMark";
@@ -2128,6 +2129,14 @@ export default function NoteList({ directorySearchActive = false }: { directoryS
       setLastClickedId(noteId);
       // 若用户点击的是已选中的唯一一项以外的项目，继续打开
       // 这里选择"先退出多选、再正常打开"：更直观
+    }
+
+    // 在线 Office 文档不能进入普通笔记编辑器，直接跳转 OnlyOffice 视图。
+    const officeTarget = sortedNotes.find((note) => note.id === noteId);
+    if (officeTarget?.noteType === "office-word" || officeTarget?.noteType === "office-excel") {
+      setLastClickedId(noteId);
+      pushOfficeAppPath(noteId);
+      return;
     }
 
     // 如果点击的是当前已激活的笔记，跳过重复加载

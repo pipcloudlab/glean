@@ -26,6 +26,8 @@ import {
   TreePine,
   X,
   Table2,
+  FileSpreadsheet,
+  FileType2,
 } from "lucide-react";
 
 import AttachmentDetailDrawer from "@/components/attachmentDetail/AttachmentDetailDrawer";
@@ -62,6 +64,7 @@ import { api, getCurrentWorkspace } from "@/lib/api";
 import { formatKnowledgeTreeUpdatedAt } from "@/lib/noteListTime";
 import { getCurrentMindMapAppId, pushMindMapAppPath, subscribeMindMapAppPath } from "@/lib/mindMapDeepLink";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
+import { pushOfficeAppPath } from "@/lib/officeDeepLink";
 import { markNewNoteForImmediateEdit } from "@/lib/newNoteImmediateEdit";
 import { pluginApi } from "@/lib/pluginApi";
 import { noteTemplatesApi } from "@/lib/noteTemplatesApi";
@@ -72,7 +75,10 @@ import {
 } from "@/lib/knowledgeTreeMultiSelect";
 import {
   defaultInlineCreateTitle,
+  isOfficeCreateKind,
+  knowledgeNodeTypeForKind,
   normalizeInlineCreateTitle,
+  officeDocTypeForKind,
   type KnowledgeTreeInlineDraft,
   type KnowledgeTreeInlineCreateKind,
 } from "@/lib/knowledgeTreeInlineCreate";
@@ -153,6 +159,8 @@ function nodeIcon(node: KnowledgeTreeNode) {
   if (node.nodeType === "mindmap") return <BrainCircuit data-knowledge-tree-icon="" size={18} className="shrink-0 text-accent-primary" />;
   if (node.resourceType === "file") return <Paperclip data-knowledge-tree-icon="" size={18} className="shrink-0 text-amber-500" />;
   if (node.noteType === "sheet") return <Table2 data-knowledge-tree-icon="" size={18} className="shrink-0 text-sky-500" />;
+  if (node.noteType === "office-word") return <FileType2 data-knowledge-tree-icon="" size={18} className="shrink-0 text-sky-500" />;
+  if (node.noteType === "office-excel") return <FileSpreadsheet data-knowledge-tree-icon="" size={18} className="shrink-0 text-emerald-500" />;
   return <FileText data-knowledge-tree-icon="" size={18} className="shrink-0 text-accent-primary" />;
 }
 
@@ -648,6 +656,11 @@ export default function MobileKnowledgeTreePanel({
       if (variant === "mobile") actions.setMobileSidebar(false);
       return;
     }
+    if (node.noteType === "office-word" || node.noteType === "office-excel") {
+      pushOfficeAppPath(node.resourceId);
+      if (variant === "mobile") actions.setMobileSidebar(false);
+      return;
+    }
     if (state.activeNote?.id === node.resourceId) {
       cancelNoteLoad();
       activateNote(state.activeNote, node.parentId);
@@ -740,8 +753,9 @@ export default function MobileKnowledgeTreePanel({
     try {
       const created = await knowledgeTreeApi.create({
         parentId: snapshot.parentId,
-        nodeType: snapshot.kind === "plaintext" ? "note" : snapshot.kind,
+        nodeType: knowledgeNodeTypeForKind(snapshot.kind),
         ...(snapshot.kind === "plaintext" ? { contentFormat: "plaintext" as const } : {}),
+        ...(officeDocTypeForKind(snapshot.kind) ? { docType: officeDocTypeForKind(snapshot.kind)! } : {}),
         title,
       });
       setDraft(null);
@@ -762,6 +776,12 @@ export default function MobileKnowledgeTreePanel({
       if (snapshot.kind === "sheet") {
         rememberOpened(created.id);
         pushSheetAppPath(created.resourceId);
+        if (variant === "mobile") actions.setMobileSidebar(false);
+        return;
+      }
+      if (isOfficeCreateKind(snapshot.kind)) {
+        rememberOpened(created.id);
+        pushOfficeAppPath(created.resourceId);
         if (variant === "mobile") actions.setMobileSidebar(false);
         return;
       }

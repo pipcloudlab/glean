@@ -11,7 +11,7 @@ import {
 import { prompt } from "@/components/ui/confirm";
 import { api, getCurrentWorkspace } from "@/lib/api";
 import { knowledgeTreeApi, type KnowledgeTreeNode } from "@/lib/knowledgeTreeApi";
-import { defaultInlineCreateTitle, type KnowledgeTreeInlineCreateKind } from "@/lib/knowledgeTreeInlineCreate";
+import { defaultInlineCreateTitle, isOfficeCreateKind, knowledgeNodeTypeForKind, officeDocTypeForKind, type KnowledgeTreeInlineCreateKind } from "@/lib/knowledgeTreeInlineCreate";
 import { isFolderUnlocked, loadUnlockedFolderIds } from "@/lib/knowledgeTreePassword";
 import { revealCreatedKnowledgeTreeNote } from "@/lib/knowledgeTreeCreateVisibility";
 import { emitKnowledgeTreeRefresh } from "@/lib/workspaceRefreshBridge";
@@ -20,6 +20,7 @@ import { markNewNoteForImmediateEdit } from "@/lib/newNoteImmediateEdit";
 import { cancelNewNoteTitleFocus, requestNewNoteTitleFocus } from "@/lib/noteTitleFocus";
 import { pushMindMapAppPath } from "@/lib/mindMapDeepLink";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
+import { pushOfficeAppPath } from "@/lib/officeDeepLink";
 import { noteTemplatesApi } from "@/lib/noteTemplatesApi";
 import { pluginApi } from "@/lib/pluginApi";
 import { isMobileLocalMode } from "@/lib/mobileLocalMode";
@@ -93,17 +94,25 @@ export default function CreateNoteMenu({ open, parentId, onPick, onClose, anchor
       }
       const target = await resolveTarget();
       let title = defaultInlineCreateTitle(kind);
-      if (kind === "folder" || kind === "mindmap" || kind === "sheet") {
+      if (kind === "folder" || kind === "mindmap" || kind === "sheet" || isOfficeCreateKind(kind)) {
         const entered = await prompt({ title: "新建", defaultValue: title, confirmText: "创建" });
         if (!entered?.trim()) return;
         title = entered.trim();
       }
       const targetParentId = target.parent?.id ?? null;
-      const node = await knowledgeTreeApi.create({ parentId: targetParentId, nodeType: kind === "plaintext" ? "note" : kind, ...(kind === "plaintext" ? { contentFormat: "plaintext" as const } : {}), title });
+      const docType = officeDocTypeForKind(kind);
+      const node = await knowledgeTreeApi.create({
+        parentId: targetParentId,
+        nodeType: knowledgeNodeTypeForKind(kind),
+        ...(kind === "plaintext" ? { contentFormat: "plaintext" as const } : {}),
+        ...(docType ? { docType } : {}),
+        title,
+      });
       refresh(targetParentId, node.id);
       if (kind === "folder") toast.success("已创建文件夹");
       else if (kind === "mindmap") pushMindMapAppPath(node.resourceId);
       else if (kind === "sheet") pushSheetAppPath(node.resourceId);
+      else if (isOfficeCreateKind(kind)) pushOfficeAppPath(node.resourceId);
       else await activateNote(await api.getNote(node.resourceId), true);
     } catch (caughtError: unknown) {
       const error = caughtError as Error & { code?: string };

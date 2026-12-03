@@ -173,6 +173,7 @@ app.get("/", (c) => {
     notes.isLocked, notes.isArchived, notes.isTrashed, notes.version, notes.sortOrder,
     notes.createdAt, notes.updatedAt,
     notes.contentFormat, notes.colorMark,
+    notes.note_type AS noteType,
     (SELECT tree.parentId
        FROM knowledge_tree_nodes tree
       WHERE tree.resourceType = 'note' AND tree.resourceId = notes.id AND tree.isDeleted = 0
