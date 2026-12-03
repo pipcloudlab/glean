@@ -8,19 +8,19 @@ PostgreSQL 本地开发环境用于 PG-PILOT 双库测试。
 ## 启动
 
 ```bash
-docker compose -f docker-compose.postgres.yml up -d
+docker compose -f installer/docker/docker-compose.postgres.yml --project-directory . up -d
 ```
 
 ## 停止
 
 ```bash
-docker compose -f docker-compose.postgres.yml down
+docker compose -f installer/docker/docker-compose.postgres.yml --project-directory . down
 ```
 
 ## 清理数据
 
 ```bash
-docker compose -f docker-compose.postgres.yml down -v
+docker compose -f installer/docker/docker-compose.postgres.yml --project-directory . down -v
 ```
 
 ## 连接信息

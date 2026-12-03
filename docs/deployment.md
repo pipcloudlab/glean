@@ -57,7 +57,7 @@ git clone https://github.com/pipcloudlab/glean.git
 cd glean
 
 # 2. 一键构建并启动
-docker-compose up -d
+docker compose -f installer/docker/docker-compose.yml --project-directory . up -d
 ```
 
 ### 方法 B：纯 docker 命令（仅主应用）
@@ -66,7 +66,7 @@ docker-compose up -d
 # 1. 克隆并构建镜像
 git clone https://github.com/pipcloudlab/glean.git
 cd glean
-docker build -t glean .
+docker build -f installer/docker/Dockerfile -t glean .
 
 # 2. 创建数据目录并运行
 mkdir -p /opt/glean/data
@@ -100,7 +100,7 @@ docker run -d \
 
 ### Docker 时区配置
 
-镜像运行层已内置 `tzdata`，`docker-compose.yml` 默认设置：
+镜像运行层已内置 `tzdata`，`installer/docker/docker-compose.yml` 默认设置：
 
 ```env
 TZ=Asia/Shanghai
@@ -180,7 +180,7 @@ storeFile=你的keystore路径
 **步骤：**
 
 1. **上传镜像**
-   - 在电脑上执行 `docker build -t glean .` 构建镜像
+   - 在电脑上执行 `docker build -f installer/docker/Dockerfile -t glean .` 构建镜像
    - 导出镜像：`docker save glean -o glean.tar`
    - 在群晖 Container Manager → 映像 → 导入 → 上传 `glean.tar`
 
@@ -299,7 +299,7 @@ storeFile=你的keystore路径
 3. **访问使用**
    - 浏览器访问 `http://<威联通IP>:3001`
 
-> **提示：** QNAP 也支持 docker-compose，在 Container Station → 创建 → 使用 YAML 创建，粘贴本项目的 `docker-compose.yml` 内容即可。
+> **提示：** QNAP 也支持 docker-compose，在 Container Station → 创建 → 使用 YAML 创建，粘贴本项目的 `installer/docker/docker-compose.yml` 内容即可。
 
 ---
 

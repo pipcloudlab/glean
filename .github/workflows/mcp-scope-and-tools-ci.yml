@@ -7,7 +7,7 @@ on:
       - release/v1.5.2
     paths:
       - "packages/glean-mcp/**"
-      - "Dockerfile"
+      - "installer/docker/Dockerfile"
       - "backend/src/mcp.ts"
       - "backend/tests/mcp-embedded.test.ts"
       - "backend/tests/mcp-ai-archive.test.ts"
@@ -46,7 +46,7 @@ on:
   pull_request:
     paths:
       - "packages/glean-mcp/**"
-      - "Dockerfile"
+      - "installer/docker/Dockerfile"
       - "backend/src/mcp.ts"
       - "backend/tests/mcp-embedded.test.ts"
       - "backend/tests/mcp-ai-archive.test.ts"

@@ -824,7 +824,7 @@ if [ "$HAS_DOCKER" = "1" ] || [ "$BUILD_ONLY" = "1" ]; then
     fi
 
     # Dockerfile 存在
-    [ -f Dockerfile ] || die "仓库根目录未找到 Dockerfile"
+    [ -f installer/docker/Dockerfile ] || die "未找到 installer/docker/Dockerfile"
 fi
 
 # PC target 前置检查
@@ -1662,7 +1662,7 @@ if [ "$SHOULD_BUILD_DOCKER" = "1" ]; then
         amd64)
             # 明确 -f Dockerfile 与上下文路径 "$REPO_ROOT"，避免个别环境下 docker build 被
             # 劫持为 buildx bake 模式时无法正确定位 Dockerfile
-            BUILD_CMD=( docker build -f "$REPO_ROOT/Dockerfile" "${BUILD_TAGS[@]}" "${OCI_LABELS[@]}" "${DOCKER_BUILD_ARGS[@]}" "$REPO_ROOT" )
+            BUILD_CMD=( docker build -f "$REPO_ROOT/installer/docker/Dockerfile" "${BUILD_TAGS[@]}" "${OCI_LABELS[@]}" "${DOCKER_BUILD_ARGS[@]}" "$REPO_ROOT" )
             echo "  ${BUILD_CMD[*]}"
             run_argv "${BUILD_CMD[@]}"
             ;;
@@ -1671,7 +1671,7 @@ if [ "$SHOULD_BUILD_DOCKER" = "1" ]; then
             BUILD_CMD=(
                 docker buildx build
                 --platform linux/arm64
-                -f "$REPO_ROOT/Dockerfile"
+                -f "$REPO_ROOT/installer/docker/Dockerfile"
                 "${BUILD_TAGS[@]}"
                 "${OCI_LABELS[@]}"
                 "${DOCKER_BUILD_ARGS[@]}"
@@ -1690,7 +1690,7 @@ if [ "$SHOULD_BUILD_DOCKER" = "1" ]; then
             BUILD_CMD=(
                 docker buildx build
                 --platform linux/amd64,linux/arm64
-                -f "$REPO_ROOT/Dockerfile"
+                -f "$REPO_ROOT/installer/docker/Dockerfile"
                 "${BUILD_TAGS[@]}"
                 "${OCI_LABELS[@]}"
                 "${DOCKER_BUILD_ARGS[@]}"
@@ -2411,7 +2411,7 @@ if [ "$HAS_UPK" = "1" ]; then
             UPK_LOAD_CMD=(
                 docker buildx build
                 --platform "linux/${upk_plat}"
-                -f "$REPO_ROOT/Dockerfile"
+                -f "$REPO_ROOT/installer/docker/Dockerfile"
                 -t "$UPK_ARCH_TAG"
                 "${OCI_LABELS[@]}"
                 "${DOCKER_BUILD_ARGS[@]}"
@@ -2547,7 +2547,7 @@ if [ "$SHOULD_BUILD_DOCKER" = "1" ] && [ "$ATOMIC_RELEASE" = "1" ]; then
             PUSH_CMD=(
                 docker buildx build
                 --platform linux/amd64,linux/arm64
-                -f "$REPO_ROOT/Dockerfile"
+                -f "$REPO_ROOT/installer/docker/Dockerfile"
                 "${BUILD_TAGS[@]}"
                 "${OCI_LABELS[@]}"
                 "${DOCKER_BUILD_ARGS[@]}"

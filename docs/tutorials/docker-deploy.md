@@ -130,7 +130,7 @@ GLEAN_IMAGE_TAG=v1.4.2 docker compose up -d --no-deps glean
 默认 Compose 不再现场构建镜像。开发或离线构建使用覆盖文件：
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.build.yml --project-directory . up -d --build
 ```
 
 本地构建实例不支持管理界面在线替换，应重新拉取源码并执行上述构建命令。

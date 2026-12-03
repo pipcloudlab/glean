@@ -68,8 +68,7 @@ glean/
 │       │   ├── micloud      # 小米云便签导入
 │       │   └── oppocloud    # OPPO 云便签导入
 │       └── index.ts       # 入口文件
-├── Dockerfile             # 多阶段构建
-├── docker-compose.yml     # 容器编排（单服务）
+├── installer/docker/      # 多阶段 Dockerfile 与 compose 编排（仓库根执行，见根 README）
 └── package.json           # 根级脚本
 ```
 

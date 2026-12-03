@@ -4,7 +4,7 @@ services:
   glean:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: installer/docker/Dockerfile
     image: glean:local
     environment:
       - GLEAN_DEPLOYMENT_TYPE=docker-compose-build

@@ -2,10 +2,10 @@ name: Docker Plugin Artifacts CI
 
 on:
   pull_request:
-    paths: ["Dockerfile", "backend/**", ".github/workflows/docker-plugin-artifacts-ci.yml"]
+    paths: ["installer/docker/Dockerfile", "backend/**", ".github/workflows/docker-plugin-artifacts-ci.yml"]
   push:
     branches: [main, release/v1.5.0]
-    paths: ["Dockerfile", "backend/**", ".github/workflows/docker-plugin-artifacts-ci.yml"]
+    paths: ["installer/docker/Dockerfile", "backend/**", ".github/workflows/docker-plugin-artifacts-ci.yml"]
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build production image
-        run: docker build --tag glean-plugin-smoke:${{ github.sha }} .
+        run: docker build -f installer/docker/Dockerfile --tag glean-plugin-smoke:${{ github.sha }} .
       - name: Execute plugins from final image with production dependencies
         run: >-
           docker run --rm --entrypoint node glean-plugin-smoke:${{ github.sha }}

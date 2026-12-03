@@ -256,6 +256,8 @@ function findUgcli() {
     const env = process.env.UGCLI_BIN;
     if (env && existsSync(env)) return env;
     const candidates = [
+        join(PROJECT_ROOT, 'tools', 'ugcli.exe'),
+        join(PROJECT_ROOT, 'tools', 'ugcli'),
         join(PROJECT_ROOT, 'ugcli.exe'),
         join(PROJECT_ROOT, 'ugcli'),
     ];
@@ -264,7 +266,7 @@ function findUgcli() {
 }
 const UGCLI = findUgcli();
 if (!UGCLI) {
-    console.error('[upk] 错误：找不到 ugcli 可执行文件，请放到项目根目录或设置 UGCLI_BIN');
+    console.error('[upk] 错误：找不到 ugcli 可执行文件，请放到 tools/ 或设置 UGCLI_BIN');
     process.exit(1);
 }
 console.log(`[upk] 使用 ugcli: ${UGCLI}`);

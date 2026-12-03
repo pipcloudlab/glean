@@ -19,7 +19,7 @@ function extractMainHealthcheck(source) {
 }
 
 test("Docker image healthcheck uses the runtime PORT instead of fixed 3001", async () => {
-  const dockerfile = await readRepoFile("Dockerfile")
+  const dockerfile = await readRepoFile("installer/docker/Dockerfile")
   const healthcheck = extractMainHealthcheck(dockerfile)
 
   assert.match(healthcheck, /process\.env\.PORT\s*\|\|\s*['"]3001['"]/)
@@ -27,7 +27,7 @@ test("Docker image healthcheck uses the runtime PORT instead of fixed 3001", asy
 })
 
 test("Docker Compose healthcheck uses the runtime PORT instead of fixed 3001", async () => {
-  const compose = await readRepoFile("docker-compose.yml")
+  const compose = await readRepoFile("installer/docker/docker-compose.yml")
   const healthcheck = extractMainHealthcheck(compose)
 
   assert.match(healthcheck, /process\.env\.PORT\s*\|\|\s*['"]3001['"]/)

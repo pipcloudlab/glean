@@ -11,8 +11,8 @@ on:
       - "package-lock.json"
       - "backend/package.json"
       - "backend/package-lock.json"
-      - "Dockerfile"
-      - "docker-entrypoint.sh"
+      - "installer/docker/Dockerfile"
+      - "installer/docker/docker-entrypoint.sh"
       - "backend/src/db/**"
       - "backend/src/services/backup*.ts"
       - "backend/src/services/attachment-storage.ts"
@@ -30,8 +30,8 @@ on:
       - "package-lock.json"
       - "backend/package.json"
       - "backend/package-lock.json"
-      - "Dockerfile"
-      - "docker-entrypoint.sh"
+      - "installer/docker/Dockerfile"
+      - "installer/docker/docker-entrypoint.sh"
       - "backend/src/db/**"
       - "backend/src/services/backup*.ts"
       - "backend/src/services/attachment-storage.ts"
@@ -75,7 +75,7 @@ jobs:
         env:
           CANDIDATE_SHA: ${{ github.sha }}
         run: |
-          docker build --pull --tag "glean-studio-rc:$CANDIDATE_SHA" \
+          docker build --pull -f installer/docker/Dockerfile --tag "glean-studio-rc:$CANDIDATE_SHA" \
             --build-arg APP_VERSION=1.5.4 --build-arg "VCS_REF=$CANDIDATE_SHA" .
       - name: Upgrade v1.5.3 persistent volume to v1.5.4 and verify backup/restore
         env:

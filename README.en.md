@@ -25,7 +25,7 @@
 [![Docker Pulls](https://img.shields.io/docker/pulls/pipcloudlab/glean?logo=docker&logoColor=white)](https://hub.docker.com/r/pipcloudlab/glean)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 [![Node.js 24.22.1+ (24.x LTS)](https://img.shields.io/badge/Node.js-24.22.1%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![Docker](https://img.shields.io/badge/Docker-Compose%20v2-2496ED?logo=docker&logoColor=white)](./docker-compose.yml)
+[![Docker](https://img.shields.io/badge/Docker-Compose%20v2-2496ED?logo=docker&logoColor=white)](./installer/docker/docker-compose.yml)
 
 </div>
 
@@ -172,8 +172,8 @@ Reuse an existing Nginx, Lucky, or NAS reverse proxy if available. For a new dep
 Set `GLEAN_DOMAIN=note.example.com` in `.env`, then run:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.https.yml config --quiet
-docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . config --quiet
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . up -d
 ```
 
 Open `https://note.example.com`. The template removes the application's host port 3001 mapping, sets the public share origin, and persists Caddy certificates. Keep specifying both files for subsequent management commands.
@@ -220,7 +220,7 @@ GLEAN_IMAGE_TAG=v1.5.1 docker compose up -d
 
 ### Managed Docker updates (optional)
 
-Managed updates only support the official [`docker-compose.yml`](./docker-compose.yml) and are disabled by default. The main application container does not mount the Docker socket; a separate restricted updater container performs the update.
+Managed updates only support the official [`docker-compose.yml`](./installer/docker/docker-compose.yml) and are disabled by default. The main application container does not mount the Docker socket; a separate restricted updater container performs the update.
 
 ```bash
 cp .env.example .env

@@ -161,7 +161,7 @@ jobs:
           # BuildKit writes the gzip-layered archive itself: `docker save` on the overlay2
           # arm64 runner exported uncompressed layers that were pushed to Docker Hub as-is.
           mkdir -p release-docker
-          docker buildx build --platform "linux/$RC_ARCH" --secret id=github_token,env=GH_TOKEN --output "type=docker,dest=release-docker/image.tar,compression=gzip" --tag "pipcloudlab/glean:v$RC_VERSION-$RC_ARCH" --build-arg "APP_VERSION=$RC_VERSION" --build-arg "VCS_REF=$GITHUB_SHA" .
+          docker buildx build -f installer/docker/Dockerfile --platform "linux/$RC_ARCH" --secret id=github_token,env=GH_TOKEN --output "type=docker,dest=release-docker/image.tar,compression=gzip" --tag "pipcloudlab/glean:v$RC_VERSION-$RC_ARCH" --build-arg "APP_VERSION=$RC_VERSION" --build-arg "VCS_REF=$GITHUB_SHA" .
           docker load -i release-docker/image.tar
           node scripts/release-cloud-ci.mjs docker-stage
       - name: Push arch tag to Docker Hub

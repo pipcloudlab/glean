@@ -25,7 +25,7 @@
 [![Docker Pulls](https://img.shields.io/docker/pulls/pipcloudlab/glean?logo=docker&logoColor=white)](https://hub.docker.com/r/pipcloudlab/glean)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 [![Node.js 24.22.1+（24.x LTS）](https://img.shields.io/badge/Node.js-24.22.1%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![Docker](https://img.shields.io/badge/Docker-Compose%20v2-2496ED?logo=docker&logoColor=white)](./docker-compose.yml)
+[![Docker](https://img.shields.io/badge/Docker-Compose%20v2-2496ED?logo=docker&logoColor=white)](./installer/docker/docker-compose.yml)
 
 </div>
 
@@ -181,8 +181,8 @@ docker compose up -d
 在 `.env` 中设置 `GLEAN_DOMAIN=note.example.com`，然后执行：
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.https.yml config --quiet
-docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . config --quiet
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . up -d
 ```
 
 访问 `https://note.example.com`。此模板取消主应用的 3001 宿主机映射，自动设置公开分享地址，并持久化 Caddy 证书。后续管理命令也需同时指定这两个文件。
@@ -229,7 +229,7 @@ GLEAN_IMAGE_TAG=v1.5.1 docker compose up -d
 
 ### Docker 在线升级（可选）
 
-在线升级仅支持仓库内的官方 [`docker-compose.yml`](./docker-compose.yml)，且默认关闭。主应用容器不会挂载 Docker Socket；只有独立、内网隔离并受限运行的 updater 容器拥有 Docker Engine 权限。
+在线升级仅支持仓库内的官方 [`docker-compose.yml`](./installer/docker/docker-compose.yml)，且默认关闭。主应用容器不会挂载 Docker Socket；只有独立、内网隔离并受限运行的 updater 容器拥有 Docker Engine 权限。
 
 ```bash
 cp .env.example .env

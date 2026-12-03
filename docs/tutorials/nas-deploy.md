@@ -9,7 +9,7 @@
 ### Docker 套件方式
 
 1. 打开 Container Manager
-2. 从 Docker Hub 拉取镜像或导入 docker-compose.yml
+2. 从 Docker Hub 拉取镜像或导入 `installer/docker/docker-compose.yml`
 3. 配置端口 3001:3001
 4. 映射存储 `/volume1/docker/glean/data:/app/data`
 5. 启动
@@ -19,15 +19,15 @@
 ```bash
 mkdir -p /volume1/docker/glean/data
 cd /volume1/docker/glean
-# 放入 docker-compose.yml
-docker-compose up -d
+# 放入 installer/docker/docker-compose.yml
+docker compose -f installer/docker/docker-compose.yml --project-directory . up -d
 ```
 
 ---
 
 ## 绿联 UGOS
 
-1. Docker 应用 → 创建项目 → 使用 docker-compose.yml
+1. Docker 应用 → 创建项目 → 使用 `installer/docker/docker-compose.yml`
 2. 映射数据目录
 3. 启动
 

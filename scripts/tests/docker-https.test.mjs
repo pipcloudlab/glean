@@ -19,9 +19,9 @@ function composeConfig({ https = true, domain = "note.example.com", updater = fa
   const args = [
     "--project-directory", projectDir, "--project-name", "glean-https-test",
     "--env-file", path.join(projectDir, ".env"),
-    "-f", path.join(rootDir, "docker-compose.yml"),
+    "-f", path.join(rootDir, "installer/docker/docker-compose.yml"),
   ]
-  if (https) args.push("-f", path.join(rootDir, "docker-compose.https.yml"))
+  if (https) args.push("-f", path.join(rootDir, "installer/docker/docker-compose.https.yml"))
   if (updater) args.push("--profile", "updater")
   args.push("config", "--format", "json")
   const env = {

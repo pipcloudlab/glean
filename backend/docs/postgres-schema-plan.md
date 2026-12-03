@@ -136,7 +136,7 @@
 
 ### 阶段 3：PG-SCHEMA-03
 - Docker PostgreSQL 本地环境
-- docker-compose.yml 添加 postgres 服务
+- installer/docker/docker-compose.postgres.yml 添加 postgres 服务
 - DATABASE_URL 环境变量
 
 ### 阶段 4：PG-SCHEMA-04

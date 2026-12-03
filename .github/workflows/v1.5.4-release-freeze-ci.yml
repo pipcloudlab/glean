@@ -122,7 +122,7 @@ jobs:
         env:
           ARCH: ${{ matrix.arch }}
         run: |
-          docker buildx build --load --platform "linux/$ARCH" \
+          docker buildx build -f installer/docker/Dockerfile --load --platform "linux/$ARCH" \
             --tag "pipcloud/glean:v1.5.4-$ARCH" \
             --tag "glean-freeze:$GITHUB_SHA-$ARCH" \
             --build-arg APP_VERSION=1.5.4 --build-arg "VCS_REF=$GITHUB_SHA" .

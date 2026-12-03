@@ -19,7 +19,7 @@ on:
       - "frontend/src/components/__tests__/FileManagerPublicOriginContract.test.ts"
       - "frontend/src/hooks/useSiteSettings.tsx"
       - "frontend/src/lib/api.impl.ts"
-      - "docker-compose.yml"
+      - "installer/docker/docker-compose.yml"
       - ".env.example"
       - ".github/workflows/file-public-origin-ci.yml"
   pull_request:
