@@ -52,11 +52,10 @@ test("moving branches, missing confirmations and disabled publishing cannot muta
   await assert.rejects(cloud.publish({request_id:randomUUID()}));
   assert.equal(github.count,0);
 });
-test("a pending remote dispatch excludes both old and new build tasks", async t => {
-  const { store, submit } = fixture(t); const github = new CloudGitHub(); const cloud = new Cloud(store,github,root);
+test("a pending remote dispatch excludes a second build task", async t => {
+  const { store } = fixture(t); const github = new CloudGitHub(); const cloud = new Cloud(store,github,root);
   const plan = await cloud.plan(input);
   await cloud.build({planId:plan.id,confirm:true});
-  assert.throws(() => submit());
   const next = await cloud.plan(input);
   await assert.rejects(cloud.build({planId:next.id,confirm:true}));
   assert.equal(github.count,1);
@@ -73,9 +72,9 @@ test("concurrent duplicate clicks dispatch once and missing artifacts cannot rep
 });
 
 test("cloud HTTP mutations require same-origin session and explicit build confirmation", async t => {
-  const {engine,store}=fixture(t);const github=new CloudGitHub();const cloud=new Cloud(store,github,root);
+  const {store}=fixture(t);const github=new CloudGitHub();const cloud=new Cloud(store,github,root);
   const {createApp}=await import("../server/app.ts");
-  const server=createApp(engine,{dist:root,cloud});
+  const server=createApp({store,github,root,dist:root,cloud});
   await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
   t.after(()=>{server.closeAllConnections();server.close();});
   const address=server.address() as {port:number};const base=`http://127.0.0.1:${address.port}`;

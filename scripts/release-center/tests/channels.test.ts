@@ -7,8 +7,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { Channels, channelVersion } from "../server/channels.ts";
 import { createApp } from "../server/app.ts";
-import { Store } from "../server/store.ts";
-import { fixture } from "./helpers.ts";
+import { fixture, root } from "./helpers.ts";
 import { ChannelGitHub, ChannelProvider, channelSha, channelDigest, storeToken } from "./channels-fixture.ts";
 
 function setup(t: TestContext, configured = true) {
@@ -17,7 +16,7 @@ function setup(t: TestContext, configured = true) {
   const provider = new ChannelProvider();
   const channels = new Channels(f.store, github, configured ? { storeToken } : {}, provider.transport);
   const plan = (ids = ["microsoft-store", "docker-hub", "nas"], key = randomUUID()) => channels.createPlan({ version: "1.5.2", channels: ids, key });
-  return { ...f, github, provider, channels, plan, basePlan: f.plan };
+  return { ...f, github, provider, channels, plan };
 }
 const latest = (view: ReturnType<Channels["view"]>, id: string) => view.observations.find((o) => o.channel === id)!;
 function receipt(plan: Awaited<ReturnType<Channels["createPlan"]>>, extra = {}) {
@@ -277,9 +276,6 @@ test("prior database upgrades additively; new process recovers plans, observatio
   const saved = f.channels.record(value);
   // Close/reopen first, then read and replay the same request in a fresh process.
   f.store.close();
-  const store = new Store(f.path);
-  assert.equal(store.plan(f.basePlan.id).sha, f.basePlan.sha);
-  store.close();
   const driver = fileURLToPath(new URL("./channels-restart-fixture.ts", import.meta.url));
   const result = spawnSync(process.execPath, ["--import", "tsx", driver, f.path, JSON.stringify(value)], { encoding: "utf8", timeout: 10000 });
   assert.equal(result.status, 0, result.stderr);
@@ -291,7 +287,7 @@ test("prior database upgrades additively; new process recovers plans, observatio
 });
 test("all channel HTTP routes enforce session/origin/mutation header; publishing remains absent", async (t) => {
   const f = setup(t);
-  const server = createApp(f.engine, { dist: join(f.directory, "missing"), channels: f.channels });
+  const server = createApp({ store: f.store, github: f.github, root, dist: join(f.directory, "missing"), channels: f.channels });
   server.listen(0, "127.0.0.1"); await once(server, "listening");
   t.after(() => { server.closeAllConnections(); server.close(); });
   const base = `http://127.0.0.1:${(server.address() as any).port}`;

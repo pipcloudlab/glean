@@ -37,20 +37,6 @@ test("REST pagination follows every page and reads artifact digest without claim
     verification: "not_downloaded",
   });
 });
-test("dispatch endpoint is hard-coded to the dedicated debug workflow", async () => {
-  const requests: any[] = [];
-  const github = new GitHub("ghp_fixture", (async (url: any, init: any) => {
-    requests.push({ url, init });
-    return new Response(null, { status: 204 });
-  }) as typeof fetch);
-  await github.dispatch("release/v1.5.2", { commit_sha: "a".repeat(40) });
-  assert.match(
-    requests[0].url,
-    /actions\/workflows\/release-center-debug.yml\/dispatches$/,
-  );
-  assert.equal(requests[0].init.method, "POST");
-  assert.equal(JSON.parse(requests[0].init.body).ref, "release/v1.5.2");
-});
 test("rate-limit and expired-token errors retain actionable status and retry guidance", async () => {
   for (const status of [401, 403, 429]) {
     const github = new GitHub(
@@ -93,22 +79,4 @@ test("job log redirects do not forward GitHub Authorization and reject arbitrary
       })) as typeof fetch,
   );
   await assert.rejects(malicious.jobLog(1), /允许范围/);
-});
-test("correlation rejects duplicate remote runs and does not select a different task", async () => {
-  const github = new GitHub("", (async () =>
-    Response.json({
-      workflow_runs: [1, 2].map((id) => ({
-        id,
-        display_title: "Release Center debug same-task",
-        event: "workflow_dispatch",
-      })),
-    })) as typeof fetch);
-  await assert.rejects(
-    github.findRun("same-task", new Date().toISOString()),
-    /重复/,
-  );
-  assert.equal(
-    await github.findRun("different-task", new Date().toISOString()),
-    undefined,
-  );
 });

@@ -26,7 +26,7 @@ test("artifact download uses fixed REST path and never forwards Authorization to
   await github.downloadArtifact(123, path, new AbortController().signal, 100);
   assert.match(
     calls[0].url,
-    /repos\/pipcloud\/glean\/actions\/artifacts\/123\/zip$/,
+    /repos\/pipcloudlab\/glean\/actions\/artifacts\/123\/zip$/,
   );
   assert.equal(calls[0].init.headers.Authorization, "Bearer ghp_secret");
   assert.equal(calls[1].init.headers, undefined);

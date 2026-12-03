@@ -6,10 +6,12 @@ import {
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve, extname } from "node:path";
-import type { Engine } from "./engine.ts";
 import { AppError, redact } from "./errors.ts";
+import type { Store } from "./store.ts";
+import type { GitHub } from "./github.ts";
 import type { Cloud } from "./cloud.ts";
-import { Channels } from "./channels.ts";
+import type { Channels } from "./channels.ts";
+import { OverviewService } from "./overview.ts";
 
 async function body(req: IncomingMessage): Promise<any> {
   if (!req.headers["content-type"]?.startsWith("application/json"))
@@ -33,15 +35,22 @@ type Middleware = (
   res: ServerResponse,
   next: () => void,
 ) => void;
-export function createApp(
-  engine: Engine,
-  options: { dist: string; dev?: Middleware; channels?: Channels; cloud?: Cloud },
-) {
-  const channels = options.channels || new Channels(engine.store, engine.planner.github);
+export function createApp(options: {
+  store: Store;
+  github: GitHub;
+  root: string;
+  dist: string;
+  debugEnabled?: boolean;
+  dev?: Middleware;
+  channels?: Channels;
+  cloud?: Cloud;
+}) {
+  const store = options.store;
+  const github = options.github;
+  const channels = options.channels;
+  const overview = new OverviewService(options.root, github, options.debugEnabled);
   const session = randomBytes(32).toString("hex");
-  let cached:
-    | { expires: number; promise: ReturnType<typeof engine.planner.overview> }
-    | undefined;
+  let cached: { expires: number; promise: ReturnType<OverviewService["get"]> } | undefined;
   const server = createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -69,7 +78,7 @@ export function createApp(
           "Set-Cookie",
           `rc_session=${session}; HttpOnly; SameSite=Strict; Path=/`,
         );
-        json({ phase: "2b/3", formalPublishing: engine.publication.view().publishEnabled, formalDistribution: false });
+        json({ phase: "3", formalPublishing: false, formalDistribution: false });
         return;
       }
       if (path.startsWith("/api/")) {
@@ -98,7 +107,7 @@ export function createApp(
             if (!value.runId) throw new AppError(409, "远端结果待核实；请先在 GitHub 查看，禁止重新派发");
             if (remote[2] === "cancel") {
               await cloud.github.cancel(value.runId);
-              engine.store.audit(value.id, "cloud.cancel", "已请求远端取消；已完成的渠道操作不会自动撤销");
+              store.audit(value.id, "cloud.cancel", "已请求远端取消；已完成的渠道操作不会自动撤销");
               json({ requested: true });
             } else {
               const input = await body(req);
@@ -108,103 +117,32 @@ export function createApp(
             return;
           }
         }
-        if (path === "/api/publication" && req.method === "GET") {
-          json(engine.publication.view());
-          return;
-        }
-        if (path === "/api/publication/import" && req.method === "POST") {
-          json(await engine.publication.importRun(await body(req)), 202);
-          void engine.tick();
-          return;
-        }
-        const publication = path.match(/^\/api\/publication\/([a-f0-9-]{36})\/(draft|approve|publish)$/);
-        if (publication && req.method === "POST") {
-          const input = await body(req);
-          if (publication[2] === "approve") json(await engine.publication.approve(publication[1], input));
-          else {
-            json(await engine.publication.submit(publication[1], publication[2] as "draft" | "publish", input), 202);
-            void engine.tick();
+        if (channels) {
+          if (path === "/api/channels" && req.method === "GET") {
+            json(channels.view(url.searchParams.get("version")));
+            return;
           }
-          return;
-        }
-        if (path === "/api/channels" && req.method === "GET") {
-          json(channels.view(url.searchParams.get("version")));
-          return;
-        }
-        if (path === "/api/channels/refresh" && req.method === "POST") {
-          json(await channels.refresh(await body(req)));
-          return;
-        }
-        if (path === "/api/distribution/plans" && req.method === "POST") {
-          json(await channels.createPlan(await body(req)), 201);
-          return;
-        }
-        if (path === "/api/distribution/receipts" && req.method === "POST") {
-          json(channels.record(await body(req)), 201);
-          return;
+          if (path === "/api/channels/refresh" && req.method === "POST") {
+            json(await channels.refresh(await body(req)));
+            return;
+          }
+          if (path === "/api/distribution/plans" && req.method === "POST") {
+            json(await channels.createPlan(await body(req)), 201);
+            return;
+          }
+          if (path === "/api/distribution/receipts" && req.method === "POST") {
+            json(channels.record(await body(req)), 201);
+            return;
+          }
         }
         if (path === "/api/overview" && req.method === "GET") {
           if (!cached || cached.expires < Date.now())
-            cached = {
-              expires: Date.now() + 60_000,
-              promise: engine.planner.overview(),
-            };
-          json({ ...(await cached.promise), tasks: engine.store.tasks() });
-          return;
-        }
-        if (path === "/api/plans" && req.method === "POST") {
-          const plan = await engine.planner.create(await body(req));
-          engine.store.savePlan(plan);
-          json(plan, 201);
-          return;
-        }
-        if (path === "/api/tasks" && req.method === "POST") {
-          const task = engine.submit(await body(req));
-          json(task, 202);
-          void engine.tick();
-          return;
-        }
-        if (path === "/api/tasks" && req.method === "GET") {
-          json(engine.store.tasks());
+            cached = { expires: Date.now() + 60_000, promise: overview.get() };
+          json(await cached.promise);
           return;
         }
         if (path === "/api/audit" && req.method === "GET") {
-          json(
-            engine.store.audits(url.searchParams.get("taskId") || undefined),
-          );
-          return;
-        }
-        const cancel = path.match(/^\/api\/tasks\/([a-f0-9-]{36})\/cancel$/);
-        const verification = path.match(
-          /^\/api\/tasks\/([a-f0-9-]{36})\/verify$/,
-        );
-        if (verification && req.method === "POST") {
-          const task = engine.submitVerification(
-            verification[1],
-            await body(req),
-          );
-          json(task, 202);
-          void engine.tick();
-          return;
-        }
-        const acceptance = path.match(
-          /^\/api\/tasks\/([a-f0-9-]{36})\/accept$/,
-        );
-        if (acceptance && req.method === "POST") {
-          json(engine.accept(acceptance[1], await body(req)));
-          return;
-        }
-        if (cancel && req.method === "POST") {
-          await body(req);
-          json(engine.cancel(cancel[1]));
-          void engine.tick();
-          return;
-        }
-        const log = path.match(/^\/api\/tasks\/([a-f0-9-]{36})\/logs\/(\d+)$/);
-        if (log && req.method === "POST") {
-          await body(req);
-          await engine.captureLog(log[1], Number(log[2]));
-          json({ captured: true });
+          json(store.audits(url.searchParams.get("taskId") || undefined));
           return;
         }
         if (path === "/api/events" && req.method === "GET") {
@@ -221,13 +159,13 @@ export function createApp(
               return;
             }
             const seq = Number(
-              engine.store.db
+              store.db
                 .prepare("SELECT COALESCE(MAX(seq),0) AS seq FROM audit")
                 .get()!.seq,
             );
             if (seq !== last) {
               res.write(
-                `id: ${seq}\ndata: ${JSON.stringify({ tasks: engine.store.tasks(), audit: engine.store.since(last) })}\n\n`,
+                `id: ${seq}\ndata: ${JSON.stringify({ audit: store.since(last) })}\n\n`,
               );
               last = seq;
             } else res.write(": heartbeat\n\n");
@@ -237,7 +175,7 @@ export function createApp(
           req.on("close", () => clearInterval(timer));
           return;
         }
-        throw new AppError(404, "不提供该接口；正式发布不可用");
+        throw new AppError(404, "不提供该接口");
       }
       if (req.method !== "GET") throw new AppError(405, "不支持该方法");
       if (options.dev) {
@@ -287,8 +225,7 @@ export function createApp(
       json(
         {
           error: redact(error instanceof Error ? error.message : "服务错误", [
-            engine.planner.github.token,
-            engine.publication.writer.token,
+            github.token,
           ]),
         },
         status >= 400 && status < 600 ? status : 500,

@@ -85,7 +85,7 @@ export class Cloud {
         if (previous.fingerprint !== fingerprint) throw new AppError(409, "请求 UUID 已用于其他参数");
         return false;
       }
-      if (this.store.tasks(true).length || this.store.db.prepare("SELECT id FROM cloud_requests WHERE active=1").get()) throw new AppError(409, "已有活动任务，请等待完成");
+      if (this.store.db.prepare("SELECT id FROM cloud_requests WHERE active=1").get()) throw new AppError(409, "已有活动任务，请等待完成");
       this.store.db.prepare("INSERT INTO cloud_requests VALUES(?,?,?,?)").run(value.id, fingerprint, 1, JSON.stringify(value));
       this.store.audit(value.id, "cloud.dispatch.intent", `${kind} ${ref} SHA=${sha}`);
       return true;

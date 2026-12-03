@@ -1,6 +1,5 @@
 import {
   REPO,
-  WORKFLOW,
   type Artifact,
   type Job,
   type Release,
@@ -152,27 +151,6 @@ export class GitHub {
       url: r.html_url,
       event: r.event,
     }));
-  }
-  async dispatch(ref: string, inputs: Record<string, string>) {
-    if (!this.token) throw new AppError(403, "调试构建需要服务端 GitHub Token");
-    await this.request(`actions/workflows/${WORKFLOW}/dispatches`, "POST", {
-      ref,
-      inputs,
-    });
-  }
-  async findRun(taskId: string, since: string): Promise<any | undefined> {
-    const runs = await this.list(
-      `actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&created=${encodeURIComponent(`>=${since}`)}`,
-      "workflow_runs",
-    );
-    const matches = runs.filter(
-      (r) =>
-        r.display_title === `Release Center debug ${taskId}` &&
-        r.event === "workflow_dispatch",
-    );
-    if (matches.length > 1)
-      throw new AppError(409, "发现重复的远端任务；需要人工检查，不自动重试");
-    return matches[0];
   }
   async run(id: number) {
     return this.request(`actions/runs/${id}`);

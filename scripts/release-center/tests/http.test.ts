@@ -4,11 +4,19 @@ import { once } from "node:events";
 import { join } from "node:path";
 import { request } from "node:http";
 import { createApp } from "../server/app.ts";
-import { fixture } from "./helpers.ts";
+import { Channels } from "../server/channels.ts";
+import { fixture, root } from "./helpers.ts";
 
 test("loopback API requires a server-side session and rejects cross-site / forged-host mutations", async (t) => {
   const f = fixture(t);
-  const server = createApp(f.engine, { dist: join(f.directory, "missing") });
+  const channels = new Channels(f.store, f.github);
+  const server = createApp({
+    store: f.store,
+    github: f.github,
+    root,
+    dist: join(f.directory, "missing"),
+    channels,
+  });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => {
@@ -31,7 +39,7 @@ test("loopback API requires a server-side session and rejects cross-site / forge
   assert.ok(!(await overview.text()).includes("ghp_fixture_secret"));
   assert.equal(
     (
-      await fetch(`${base}/api/tasks`, {
+      await fetch(`${base}/api/channels/refresh`, {
         method: "POST",
         headers: { ...headers, Origin: "https://evil.invalid" },
         body: "{}",
@@ -52,7 +60,7 @@ test("loopback API requires a server-side session and rejects cross-site / forge
   assert.equal(forgedHost, 403);
   assert.equal(
     (
-      await fetch(`${base}/api/tasks`, {
+      await fetch(`${base}/api/channels/refresh`, {
         method: "POST",
         headers: { cookie, "Content-Type": "application/json" },
         body: "{}",
@@ -67,6 +75,9 @@ test("loopback API requires a server-side session and rejects cross-site / forge
     "shell",
     "docker",
     "store",
+    "tasks",
+    "plans",
+    "publication",
   ]) {
     assert.equal(
       (
@@ -79,13 +90,13 @@ test("loopback API requires a server-side session and rejects cross-site / forge
       404,
     );
   }
-  const invalid = await fetch(`${base}/api/plans`, {
+  const invalid = await fetch(`${base}/api/channels/refresh`, {
     method: "POST",
     headers,
     body: "{invalid",
   });
   assert.equal(invalid.status, 400);
-  const large = await fetch(`${base}/api/tasks`, {
+  const large = await fetch(`${base}/api/channels/refresh`, {
     method: "POST",
     headers,
     body: JSON.stringify({ text: "x".repeat(40_000) }),
@@ -99,6 +110,6 @@ test("loopback API requires a server-side session and rejects cross-site / forge
   const reader = events.body!.getReader();
   const first = await reader.read();
   await reader.cancel();
-  assert.match(new TextDecoder().decode(first.value), /"tasks":/);
+  assert.match(new TextDecoder().decode(first.value), /"audit":/);
   assert.equal((await fetch(`${base}/server/index.ts`)).status, 404);
 });
