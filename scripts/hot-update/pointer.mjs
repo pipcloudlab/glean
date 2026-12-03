@@ -45,7 +45,7 @@ async function main() {
     args: process.argv.slice(3),
     options: { file: { type: "string" }, next: { type: "string" }, current: { type: "string" }, keys: { type: "string" } },
   });
-  const trustedKeys = await loadTrustedKeys(values.keys ? path.resolve(values.keys) : path.join(DEFAULT_REPO_ROOT, "hot-update/public-keys.json"));
+  const trustedKeys = await loadTrustedKeys(values.keys ? path.resolve(values.keys) : path.join(DEFAULT_REPO_ROOT, "configs/hot-update/public-keys.json"));
   if (command === "key") {
     if (!values.file) throw new Error("需要 --file");
     const { manifest } = openEnvelope(await readFile(values.file), trustedKeys);

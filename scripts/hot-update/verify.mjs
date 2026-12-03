@@ -3,7 +3,7 @@
 //
 //   node scripts/hot-update/verify.mjs --dir release-hot --version X.Y.Z [--tag vX.Y.Z] [--commit SHA] [--check-runtime]
 //
-// 公钥默认读入库的 hot-update/public-keys.json；只有测试会用 --keys 指向临时公钥。
+// 公钥默认读入库的 configs/hot-update/public-keys.json；只有测试会用 --keys 指向临时公钥。
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -38,14 +38,14 @@ export async function verifyBundles({
   dir,
   version,
   tag,
-  keysFile = path.join(DEFAULT_REPO_ROOT, "hot-update/public-keys.json"),
+  keysFile = path.join(DEFAULT_REPO_ROOT, "configs/hot-update/public-keys.json"),
   commit,
   checkRuntime = false,
   repoRoot = DEFAULT_REPO_ROOT,
 }) {
   if (!dir || !version) throw new Error("需要 --dir 和 --version");
   const trusted = await loadTrustedKeys(keysFile);
-  if (!trusted.size) throw new Error("hot-update/public-keys.json 里没有公钥，无法校验热更新产物");
+  if (!trusted.size) throw new Error("configs/hot-update/public-keys.json 里没有公钥，无法校验热更新产物");
   const names = (await readdir(dir)).sort();
   const runtime = checkRuntime ? computeRuntimeVersions(gitTreeReader(repoRoot)) : null;
   const expected = new Set();

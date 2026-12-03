@@ -96,9 +96,9 @@ jobs:
         run: |
           node scripts/release-cloud-ci.mjs prepare
           npm ci
-          npm --prefix frontend ci
-          npm --prefix frontend run build
-          cd frontend && npx cap sync android
+          npm --prefix client/web ci
+          npm --prefix client/web run build
+          cd client/web && npx cap sync android
       - name: Install the pinned Android SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
       - name: Verify Java Properties signing-secret escaping
@@ -112,7 +112,7 @@ jobs:
           GLEAN_ANDROID_KEY_PASSWORD: ${{ secrets.GLEAN_ANDROID_KEY_PASSWORD }}
         run: node scripts/release-cloud-ci.mjs android-signing
       - name: Build signed APK and AAB
-        working-directory: frontend/android
+        working-directory: client/web/android
         run: bash gradlew --no-daemon assembleRelease bundleRelease
       - name: Verify Android package identity, version and pinned signing certificate
         env:
@@ -127,7 +127,7 @@ jobs:
           retention-days: 7
       - name: Remove signing material
         if: always()
-        run: rm -f frontend/android/app/cloud-release.keystore frontend/android/keystore.properties
+        run: rm -f client/web/android/app/cloud-release.keystore client/web/android/keystore.properties
   docker:
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.targets), 'docker')
@@ -263,8 +263,8 @@ jobs:
         run: |
           node scripts/release-cloud-ci.mjs prepare
           npm ci
-          (cd backend && npm ci)
-          (cd frontend && npm ci)
+          (cd core && npm ci)
+          (cd client/web && npm ci)
           npm run build:all
       - run: npm run test:hot-update
       - name: Build hot-update bundles

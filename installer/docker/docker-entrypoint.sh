@@ -34,7 +34,7 @@ mkdir -p "$DATA_DIR"
 # GLEAN_APP_VERSION 仍停在旧版本（例如 1.1.4），而镜像里的前端/后端已经是新版本。
 # 启动时优先用镜像内 package.json 纠正 GLEAN_APP_VERSION；只有显式设置
 # GLEAN_APP_VERSION_OVERRIDE 时才允许外部强制覆盖。
-PACKAGED_APP_VERSION="$(node -e 'const fs=require("fs"); for (const [p,n] of [["/app/package.json","glean"],["/app/backend/package.json","glean-backend"]]) { try { const pkg=JSON.parse(fs.readFileSync(p,"utf8")); if (pkg.name===n && pkg.version) { process.stdout.write(String(pkg.version)); process.exit(0); } } catch (_) {} }' 2>/dev/null || true)"
+PACKAGED_APP_VERSION="$(node -e 'const fs=require("fs"); for (const [p,n] of [["/app/package.json","glean"],["/app/core/package.json","glean-backend"]]) { try { const pkg=JSON.parse(fs.readFileSync(p,"utf8")); if (pkg.name===n && pkg.version) { process.stdout.write(String(pkg.version)); process.exit(0); } } catch (_) {} }' 2>/dev/null || true)"
 if [ -n "${GLEAN_APP_VERSION_OVERRIDE:-}" ]; then
   GLEAN_APP_VERSION="$GLEAN_APP_VERSION_OVERRIDE"
   export GLEAN_APP_VERSION
@@ -82,14 +82,14 @@ fi
 
 # Only application startup uses the check; updater and custom maintenance commands bypass it.
 case "${1:-}:${2:-}" in
-  node:backend/dist/index.hardened.js|node:backend/dist/index.js|node:/app/backend/dist/index.hardened.js|node:/app/backend/dist/index.js)
-    if node /app/backend/dist/startup-check.js; then
+  node:core/dist/index.hardened.js|node:core/dist/index.js|node:/app/core/dist/index.hardened.js|node:/app/core/dist/index.js)
+    if node /app/core/dist/startup-check.js; then
       :
     else
       STARTUP_STATUS=$?
       if [ "$STARTUP_STATUS" -eq 78 ]; then
         # Keep PID 1 signal forwarding intact while serving the upgrade prompt.
-        exec node /app/backend/dist/startup-check.js --serve
+        exec node /app/core/dist/startup-check.js --serve
       fi
       exit "$STARTUP_STATUS"
     fi

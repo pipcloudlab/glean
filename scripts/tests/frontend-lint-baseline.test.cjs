@@ -3,7 +3,7 @@ const path = require("node:path");
 const test = require("node:test");
 const { compare, fingerprint } = require("../frontend-lint-baseline.cjs");
 
-const root = path.resolve("frontend");
+const root = path.resolve("client/web");
 const error = { severity: 2, ruleId: "example/rule", message: "Known error", line: 1, column: 1 };
 const known = fingerprint("src/example.ts", error, "old code");
 const baseline = { errors: { [known]: 1 } };

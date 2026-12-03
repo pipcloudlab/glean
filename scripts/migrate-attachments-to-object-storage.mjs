@@ -82,7 +82,7 @@ Config:
 
 function requireBetterSqlite3() {
   const anchors = [
-    path.join(repoRoot, "backend", "package.json"),
+    path.join(repoRoot, "core", "package.json"),
     path.join(repoRoot, "package.json"),
     import.meta.url,
   ];

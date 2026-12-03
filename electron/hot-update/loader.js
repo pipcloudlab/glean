@@ -107,7 +107,7 @@ function bootstrapHotUpdate({ electron, shellDir }) {
     // 后端的原生依赖（better-sqlite3、sharp 等）始终来自安装目录。
     backendModulesDir: app.isPackaged
       ? path.join(process.resourcesPath, "backend", "node_modules")
-      : path.join(shellDir, "..", "backend", "node_modules"),
+      : path.join(shellDir, "..", "core", "node_modules"),
     fetch: (url) => electron.net.fetch(url, { cache: "no-store" }),
     relaunch: () => {
       app.relaunch();

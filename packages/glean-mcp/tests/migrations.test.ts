@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { buildMigrationClientConfig } from "../../../frontend/src/lib/migrationClientSetup.js";
+import { buildMigrationClientConfig } from "../../../client/web/src/lib/migrationClientSetup.js";
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pat = "nkn_migration_integration_test_1234567890";

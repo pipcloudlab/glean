@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const require = createRequire(path.join(root, 'frontend/package.json'));
+const require = createRequire(path.join(root, 'client/web/package.json'));
 const { build } = require('esbuild');
 const studio = process.env.DEVECO_STUDIO_HOME || '/Applications/DevEco-Studio.app/Contents';
 const hdc = path.join(studio, 'sdk/default/openharmony/toolchains/hdc');
@@ -47,7 +47,7 @@ try {
   await build({ entryPoints: [path.join(root, 'scripts/harmony-native-smoke.ts')], bundle: true,
     outfile: path.join(web, 'harmony-smoke.js'), format: 'iife', platform: 'browser',
     define: { __HARMONY_TEST_ACCOUNT__: JSON.stringify('harmony-emulator-regression-' + Date.now()) },
-    tsconfig: path.join(root, 'frontend/tsconfig.app.json') });
+    tsconfig: path.join(root, 'client/web/tsconfig.app.json') });
   writeFileSync(path.join(web, 'harmony-smoke.html'),
     '<!doctype html><html><head><script src="/harmony-runtime.js"></script></head><body><script src="/harmony-smoke.js"></script></body></html>');
   writeFileSync(page, instrumented);

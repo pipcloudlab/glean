@@ -36,11 +36,11 @@ async function plan() {
   if (input.commit_sha !== e.GITHUB_SHA || run('git', ['rev-parse', 'HEAD']) !== input.commit_sha ||
       !/^refs\/heads\/(main|release\/[A-Za-z0-9][A-Za-z0-9._-]*)$/.test(e.GITHUB_REF || '')) throw Error('请选择 main/release 分支的准确 HEAD；不接受未提交源码或 Tag');
   if (e.GITHUB_RUN_ATTEMPT !== '1') throw Error('请用新请求 UUID 发起构建，避免混用不同 attempt 的产物');
-  for (const path of ['package.json', 'package-lock.json', 'backend/package.json', 'backend/package-lock.json']) {
+  for (const path of ['package.json', 'package-lock.json', 'core/package.json', 'core/package-lock.json']) {
     const data = await json(path);
     if (data.version !== input.version || (path.endsWith('lock.json') && data.packages?.['']?.version !== input.version)) throw Error(`版本未提交或不一致：${path}`);
   }
-  const gradle = await readFile('frontend/android/app/build.gradle', 'utf8');
+  const gradle = await readFile('client/web/android/app/build.gradle', 'utf8');
   if (gradle.match(/versionName\s+["']([^"']+)/)?.[1] !== input.version) throw Error('Android 版本不一致');
   if (input.targets.includes('android') && e.RC_ANDROID_SIGNING_READY !== 'true') throw Error('Android 签名 Secrets 不完整');
   if (input.targets.includes('android') && !/^[a-f0-9]{64}$/.test((e.GLEAN_ANDROID_CERT_SHA256 || '').replace(/:/g, '').toLowerCase())) {
@@ -51,7 +51,7 @@ async function plan() {
   if (input.targets.includes('fpk') && (!/^https:\/\//.test(e.FNPACK_URL || '') || !/^[a-f0-9]{64}$/.test(e.FNPACK_SHA256 || ''))) throw Error('FPK 构建需要 FNPACK_URL 与 FNPACK_SHA256 仓库变量');
   if (input.targets.includes('hot')) {
     if (e.RC_HOT_UPDATE_SIGNING_READY !== 'true') throw Error('热更新构建需要 Secret GLEAN_HOT_UPDATE_PRIVATE_KEY（见 docs/architecture/hot-update.md）');
-    if (!((await json('hot-update/public-keys.json')).keys?.length > 0)) throw Error('热更新构建需要先提交 hot-update/public-keys.json 里的公钥');
+    if (!((await json('configs/hot-update/public-keys.json')).keys?.length > 0)) throw Error('热更新构建需要先提交 configs/hot-update/public-keys.json 里的公钥');
   }
   await prepare();
   await appendFile(e.GITHUB_OUTPUT, `targets=${JSON.stringify(input.targets)}\nplatforms=${JSON.stringify(input.targets.filter(t => ['windows', 'macos', 'linux'].includes(t)))}\n`);
@@ -71,9 +71,9 @@ export function escapeJavaProperty(value) {
 async function androidSigning() {
   const password = e.GLEAN_ANDROID_KEYSTORE_PASSWORD, keyPassword = e.GLEAN_ANDROID_KEY_PASSWORD || password;
   if (!e.GLEAN_ANDROID_KEYSTORE_B64 || !password || !keyPassword || !e.GLEAN_ANDROID_KEY_ALIAS) throw Error('缺少 Android 发布签名 Secrets');
-  await writeFile('frontend/android/app/cloud-release.keystore', Buffer.from(e.GLEAN_ANDROID_KEYSTORE_B64, 'base64'), { mode: 0o600 });
-  await writeFile('frontend/android/keystore.properties', `storeFile=app/cloud-release.keystore\nstorePassword=${escapeJavaProperty(password)}\nkeyAlias=${escapeJavaProperty(e.GLEAN_ANDROID_KEY_ALIAS)}\nkeyPassword=${escapeJavaProperty(keyPassword)}\n`, { mode: 0o600 });
-  const certificate = execFileSync('keytool', ['-exportcert', '-keystore', 'frontend/android/app/cloud-release.keystore', '-alias', e.GLEAN_ANDROID_KEY_ALIAS, '-storepass:env', 'GLEAN_ANDROID_KEYSTORE_PASSWORD'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  await writeFile('client/web/android/app/cloud-release.keystore', Buffer.from(e.GLEAN_ANDROID_KEYSTORE_B64, 'base64'), { mode: 0o600 });
+  await writeFile('client/web/android/keystore.properties', `storeFile=app/cloud-release.keystore\nstorePassword=${escapeJavaProperty(password)}\nkeyAlias=${escapeJavaProperty(e.GLEAN_ANDROID_KEY_ALIAS)}\nkeyPassword=${escapeJavaProperty(keyPassword)}\n`, { mode: 0o600 });
+  const certificate = execFileSync('keytool', ['-exportcert', '-keystore', 'client/web/android/app/cloud-release.keystore', '-alias', e.GLEAN_ANDROID_KEY_ALIAS, '-storepass:env', 'GLEAN_ANDROID_KEYSTORE_PASSWORD'], { stdio: ['ignore', 'pipe', 'pipe'] });
   const fingerprint = createHash('sha256').update(certificate).digest('hex');
   const expected = (e.GLEAN_ANDROID_CERT_SHA256 || '').replace(/:/g, '').toLowerCase();
   if (fingerprint !== expected) throw Error(`Android release keystore certificate SHA-256 ${fingerprint} does not match pinned GLEAN_ANDROID_CERT_SHA256 (${expected || 'missing'})`);
@@ -82,7 +82,7 @@ async function androidSigning() {
 async function androidStage() {
   // Match the SDK installed by release-build.yml, regardless of runner image updates.
   const dir = join(e.ANDROID_HOME, 'build-tools', '36.0.0');
-  const apk = 'frontend/android/app/build/outputs/apk/release/app-release.apk';
+  const apk = 'client/web/android/app/build/outputs/apk/release/app-release.apk';
   run(join(dir, 'apksigner'), ['verify', '--verbose', apk]);
   const certificateOutput = run(join(dir, 'apksigner'), ['verify', '--print-certs', apk]);
   const certificate = certificateOutput.match(/Signer #1 certificate SHA-256 digest:\s*([a-f0-9:]+)/i)?.[1]?.replace(/:/g, '').toLowerCase();
@@ -92,7 +92,7 @@ async function androidStage() {
   }
   console.log(`Android APK certificate SHA-256 verified with build-tools 36.0.0: ${certificate}`);
   const badging = run(join(dir, 'aapt'), ['dump', 'badging', apk]);
-  const gradle = await readFile('frontend/android/app/build.gradle', 'utf8');
+  const gradle = await readFile('client/web/android/app/build.gradle', 'utf8');
   const expectedCode = Number(gradle.match(/versionCode\s+(\d+)/)?.[1]);
   if (!Number.isSafeInteger(expectedCode) || !badging.includes("name='com.glean.note'") ||
       !badging.includes(`versionName='${e.RC_VERSION}'`) || !badging.includes(`versionCode='${expectedCode}'`)) {
@@ -101,7 +101,7 @@ async function androidStage() {
   // 热更新信任锚点：APK 写入的壳指纹和公钥必须与本次提交一致，否则装上后永远收不到热更新。
   const nativeConfig = JSON.parse(run('unzip', ['-p', apk, 'assets/capacitor.config.json']));
   const { computeRuntimeVersions, gitTreeReader } = await import('./hot-update/lib/fingerprint.mjs');
-  const activeKey = (await json('hot-update/public-keys.json')).keys?.[0];
+  const activeKey = (await json('configs/hot-update/public-keys.json')).keys?.[0];
   const anchors = nativeConfig.plugins?.GleanHotUpdateRuntime;
   if (anchors?.runtimeVersion !== computeRuntimeVersions(gitTreeReader(process.cwd())).android ||
       (anchors?.publicKey ?? '') !== (activeKey?.pem ?? '') || (nativeConfig.plugins?.LiveUpdate?.publicKey ?? '') !== (activeKey?.pem ?? '')) {
@@ -110,7 +110,7 @@ async function androidStage() {
   console.log(`Android hot-update anchors verified: runtime ${anchors.runtimeVersion}, key ${activeKey?.id ?? 'none'}`);
   await mkdir('release-android', { recursive: true });
   await copyFile(apk, `release-android/Glean-${e.RC_VERSION}.apk`);
-  const aab = 'frontend/android/app/build/outputs/bundle/release/app-release.aab';
+  const aab = 'client/web/android/app/build/outputs/bundle/release/app-release.aab';
   if (!run('jarsigner', ['-verify', aab], { env: { ...e, LC_ALL: 'C' } }).includes('jar verified.')) throw Error('AAB 签名验证失败');
   await copyFile(aab, `release-android/Glean-${e.RC_VERSION}.aab`);
 }
@@ -137,7 +137,7 @@ async function dockerStage() {
   const image = JSON.parse(run('docker', ['image', 'inspect', ref]))[0];
   if (image.Architecture !== e.RC_ARCH || image.Os !== 'linux' || image.Config.Labels['org.opencontainers.image.revision'] !== e.GITHUB_SHA || image.Config.Labels['org.opencontainers.image.version'] !== e.RC_VERSION) throw Error('Docker 镜像来源不一致');
   await mkdir('release-docker', { recursive: true });
-  run('docker', ['run', '--rm', '--entrypoint', 'node', ref, '-e', "const Database=require('./backend/node_modules/better-sqlite3'); const db=new Database(':memory:'); db.prepare('select 1').get(); db.close(); require('./backend/node_modules/sharp')({create:{width:1,height:1,channels:4,background:'#fff'}}).png().toBuffer().catch(()=>process.exit(1));"]);
+  run('docker', ['run', '--rm', '--entrypoint', 'node', ref, '-e', "const Database=require('./core/node_modules/better-sqlite3'); const db=new Database(':memory:'); db.prepare('select 1').get(); db.close(); require('./core/node_modules/sharp')({create:{width:1,height:1,channels:4,background:'#fff'}}).png().toBuffer().catch(()=>process.exit(1));"]);
   // The archive is written by BuildKit (see release-build.yml), not `docker save`.
   assertGzipLayers('release-docker/image.tar');
   // Docker's image ID may be represented differently across runner image stores;

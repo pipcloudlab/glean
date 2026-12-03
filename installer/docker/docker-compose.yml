@@ -55,7 +55,7 @@ services:
       glean:
         condition: service_healthy
     entrypoint: ["/sbin/tini", "--"]
-    command: ["node", "backend/dist/updater/index.js"]
+    command: ["node", "core/dist/updater/index.js"]
     environment:
       - NODE_ENV=production
       - GLEAN_UPDATER_PORT=3002

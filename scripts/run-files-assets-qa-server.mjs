@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 let runtime = process.execPath;
 let env = process.env;
 try {
-  const Database = require(path.join(root, "backend/node_modules/better-sqlite3"));
+  const Database = require(path.join(root, "core/node_modules/better-sqlite3"));
   new Database(":memory:").close();
 } catch (error) {
   if (!/NODE_MODULE_VERSION/.test(String(error))) throw error;
@@ -17,7 +17,7 @@ try {
   env = { ...process.env, ELECTRON_RUN_AS_NODE: "1" };
 }
 const child = spawn(runtime, ["--import", "tsx", "scripts/files-assets-qa-server.mjs"], {
-  cwd: path.join(root, "backend"), env, stdio: "inherit", windowsHide: true,
+  cwd: path.join(root, "core"), env, stdio: "inherit", windowsHide: true,
 });
 child.on("exit", (code) => { process.exitCode = code || 0; });
 process.on("SIGINT", () => child.kill());

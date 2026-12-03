@@ -31,7 +31,7 @@ jobs:
     env:
       IOS_BUNDLE_ID: com.glean.note
       IOS_SCHEME: App
-      IOS_WORKSPACE: frontend/ios/App/App.xcworkspace
+      IOS_WORKSPACE: client/web/ios/App/App.xcworkspace
 
     steps:
       - name: Checkout
@@ -68,7 +68,7 @@ jobs:
           # be lower than a previously uploaded TestFlight build.
           BUILD_NUMBER="$(node - <<'NODE'
           const fs = require("node:fs");
-          const project = fs.readFileSync("frontend/ios/App/App.xcodeproj/project.pbxproj", "utf8");
+          const project = fs.readFileSync("client/web/ios/App/App.xcodeproj/project.pbxproj", "utf8");
           const values = [...project.matchAll(/CURRENT_PROJECT_VERSION\s*=\s*(\d+);/g)].map((match) => Number(match[1]));
           if (values.length < 2 || values.some((value) => !Number.isSafeInteger(value) || value !== values[0])) {
             throw new Error("Xcode CURRENT_PROJECT_VERSION must be a consistent committed integer in every build configuration");
@@ -103,19 +103,19 @@ jobs:
         run: npm ci
 
       - name: Install frontend deps
-        working-directory: frontend
+        working-directory: client/web
         run: npm ci
 
       - name: Build frontend
-        working-directory: frontend
+        working-directory: client/web
         run: npm run build
 
       - name: Capacitor sync iOS
-        working-directory: frontend
+        working-directory: client/web
         run: npx cap sync ios
 
       - name: Install CocoaPods dependencies
-        working-directory: frontend/ios/App
+        working-directory: client/web/ios/App
         run: pod install --repo-update
 
       - name: Import signing assets

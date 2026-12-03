@@ -20,7 +20,7 @@ function main() {
   const result = compareReleases(gitTreeReader(repo, values.since), gitTreeReader(repo, values.ref));
   if (Object.values(result).some((item) => item.mode === "unavailable")) {
     console.error(
-      `[hot-update] 注意：${values.ref} 的 hot-update/public-keys.json 里没有公钥，这个提交打出的安装包不接受任何热更新。` +
+      `[hot-update] 注意：${values.ref} 的 configs/hot-update/public-keys.json 里没有公钥，这个提交打出的安装包不接受任何热更新。` +
         "发第一个带热更新能力的整包之前，先按 docs/architecture/hot-update.md「一次性准备」生成密钥并提交公钥。",
     );
   }

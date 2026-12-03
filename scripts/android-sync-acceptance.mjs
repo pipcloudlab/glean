@@ -1,11 +1,11 @@
 // Runs only against the separate com.glean.note.syncacceptance debug APK.
-// Requires backend/tests/sync-v2-android-server.ts on loopback port 47831.
+// Requires core/tests/sync-v2-android-server.ts on loopback port 47831.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
-const require = createRequire(new URL("../frontend/package.json", import.meta.url));
+const require = createRequire(new URL("../client/web/package.json", import.meta.url));
 const { _android } = require("@playwright/test");
 const serial = process.argv[2];
 if (!serial) throw new Error("Pass the isolated test device serial");

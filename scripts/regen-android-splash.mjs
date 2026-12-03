@@ -4,7 +4,7 @@
  *
  * 设计与 app icon 统一：奶白底 + 居中靛蓝便签 + 镂空 N，简约无黑色。
  *
- * 输出覆盖 `frontend/android/app/src/main/res/drawable*` 下的 11 张 splash.png：
+ * 输出覆盖 `client/web/android/app/src/main/res/drawable*` 下的 11 张 splash.png：
  *   - drawable/splash.png              480x320   (legacy / 默认)
  *   - drawable-land-{m,h,xh,xxh,xxxh}dpi/splash.png
  *   - drawable-port-{m,h,xh,xxh,xxxh}dpi/splash.png
@@ -24,7 +24,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
 const RES_DIR = path.join(
     REPO_ROOT,
-    "frontend",
+    "client/web",
     "android",
     "app",
     "src",
@@ -110,7 +110,7 @@ async function main() {
         fs.mkdirSync(path.dirname(outFile), { recursive: true });
         await renderSplash(t.w, t.h, outFile);
     }
-    console.log("\nDone. Next: cd frontend/android && .\\gradlew.bat clean assembleRelease");
+    console.log("\nDone. Next: cd client/web/android && .\\gradlew.bat clean assembleRelease");
 }
 
 main().catch((e) => {

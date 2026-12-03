@@ -16,7 +16,7 @@ run("npm", ["run", "build:all"]);
 run(process.execPath, ["node_modules/electron-builder/cli.js", "--config", "scripts/encrypted-notes-package-fixture.cjs", "--mac", "--dir", `--${process.arch}`, "--publish", "never"], root, {
   ...process.env, GLEAN_MAC_ARCH: process.arch, CSC_IDENTITY_AUTO_DISCOVERY: "false",
 });
-const executable = path.join(root, "frontend/node_modules/.cache/encrypted-notes-packaged", `mac${process.arch === "arm64" ? "-arm64" : ""}`, "Glean.app/Contents/MacOS/Glean");
-run(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config", "playwright.encrypted-notes-full.config.ts"], path.join(root, "frontend"), {
+const executable = path.join(root, "client/web/node_modules/.cache/encrypted-notes-packaged", `mac${process.arch === "arm64" ? "-arm64" : ""}`, "Glean.app/Contents/MacOS/Glean");
+run(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config", "playwright.encrypted-notes-full.config.ts"], path.join(root, "client/web"), {
   ...process.env, GLEAN_ENCRYPTED_PACKAGED_EXECUTABLE: executable,
 });

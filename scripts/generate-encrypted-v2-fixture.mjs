@@ -2,7 +2,7 @@
 import { createCipheriv, createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const base = JSON.parse(readFileSync(new URL('../frontend/src/lib/encryptedNotes/__tests__/fixtures/envelope-v1.json', import.meta.url), 'utf8'));
+const base = JSON.parse(readFileSync(new URL('../client/web/src/lib/encryptedNotes/__tests__/fixtures/envelope-v1.json', import.meta.url), 'utf8'));
 const identity = { objectId: '00112233-4455-4677-8899-aabbccddeeff', kind: 'note', originalFormat: 'markdown', parentObjectId: null, documentSchemaVersion: 1, keyEpoch: 1, encryptionEpoch: 2 };
 const aad = (purpose, context = []) => Buffer.from(JSON.stringify(['glean-encrypted-content', 2, 'AES-256-GCM', purpose, identity.objectId, identity.kind, identity.originalFormat, identity.parentObjectId, identity.documentSchemaVersion, identity.keyEpoch, identity.encryptionEpoch, ...context]));
 const seal = (key, iv, bytes, auth) => {
@@ -27,5 +27,5 @@ const envelope = { ...identity, version: 2, algorithm: 'AES-256-GCM', kdf: base.
 const history = { version: 1, objectId: identity.objectId, keyEpoch: identity.keyEpoch, encryptionEpoch: identity.encryptionEpoch, historyId: '33445566-7788-49aa-bbcc-ddeeff001122', sourceVersion: 3, originalFormat: 'markdown' };
 const historyDocument = { document: { documentSchemaVersion: 1, content: '旧版本 📝', attachments: [] }, changeSummary: '私密的版本说明' };
 history.payload = seal(root, Buffer.from('303132333435363738393a3b', 'hex'), Buffer.from(JSON.stringify(historyDocument)), aad('history', [history.version, history.historyId, history.sourceVersion, history.originalFormat]));
-writeFileSync(new URL('../frontend/src/lib/encryptedNotes/__tests__/fixtures/envelope-v2.json', import.meta.url), JSON.stringify({ generatedBy: 'Independent Node/OpenSSL AES-GCM; native Argon2id KEK from v1 vector', passphrase: base.passphrase, envelope, document, history, historyDocument, filePlaintext: filePlaintext.toString('base64'), fileCiphertext: chunk.ciphertext }, null, 2) + '\n');
+writeFileSync(new URL('../client/web/src/lib/encryptedNotes/__tests__/fixtures/envelope-v2.json', import.meta.url), JSON.stringify({ generatedBy: 'Independent Node/OpenSSL AES-GCM; native Argon2id KEK from v1 vector', passphrase: base.passphrase, envelope, document, history, historyDocument, filePlaintext: filePlaintext.toString('base64'), fileCiphertext: chunk.ciphertext }, null, 2) + '\n');
 root.fill(0); fileKey.fill(0);

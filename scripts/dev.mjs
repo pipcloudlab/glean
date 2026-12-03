@@ -9,8 +9,8 @@ import { ensureWorkspaceDependencies } from "./dev-dependency-manager.mjs"
 const __filename = fileURLToPath(import.meta.url)
 const scriptsDir = path.dirname(__filename)
 const rootDir = path.resolve(scriptsDir, "..")
-const backendDir = path.join(rootDir, "backend")
-const frontendDir = path.join(rootDir, "frontend")
+const backendDir = path.join(rootDir, "core")
+const frontendDir = path.join(rootDir, "client/web")
 
 function parsePort(value, fallback) {
   const parsed = Number.parseInt(String(value ?? ""), 10)
@@ -55,8 +55,8 @@ const viteDevConfig = path.join(frontendDir, "vite.dev.config.ts")
 assertFile(electronCli, "npm install")
 assertFile(tsxCli, "npm run install:all")
 assertFile(viteCli, "npm run install:all")
-assertFile(backendEntry, "确认 backend/src/index.hardened.ts 是否存在")
-assertFile(viteDevConfig, "确认 frontend/vite.dev.config.ts 是否存在")
+assertFile(backendEntry, "确认 core/src/index.hardened.ts 是否存在")
+assertFile(viteDevConfig, "确认 client/web/vite.dev.config.ts 是否存在")
 
 console.log("\n[dev] 正在检查开发端口...")
 try {

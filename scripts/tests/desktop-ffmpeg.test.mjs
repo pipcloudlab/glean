@@ -13,7 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 test("the FFmpeg smoke test converts with exactly the backend's Live Photo arguments", () => {
-  const source = read("backend/src/services/modern-media.ts");
+  const source = read("core/src/services/modern-media.ts");
   const literal = source.match(/spawn\(getMediaFfmpegPath\(\), \[([\s\S]*?)\], \{/)?.[1];
   assert.ok(literal, "convertMotion spawn arguments not found");
   const backendArgs = new Function("input", "output", `return [${literal}];`)("IN", "OUT");

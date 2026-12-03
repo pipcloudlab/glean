@@ -1,8 +1,8 @@
 // Built only by test-harmony-emulator.mjs, never included in the shipping app.
-import { openNativeDatabase } from '../frontend/src/lib/nativeDatabase';
-import { NativeLocalRepository } from '../frontend/src/lib/nativeLocalRepository';
-import { createNativeAttachmentStore } from '../frontend/src/lib/nativeAttachmentStore';
-import { SecureStorage } from '../frontend/src/lib/harmonySecureStorage';
+import { openNativeDatabase } from '../client/web/src/lib/nativeDatabase';
+import { NativeLocalRepository } from '../client/web/src/lib/nativeLocalRepository';
+import { createNativeAttachmentStore } from '../client/web/src/lib/nativeAttachmentStore';
+import { SecureStorage } from '../client/web/src/lib/harmonySecureStorage';
 
 declare const __HARMONY_TEST_ACCOUNT__: string;
 const account = __HARMONY_TEST_ACCOUNT__;

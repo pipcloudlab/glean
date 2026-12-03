@@ -232,11 +232,11 @@ try {
       const resourcesPath = join(tmpOut, "win-unpacked", "resources");
       assertFileExists(
         join(resourcesPath, "frontend", "dist", "index.html"),
-        "frontend/dist/index.html",
+        "client/web/dist/index.html",
       );
       assertFileExists(
         join(resourcesPath, "backend", "dist", "index.js"),
-        "backend/dist/index.js",
+        "core/dist/index.js",
       );
       assertFileExists(
         join(

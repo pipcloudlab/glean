@@ -131,7 +131,7 @@ ANDROID_DOCKER_IMAGE="glean-android:node24.22.1"   # --android-docker-image NAME
 ANDROID_DOCKER_SYNC=0                                    # --android-docker-sync：把 frontend build + cap sync 也挪进 Docker
 
 # ===== PC 端打包后恢复 backend better-sqlite3 的 Node ABI =====
-# rebuild:native 会把 backend/better-sqlite3 编成 Electron ABI，
+# rebuild:native 会把 core/better-sqlite3 编成 Electron ABI，
 # 这之后本机直接 `npm run dev:backend`（tsx 纯 Node）会报 ABI 不匹配。
 # 加这个开关后：PC 打包完自动 `cd backend && npm rebuild better-sqlite3`，恢复 Node ABI。
 RESTORE_BACKEND_ABI=0                                    # --restore-backend-abi
@@ -265,7 +265,7 @@ usage() {
 
 环境变量（可选，供 CI 使用）:
   GLEAN_ANDROID_KEYSTORE_B64      Android keystore 的 base64；脚本会还原为文件并生成
-                                  frontend/android/keystore.properties，构建后自动清理
+                                  client/web/android/keystore.properties，构建后自动清理
   GLEAN_ANDROID_KEYSTORE_PASSWORD store 密码
   GLEAN_ANDROID_KEY_ALIAS         key alias（默认 glean-release）
   GLEAN_ANDROID_KEY_PASSWORD      key 密码（未设则等同于 store 密码）
@@ -902,8 +902,8 @@ fi
 
 # Android target 前置检查
 if [ "$HAS_ANDROID" = "1" ]; then
-    [ -d "frontend/android" ] || die "未找到 frontend/android 目录"
-    [ -f "frontend/android/app/build.gradle" ] || die "未找到 frontend/android/app/build.gradle"
+    [ -d "client/web/android" ] || die "未找到 client/web/android 目录"
+    [ -f "client/web/android/app/build.gradle" ] || die "未找到 client/web/android/app/build.gradle"
 
     # ---- 自动探测 JAVA_HOME（Capacitor Android 要求 JDK 21+）----
     if [ -z "${JAVA_HOME:-}" ]; then
@@ -961,14 +961,14 @@ if [ "$HAS_ANDROID" = "1" ]; then
         info "Android 构建模式: 本机 gradlew"
     fi
 
-    if [ ! -f "frontend/android/keystore.properties" ] && [ -z "${GLEAN_ANDROID_KEYSTORE_B64:-}" ]; then
+    if [ ! -f "client/web/android/keystore.properties" ] && [ -z "${GLEAN_ANDROID_KEYSTORE_B64:-}" ]; then
         # 一键全量发布（_ONE_SHOT=1）或原子发布模式下，未签名 APK 等于不可用产物
         # （Android 同包名不同签名 = 用户必须卸载老版才能装新版，等于发了个废包）
         # 直接 die，不让它走到 GitHub Release 给用户造成升级灾难
         if [ "${_ONE_SHOT:-0}" = "1" ] || [ "$ATOMIC_RELEASE" = "1" ]; then
-            die "未找到 frontend/android/keystore.properties 且未设 GLEAN_ANDROID_KEYSTORE_B64：原子/一键全量发布要求签名 APK，请配置后重试（参考 docs/android-signing.md）"
+            die "未找到 client/web/android/keystore.properties 且未设 GLEAN_ANDROID_KEYSTORE_B64：原子/一键全量发布要求签名 APK，请配置后重试（参考 docs/android-signing.md）"
         else
-            warn "未找到 frontend/android/keystore.properties 且未设 GLEAN_ANDROID_KEYSTORE_B64，APK 将不会被签名（只能用于调试）"
+            warn "未找到 client/web/android/keystore.properties 且未设 GLEAN_ANDROID_KEYSTORE_B64，APK 将不会被签名（只能用于调试）"
         fi
     fi
     command -v node >/dev/null 2>&1 || die "未安装 node（Android 端打包需要先跑 vite build + cap sync）"
@@ -1307,7 +1307,7 @@ fi
 # -------------------- 同步 package.json 的 version --------------------
 # 让前端 UI（例如设置面板底部版本号）在 docker image 构建前就看到最新版本，
 # vite 构建时会把该值通过 `define` 注入到打包产物里。
-# 注意：这里只改根 package.json 的 "version"，不改 frontend/ 下的 workspace 版本。
+# 注意：这里只改根 package.json 的 "version"，不改 client/web/ 下的 workspace 版本。
 sync_root_pkg_version() {
     local target_version="$1"
     local pkg_file
@@ -1338,29 +1338,29 @@ if [ "$BUILD_ONLY" != "1" ]; then
     sync_root_pkg_version "$VERSION"
 fi
 
-# -------------------- 同步 backend/package.json 的 version --------------------
-# 动机：后端 /api/version 的 resolveAppVersion() 在以下场景会读到 backend/package.json：
+# -------------------- 同步 core/package.json 的 version --------------------
+# 动机：后端 /api/version 的 resolveAppVersion() 在以下场景会读到 core/package.json：
 #   1) Docker 镜像里 /app/ 不含根 package.json，且 release.sh 没传 --build-arg APP_VERSION
 #      （历史构建模式 / 第三方人手 docker build）
-#   2) electron 打包后 backend bundle 在某些路径下 __dirname 指向 backend/
-# 一旦 backend/package.json 长期停在 1.0.0，前端关于页就会显示一个永远对不上的服务端版本号。
+#   2) electron 打包后 backend bundle 在某些路径下 __dirname 指向 core/
+# 一旦 core/package.json 长期停在 1.0.0，前端关于页就会显示一个永远对不上的服务端版本号。
 # 这里跟根 package.json 同步 bump，作为镜像内的"真实兜底"。仅改 version 字段，依赖列表不动。
 # 注意：和 sync_root_pkg_version 一样只在"发布模式"执行（构建模式不该污染源码）。
 sync_backend_pkg_version() {
     local target_version="$1"
     local pkg_file
-    pkg_file="${REPO_ROOT:-.}/backend/package.json"
-    [ -f "$pkg_file" ] || pkg_file="backend/package.json"
+    pkg_file="${REPO_ROOT:-.}/core/package.json"
+    [ -f "$pkg_file" ] || pkg_file="core/package.json"
     [ -f "$pkg_file" ] || return 0
 
     local current
     current="$(grep -oE '"version"\s*:\s*"[^"]+"' "$pkg_file" | head -1 | sed -E 's/.*"([^"]+)"$/\1/')"
     if [ "$current" = "$target_version" ]; then
-        info "backend/package.json version 已是 ${target_version}，无需改写"
+        info "core/package.json version 已是 ${target_version}，无需改写"
         return 0
     fi
 
-    info "更新 backend/package.json version: ${current:-(空)} -> ${target_version}"
+    info "更新 core/package.json version: ${current:-(空)} -> ${target_version}"
     [ "$DRY_RUN" = "1" ] && return 0
     if sed --version >/dev/null 2>&1; then
         sed -i -E "0,/\"version\"\s*:\s*\"[^\"]+\"/s//\"version\": \"${target_version}\"/" "$pkg_file"
@@ -1378,7 +1378,7 @@ fi
 # 按分组写入：
 #   1) CHANGELOG.md       —— 单一真相源
 #   2) README.md / README.en.md 内的 <!-- CHANGELOG:BEGIN/END --> 区块
-#   3) frontend/public/changelog.json  —— 应用内「更新日志」Modal 的数据源
+#   3) client/web/public/changelog.json  —— 应用内「更新日志」Modal 的数据源
 # 仅在非 build-only 流程里跑；不影响 docker build 单跑场景。
 GEN_CHANGELOG_SCRIPT="${REPO_ROOT}/scripts/generate-changelog.mjs"
 latest_changelog_baseline() {
@@ -1415,7 +1415,7 @@ if [ "$BUILD_ONLY" != "1" ] && [ -f "$GEN_CHANGELOG_SCRIPT" ]; then
 fi
 
 # -------------------- Android versionCode / versionName 同步 --------------------
-# frontend/android/app/build.gradle 里有硬编码的 `versionCode N` / `versionName "X"`，
+# client/web/android/app/build.gradle 里有硬编码的 `versionCode N` / `versionName "X"`，
 # 发版前必须改成本次 VERSION。versionCode 用 MAJOR*10000 + MINOR*100 + PATCH 生成
 # 已有 versionCode 更高时，同版本保持原值，升级版本至少加一；versionName 等于 VERSION。
 android_version_code_of() {
@@ -1431,7 +1431,7 @@ EOF
 
 sync_android_version() {
     local target_version="$1"
-    local gradle_file="${REPO_ROOT}/frontend/android/app/build.gradle"
+    local gradle_file="${REPO_ROOT}/client/web/android/app/build.gradle"
     [ -f "$gradle_file" ] || {
         warn "未找到 $gradle_file，跳过 Android 版本号同步"
         return 0
@@ -1791,24 +1791,24 @@ if [ "$HAS_PC" = "1" ] && [ "$DESKTOP_BUILD" = "local" ]; then
 
     # ---- 前置：确保 backend 依赖齐全 ----
     # 背景：rebuild:native 只负责把原生模块从 Node ABI 切到 Electron ABI，
-    #   不会补装缺失的 npm 包；一旦 backend/node_modules 不完整（新机器 / 切过分支 /
+    #   不会补装缺失的 npm 包；一旦 core/node_modules 不完整（新机器 / 切过分支 /
     #   手动删过 node_modules / lockfile 漂移），接下来 `npm run build:backend`
     #   的 tsc 会直接 TS2307 "Cannot find module 'xxx'" 报错。
-    # 策略：检查几个关键依赖是否都存在；缺任何一个就在 backend/ 下跑一次 npm install。
+    # 策略：检查几个关键依赖是否都存在；缺任何一个就在 core/ 下跑一次 npm install。
     # 覆盖：sqlite-vec（曾经因此失败过）、better-sqlite3、hono、jsonwebtoken。
     if [ "$DRY_RUN" = "1" ]; then
-        echo "  (dry-run) 检查 backend/node_modules 关键依赖"
+        echo "  (dry-run) 检查 core/node_modules 关键依赖"
     else
         _BACKEND_DEPS_OK=1
-        if [ ! -d "${REPO_ROOT}/backend/node_modules" ]; then
+        if [ ! -d "${REPO_ROOT}/core/node_modules" ]; then
             _BACKEND_DEPS_OK=0
         else
             # 兜底 1：lockfile 漂移检测——package-lock.json 比 node_modules
             #   内部快照 .package-lock.json 新，说明刚 git pull 引入了新依赖
             #   但还没 npm install。npm 7+ 会在 install 后写入这份快照，
             #   用它作 mtime 对账，无需维护白名单也能识别新增依赖。
-            _BE_LOCK="${REPO_ROOT}/backend/package-lock.json"
-            _BE_SNAP="${REPO_ROOT}/backend/node_modules/.package-lock.json"
+            _BE_LOCK="${REPO_ROOT}/core/package-lock.json"
+            _BE_SNAP="${REPO_ROOT}/core/node_modules/.package-lock.json"
             if [ -f "$_BE_LOCK" ] && [ -f "$_BE_SNAP" ] && [ "$_BE_LOCK" -nt "$_BE_SNAP" ]; then
                 warn "backend lockfile 比 node_modules 快照新，疑似新增依赖未安装"
                 _BACKEND_DEPS_OK=0
@@ -1818,7 +1818,7 @@ if [ "$HAS_PC" = "1" ] && [ "$DESKTOP_BUILD" = "local" ]; then
             fi
             # 兜底 2：白名单逐项 check（覆盖一些历史掉过坑的代表性依赖）
             for _dep in sqlite-vec better-sqlite3 hono jsonwebtoken; do
-                if [ ! -d "${REPO_ROOT}/backend/node_modules/${_dep}" ]; then
+                if [ ! -d "${REPO_ROOT}/core/node_modules/${_dep}" ]; then
                     warn "backend 依赖缺失: ${_dep}"
                     _BACKEND_DEPS_OK=0
                 fi
@@ -1833,26 +1833,26 @@ if [ "$HAS_PC" = "1" ] && [ "$DESKTOP_BUILD" = "local" ]; then
     fi
 
     # ---- 前置：确保 frontend 依赖齐全 ----
-    # 背景：同 backend，frontend/node_modules 缺包时 `npm run build:frontend`
+    # 背景：同 backend，client/web/node_modules 缺包时 `npm run build:frontend`
     #   里的 `tsc -b` 会在各种 import 上直接 TS2307；之前在 Linux 上就被
     #   html2canvas / jspdf / marked / @mhaberler/capacitor-zeroconf-nsd /
     #   @aparajita/capacitor-secure-storage / @aparajita/capacitor-biometric-auth
     #   这一串依赖绊住过。
     # 策略：与 backend 同款——挑几个代表性依赖做白名单体检，缺任一个就
-    #   在 frontend/ 跑一次 npm install；齐全则放行不拖慢正常环境。
+    #   在 client/web/ 跑一次 npm install；齐全则放行不拖慢正常环境。
     if [ "$DRY_RUN" = "1" ]; then
-        echo "  (dry-run) 检查 frontend/node_modules 关键依赖"
+        echo "  (dry-run) 检查 client/web/node_modules 关键依赖"
     else
         _FRONTEND_DEPS_OK=1
-        if [ ! -d "${REPO_ROOT}/frontend/node_modules" ]; then
+        if [ ! -d "${REPO_ROOT}/client/web/node_modules" ]; then
             _FRONTEND_DEPS_OK=0
         else
             # 兜底 1：lockfile 漂移检测（同 backend）
             #   package-lock.json 比 node_modules/.package-lock.json 新 →
             #   git pull 后引入了新依赖但还没安装，强制触发 npm install。
             #   有了这道兜底，下面那串白名单仅作为额外保险，不再是关键依赖唯一识别手段。
-            _FE_LOCK="${REPO_ROOT}/frontend/package-lock.json"
-            _FE_SNAP="${REPO_ROOT}/frontend/node_modules/.package-lock.json"
+            _FE_LOCK="${REPO_ROOT}/client/web/package-lock.json"
+            _FE_SNAP="${REPO_ROOT}/client/web/node_modules/.package-lock.json"
             if [ -f "$_FE_LOCK" ] && [ -f "$_FE_SNAP" ] && [ "$_FE_LOCK" -nt "$_FE_SNAP" ]; then
                 warn "frontend lockfile 比 node_modules 快照新，疑似新增依赖未安装"
                 _FRONTEND_DEPS_OK=0
@@ -1878,7 +1878,7 @@ if [ "$HAS_PC" = "1" ] && [ "$DESKTOP_BUILD" = "local" ]; then
                 "@aparajita/capacitor-secure-storage" \
                 "@aparajita/capacitor-biometric-auth" \
                 "@mhaberler/capacitor-zeroconf-nsd"; do
-                if [ ! -d "${REPO_ROOT}/frontend/node_modules/${_dep}" ]; then
+                if [ ! -d "${REPO_ROOT}/client/web/node_modules/${_dep}" ]; then
                     warn "frontend 依赖缺失: ${_dep}"
                     _FRONTEND_DEPS_OK=0
                 fi
@@ -1980,7 +1980,7 @@ if [ "$HAS_PC" = "1" ] && [ "$DESKTOP_BUILD" = "local" ]; then
             #
             # 历史教训（2026-05 Intel Mac ERR_DLOPEN_FAILED）：
             #   原 builder.config 一次 build 同时输出 arm64+x64 dmg/zip，但
-            #   backend/better_sqlite3.node 只能 rebuild 出一个架构 → 另一架构包打开崩。
+            #   core/better_sqlite3.node 只能 rebuild 出一个架构 → 另一架构包打开崩。
             #
             # 注意：若同时打两个架构，electron-updater 的 latest-mac.yml 会被第二次
             #   覆盖；目前自动更新仅按最后一次构建的架构发布。如需双架构都自动更新，
@@ -2080,12 +2080,12 @@ if [ "$HAS_PC" = "1" ] && [ "$DESKTOP_BUILD" = "local" ]; then
     ok "PC 打包完成，用时 ${PC_BUILD_DURATION}s"
 
     # ---- 恢复 backend better-sqlite3 的 Node ABI（可选） ----
-    # rebuild:native 把 backend/better-sqlite3 编成 Electron ABI，纯 Node 的 tsx 就跑不动了。
+    # rebuild:native 把 core/better-sqlite3 编成 Electron ABI，纯 Node 的 tsx 就跑不动了。
     # 加 --restore-backend-abi 后，这里把它再 rebuild 回当前 Node 的 ABI。
     if [ "$RESTORE_BACKEND_ABI" = "1" ]; then
         step "恢复 backend better-sqlite3 到 Node ABI（--restore-backend-abi）"
-        if [ ! -d "${REPO_ROOT}/backend/node_modules/better-sqlite3" ]; then
-            warn "backend/node_modules/better-sqlite3 不存在，跳过"
+        if [ ! -d "${REPO_ROOT}/core/node_modules/better-sqlite3" ]; then
+            warn "core/node_modules/better-sqlite3 不存在，跳过"
         elif [ "$DRY_RUN" = "1" ]; then
             echo "  (dry-run) cd backend && npm rebuild better-sqlite3"
         else
@@ -2100,7 +2100,7 @@ fi
 #
 # Keystore 注入（CI 场景常用）：
 #   若设置了 GLEAN_ANDROID_KEYSTORE_B64，会把它 base64 -d 还原为 keystore 文件，
-#   并自动生成 frontend/android/keystore.properties。
+#   并自动生成 client/web/android/keystore.properties。
 #   环境变量（全部可选，仅在传入 GLEAN_ANDROID_KEYSTORE_B64 时才读）：
 #     GLEAN_ANDROID_KEYSTORE_B64        keystore 文件 base64
 #     GLEAN_ANDROID_KEYSTORE_PASSWORD   store 密码
@@ -2118,17 +2118,17 @@ ANDROID_KEYSTORE_PROPS_TEMP_CREATED=0
 cleanup_android_keystore() {
     # 只清理脚本自己创建的；原本就存在的文件不动
     if [ "$ANDROID_KEYSTORE_TEMP_CREATED" = "1" ]; then
-        rm -f "${REPO_ROOT}/frontend/android/app/glean-release.keystore" 2>/dev/null || true
+        rm -f "${REPO_ROOT}/client/web/android/app/glean-release.keystore" 2>/dev/null || true
     fi
     if [ "$ANDROID_KEYSTORE_PROPS_TEMP_CREATED" = "1" ]; then
-        rm -f "${REPO_ROOT}/frontend/android/keystore.properties" 2>/dev/null || true
+        rm -f "${REPO_ROOT}/client/web/android/keystore.properties" 2>/dev/null || true
     fi
 }
 
 prepare_android_keystore() {
     # 幂等：外部已有 keystore.properties 时不覆盖，仅在用户提供了 B64 环境变量时才自动生成
-    local props_file="${REPO_ROOT}/frontend/android/keystore.properties"
-    local keystore_path="${REPO_ROOT}/frontend/android/app/glean-release.keystore"
+    local props_file="${REPO_ROOT}/client/web/android/keystore.properties"
+    local keystore_path="${REPO_ROOT}/client/web/android/app/glean-release.keystore"
 
     if [ -z "${GLEAN_ANDROID_KEYSTORE_B64:-}" ]; then
         return 0
@@ -2156,7 +2156,7 @@ prepare_android_keystore() {
             || die "GLEAN_ANDROID_KEYSTORE_B64 解码失败（是否正确的 base64？）"
         ANDROID_KEYSTORE_TEMP_CREATED=1
 
-        # keystore.properties 中的 storeFile 是相对于 rootProject.projectDir（即 frontend/android/）
+        # keystore.properties 中的 storeFile 是相对于 rootProject.projectDir（即 client/web/android/）
         # 所以这里写 "app/glean-release.keystore"
         cat > "$props_file" <<EOF
 storeFile=app/glean-release.keystore
@@ -2212,7 +2212,7 @@ if [ "$HAS_ANDROID" = "1" ]; then
                     set -e
                     cd frontend
                     if [ ! -d node_modules ]; then
-                        echo "[docker] frontend/node_modules 不存在，执行 npm ci"
+                        echo "[docker] client/web/node_modules 不存在，执行 npm ci"
                         npm ci --no-audit --no-fund
                     fi
                     npm run build
@@ -2245,7 +2245,7 @@ if [ "$HAS_ANDROID" = "1" ]; then
 
         info "docker run ${ANDROID_DOCKER_IMAGE} -> gradlew assembleRelease"
         if [ "$DRY_RUN" = "1" ]; then
-            echo "  (dry-run) docker run --rm -v ${REPO_ROOT}:/workspace -w /workspace/frontend/android ${ANDROID_DOCKER_IMAGE} ./gradlew assembleRelease"
+            echo "  (dry-run) docker run --rm -v ${REPO_ROOT}:/workspace -w /workspace/client/web/android ${ANDROID_DOCKER_IMAGE} ./gradlew assembleRelease"
         else
             # 注意：镜像里需要有 Android SDK 和 JDK 17；cimg/android 已经满足。
             # 如果你换用更精简的镜像（如 openjdk:17 + SDK 手动装），记得在镜像里配好 ANDROID_HOME。
@@ -2253,7 +2253,7 @@ if [ "$HAS_ANDROID" = "1" ]; then
                 -u "${DOCKER_UID}:${DOCKER_GID}" \
                 -v "${REPO_ROOT}:/workspace" \
                 -v "${GRADLE_CACHE_VOL}:/home/circleci/.gradle" \
-                -w /workspace/frontend/android \
+                -w /workspace/client/web/android \
                 -e GRADLE_USER_HOME=/home/circleci/.gradle \
                 "${ANDROID_DOCKER_IMAGE}" \
                 bash -lc "chmod +x ./gradlew && ./gradlew assembleRelease --no-daemon"
@@ -2268,33 +2268,33 @@ if [ "$HAS_ANDROID" = "1" ]; then
 
         info "gradlew assembleRelease（本机）"
         # 确保 gradlew 有可执行权限（git clone 到 WSL/Linux 后可能丢失 +x）
-        chmod +x "$REPO_ROOT/frontend/android/gradlew" 2>/dev/null || true
+        chmod +x "$REPO_ROOT/client/web/android/gradlew" 2>/dev/null || true
         if [ "$DRY_RUN" = "1" ]; then
-            echo "  (dry-run) cd frontend/android && $GRADLEW assembleRelease"
+            echo "  (dry-run) cd client/web/android && $GRADLEW assembleRelease"
         else
-            ( cd "$REPO_ROOT/frontend/android" && run_argv $GRADLEW assembleRelease )
+            ( cd "$REPO_ROOT/client/web/android" && run_argv $GRADLEW assembleRelease )
         fi
     fi
 
     # 3. 收集 APK 产物并重命名（加上 version 后缀，避免覆盖）
     if [ "$DRY_RUN" != "1" ]; then
-        APK_SRC="${REPO_ROOT}/frontend/android/app/build/outputs/apk/release/app-release.apk"
+        APK_SRC="${REPO_ROOT}/client/web/android/app/build/outputs/apk/release/app-release.apk"
         if [ -f "$APK_SRC" ]; then
-            APK_OUT="${REPO_ROOT}/frontend/android/app/build/outputs/apk/release/Glean-${VERSION}.apk"
+            APK_OUT="${REPO_ROOT}/client/web/android/app/build/outputs/apk/release/Glean-${VERSION}.apk"
             cp -f "$APK_SRC" "$APK_OUT"
             ANDROID_ARTIFACTS+=( "$APK_OUT" )
             info "APK: $APK_OUT"
         else
             # 未签名 APK
-            APK_UNSIGNED="${REPO_ROOT}/frontend/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+            APK_UNSIGNED="${REPO_ROOT}/client/web/android/app/build/outputs/apk/release/app-release-unsigned.apk"
             if [ -f "$APK_UNSIGNED" ]; then
                 # 原子/一键全量发布：未签名 APK = 不可发布（同包名换签名会让所有老用户必须卸载重装）
                 # 必须 die，不能让未签名包混进 GitHub Release
                 if [ "${_ONE_SHOT:-0}" = "1" ] || [ "$ATOMIC_RELEASE" = "1" ]; then
-                    die "Android 打包产出的是未签名 APK ($APK_UNSIGNED)：原子/一键全量发布要求签名 APK，请检查 frontend/android/keystore.properties 或 GLEAN_ANDROID_KEYSTORE_B64 配置"
+                    die "Android 打包产出的是未签名 APK ($APK_UNSIGNED)：原子/一键全量发布要求签名 APK，请检查 client/web/android/keystore.properties 或 GLEAN_ANDROID_KEYSTORE_B64 配置"
                 fi
                 warn "只找到未签名 APK: $APK_UNSIGNED"
-                warn "检查 frontend/android/keystore.properties 或 GLEAN_ANDROID_KEYSTORE_B64 是否配置正确"
+                warn "检查 client/web/android/keystore.properties 或 GLEAN_ANDROID_KEYSTORE_B64 是否配置正确"
                 ANDROID_ARTIFACTS+=( "$APK_UNSIGNED" )
             else
                 die "Android 打包成功但找不到 APK 产物"
@@ -2590,14 +2590,14 @@ if [ "$DO_GIT_TAG" = "1" ]; then
     if [ -n "$(git status --porcelain -- package.json 2>/dev/null)" ]; then
         CHANGED_FILES+=( "package.json" )
     fi
-    if [ -n "$(git status --porcelain -- backend/package.json 2>/dev/null)" ]; then
-        CHANGED_FILES+=( "backend/package.json" )
+    if [ -n "$(git status --porcelain -- core/package.json 2>/dev/null)" ]; then
+        CHANGED_FILES+=( "core/package.json" )
     fi
-    if [ -n "$(git status --porcelain -- frontend/android/app/build.gradle 2>/dev/null)" ]; then
-        CHANGED_FILES+=( "frontend/android/app/build.gradle" )
+    if [ -n "$(git status --porcelain -- client/web/android/app/build.gradle 2>/dev/null)" ]; then
+        CHANGED_FILES+=( "client/web/android/app/build.gradle" )
     fi
     # 由 generate-changelog.mjs 产生的 4 个文件，存在变更就一起进 commit
-    for f in CHANGELOG.md README.md README.en.md frontend/public/changelog.json; do
+    for f in CHANGELOG.md README.md README.en.md client/web/public/changelog.json; do
         if [ -n "$(git status --porcelain -- "$f" 2>/dev/null)" ]; then
             CHANGED_FILES+=( "$f" )
         fi

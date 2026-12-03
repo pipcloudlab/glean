@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
-const ts = require('../../frontend/node_modules/typescript');
+const ts = require('../../client/web/node_modules/typescript');
 
 const root = path.resolve(__dirname, '../..');
 

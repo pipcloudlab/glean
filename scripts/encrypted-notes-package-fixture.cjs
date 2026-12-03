@@ -3,7 +3,7 @@ const path = require("node:path");
 const base = require("../electron/builder.config.js");
 module.exports = {
   ...base,
-  directories: { ...base.directories, output: "frontend/node_modules/.cache/encrypted-notes-packaged" },
+  directories: { ...base.directories, output: "client/web/node_modules/.cache/encrypted-notes-packaged" },
   extraMetadata: { main: "scripts/encrypted-notes-app-fixture.cjs" },
   files: [...base.files, "scripts/encrypted-notes-app-fixture.cjs"],
   extraResources: [...base.extraResources, {

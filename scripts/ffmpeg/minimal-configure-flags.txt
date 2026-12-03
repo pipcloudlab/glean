@@ -1,6 +1,6 @@
 # 精简 FFmpeg 的组件清单，Docker 镜像（Dockerfile 的 ffmpeg-build 阶段）与桌面安装包
 #（scripts/ffmpeg/build-desktop.sh）共用。
-# 后端只用 ffmpeg 把实况/动态照片里的 MOV/MP4 转成 H.264/AAC MP4（backend/src/services/modern-media.ts）。
+# 后端只用 ffmpeg 把实况/动态照片里的 MOV/MP4 转成 H.264/AAC MP4（core/src/services/modern-media.ts）。
 # 滤镜除了命令里的 scale/format，还包括 ffmpeg 自动插入的：-t 用 trim/atrim，按显示矩阵
 # 旋转用 transpose/hflip/vflip/rotate，容器裁剪用 crop，格式转换用 aformat/aresample，无滤镜时用 null/anull。
 # 每行一个参数，# 开头为注释；线程、zlib、交叉编译等平台相关参数由各自的构建流程追加。

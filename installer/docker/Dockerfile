@@ -8,7 +8,7 @@ ARG TARGETARCH=amd64
 FROM node:24.22.1-alpine3.23 AS sqlite-vec-build
 WORKDIR /build
 RUN apk add --no-cache build-base curl sqlite-dev
-# 与 backend/package-lock.json 中的 sqlite-vec 版本一致；源码固定校验和。
+# 与 core/package-lock.json 中的 sqlite-vec 版本一致；源码固定校验和。
 # v0.1.9 的 BSD u_int*_t 别名不适用于 musl；使用源码已包含的 stdint.h 类型。
 RUN --mount=type=secret,id=github_token,required=false \
     if [ -s /run/secrets/github_token ]; then \
@@ -49,10 +49,10 @@ RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 15
 # ---------- Stage 1: 前端构建 ----------
 FROM --platform=$BUILDPLATFORM node:24.22.1-alpine3.23 AS frontend-build
 ARG TARGETARCH
-WORKDIR /app/frontend
+WORKDIR /app/client/web
 
 COPY package.json /app/package.json
-COPY frontend/package.json frontend/package-lock.json ./
+COPY client/web/package.json client/web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 RUN ROLLUP_VER=$(node -e "try{const l=require('./package-lock.json');const v=(l.packages||{})['node_modules/rollup']||(l.dependencies||{}).rollup||{};console.log(v.version||'')}catch(e){console.log('')}") && \
@@ -67,8 +67,8 @@ RUN ROLLUP_VER=$(node -e "try{const l=require('./package-lock.json');const v=(l.
       npm install "$ROLLUP_PKG" --save-optional --no-audit --no-fund 2>/dev/null || true; \
     fi
 
-COPY frontend/ .
-COPY backend/src/lib/aiContentProvenance.ts /app/backend/src/lib/aiContentProvenance.ts
+COPY client/web/ .
+COPY core/src/lib/aiContentProvenance.ts /app/core/src/lib/aiContentProvenance.ts
 COPY scripts/precompress-frontend.mjs /app/scripts/precompress-frontend.mjs
 COPY scripts/verify-sync-notification-ui.cjs /app/scripts/verify-sync-notification-ui.cjs
 # In-app What's New is generated from curated release notes during frontend build.
@@ -82,20 +82,20 @@ RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build:web
 # ---------- Stage 2: 后端构建（包含 updater 专用入口） ----------
 # 只编译 TypeScript，与架构无关；运行时依赖由 backend-deps 按目标架构安装。类型声明运行时用不到。
 FROM --platform=$BUILDPLATFORM node:24.22.1-alpine3.23 AS backend-build
-WORKDIR /app/backend
-COPY backend/package.json backend/package-lock.json ./
+WORKDIR /app/core
+COPY core/package.json core/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
-COPY backend/ .
+COPY core/ .
 RUN npx tsc --declaration false \
     && cp src/plugins/runner-child.mjs src/plugins/sandbox-child.mjs dist/plugins/
 
 # ---------- 后端生产依赖：按目标架构安装，只保留运行时需要的文件 ----------
 FROM node:24.22.1-alpine3.23 AS backend-deps
-WORKDIR /app/backend
+WORKDIR /app/core
 # 官方 musl 版 node 带完整符号表（约 18MB）；剥离后仍保留原生模块链接所需的动态符号。
 RUN apk add --no-cache python3 make g++ linux-headers \
     && strip /usr/local/bin/node
-COPY backend/package.json backend/package-lock.json ./
+COPY core/package.json core/package-lock.json ./
 # ffmpeg-static 的安装脚本会下载一份完整 ffmpeg，而镜像用 FFMPEG_PATH 指向上面的精简版，
 # 所以跳过安装脚本，只为两个原生模块单独执行。
 # 锁文件没有记录 libc，Alpine 上会连 glibc 版 sharp/libvips 一起装（约 16MB），musl 用不到。
@@ -131,21 +131,21 @@ COPY --from=ffmpeg-build /build/ffmpeg /usr/bin/ffmpeg
 WORKDIR /app
 
 COPY package.json ./package.json
-COPY backend/package.json backend/package-lock.json ./backend/
-COPY --from=backend-deps /app/backend/node_modules ./backend/node_modules
-COPY --from=backend-build /app/backend/dist ./backend/dist
+COPY core/package.json core/package-lock.json ./core/
+COPY --from=backend-deps /app/core/node_modules ./core/node_modules
+COPY --from=backend-build /app/core/dist ./core/dist
 COPY --from=mcp-build /app/packages/glean-mcp/package.json ./packages/glean-mcp/package.json
 COPY --from=mcp-build /app/packages/glean-mcp/dist ./packages/glean-mcp/dist
 COPY --from=mcp-build /app/packages/glean-mcp/node_modules ./packages/glean-mcp/node_modules
-COPY backend/templates ./backend/templates
-COPY --from=frontend-build /app/frontend/dist ./frontend/dist
-COPY backend/scripts/smoke-plugin-artifacts.cjs backend/scripts/smoke-sqlite-vec.cjs ./backend/scripts/
+COPY core/templates ./core/templates
+COPY --from=frontend-build /app/client/web/dist ./client/web/dist
+COPY core/scripts/smoke-plugin-artifacts.cjs core/scripts/smoke-sqlite-vec.cjs ./core/scripts/
 # 在最终镜像里确认原生模块、sqlite-vec 扩展和 ffmpeg 的动态库都齐全。
-RUN node backend/scripts/smoke-sqlite-vec.cjs \
-    && node -e "require('./backend/node_modules/sharp')" \
+RUN node core/scripts/smoke-sqlite-vec.cjs \
+    && node -e "require('./core/node_modules/sharp')" \
     && ffmpeg -hide_banner -version > /dev/null
 # 仅使用生产依赖与 dist；没有 src，避免开发入口兜底掩盖遗漏的运行器。
-RUN node backend/scripts/smoke-plugin-artifacts.cjs
+RUN node core/scripts/smoke-plugin-artifacts.cjs
 
 RUN mkdir -p /app/data /var/lib/glean-updater \
     && chmod 700 /var/lib/glean-updater
@@ -158,7 +158,7 @@ ARG BUILD_DATE=""
 ARG APP_VERSION=""
 ARG VCS_REF=""
 # Refuse an image tagged as a new release when its packaged server is still old.
-RUN node -e 'const app=require("./package.json").version; const backend=require("./backend/package.json").version; const expected=(process.env.APP_VERSION||app).replace(/^v/, ""); if(app!==expected||backend!==expected) throw new Error("Docker version mismatch: "+JSON.stringify({app,backend,expected}))'
+RUN node -e 'const app=require("./package.json").version; const backend=require("./core/package.json").version; const expected=(process.env.APP_VERSION||app).replace(/^v/, ""); if(app!==expected||backend!==expected) throw new Error("Docker version mismatch: "+JSON.stringify({app,backend,expected}))'
 ENV GLEAN_BUILD_TIME=${BUILD_DATE}
 ENV GLEAN_APP_VERSION=${APP_VERSION}
 LABEL org.opencontainers.image.title="Glean" \
@@ -184,4 +184,4 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=12 \
 WORKDIR /app
 ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/docker-entrypoint.sh"]
 # 必须从 hardened 入口启动，确保自动全量备份等运行时补丁在 Docker 生产环境生效。
-CMD ["node", "backend/dist/index.hardened.js"]
+CMD ["node", "core/dist/index.hardened.js"]

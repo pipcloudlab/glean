@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const fixture = fileURLToPath(new URL("./fixtures/live-photo-hevc10-rot90.mov", import.meta.url));
 
-// 必须与 backend/src/services/modern-media.ts 的 convertMotion 一致（scripts/tests/desktop-ffmpeg.test.mjs 校验）。
+// 必须与 core/src/services/modern-media.ts 的 convertMotion 一致（scripts/tests/desktop-ffmpeg.test.mjs 校验）。
 export function motionArgs(input, output) {
   return [
     "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-protocol_whitelist", "file,pipe",

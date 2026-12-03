@@ -16,11 +16,11 @@ const functions = ["sync_root_pkg_version", "sync_backend_pkg_version", "android
 async function fixture(t, code, version) {
   const root = await mkdtemp(path.join(os.tmpdir(), "glean-release-version-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  await mkdir(path.join(root, "frontend/android/app"), { recursive: true });
-  await mkdir(path.join(root, "backend"));
+  await mkdir(path.join(root, "client/web/android/app"), { recursive: true });
+  await mkdir(path.join(root, "core"));
   await writeFile(path.join(root, "package.json"), '{"version": "1.4.16"}\n');
-  await writeFile(path.join(root, "backend/package.json"), '{"version": "1.4.16"}\n');
-  await writeFile(path.join(root, "frontend/android/app/build.gradle"), `versionCode ${code}\nversionName "${version}"\n`);
+  await writeFile(path.join(root, "core/package.json"), '{"version": "1.4.16"}\n');
+  await writeFile(path.join(root, "client/web/android/app/build.gradle"), `versionCode ${code}\nversionName "${version}"\n`);
   return root;
 }
 
@@ -35,15 +35,15 @@ function sync(root, version, dryRun = false) {
 test("Android release sync preserves a higher code for the same version", { skip: process.platform === "win32" }, async (t) => {
   const root = await fixture(t, 10505, "1.5.0");
   sync(root, "1.5.0");
-  assert.equal(await readFile(path.join(root, "frontend/android/app/build.gradle"), "utf8"), 'versionCode 10505\nversionName "1.5.0"\n');
+  assert.equal(await readFile(path.join(root, "client/web/android/app/build.gradle"), "utf8"), 'versionCode 10505\nversionName "1.5.0"\n');
 });
 
 test("Android next release increments a code above the semver formula", { skip: process.platform === "win32" }, async (t) => {
   const root = await fixture(t, 10505, "1.5.0");
   sync(root, "1.5.1");
-  assert.equal(await readFile(path.join(root, "frontend/android/app/build.gradle"), "utf8"), 'versionCode 10506\nversionName "1.5.1"\n');
+  assert.equal(await readFile(path.join(root, "client/web/android/app/build.gradle"), "utf8"), 'versionCode 10506\nversionName "1.5.1"\n');
   sync(root, "1.6.0");
-  assert.equal(await readFile(path.join(root, "frontend/android/app/build.gradle"), "utf8"), 'versionCode 10600\nversionName "1.6.0"\n');
+  assert.equal(await readFile(path.join(root, "client/web/android/app/build.gradle"), "utf8"), 'versionCode 10600\nversionName "1.6.0"\n');
 });
 
 test("release dry-run leaves root, backend and Android versions unchanged", { skip: process.platform === "win32" }, async (t) => {
@@ -52,7 +52,7 @@ test("release dry-run leaves root, backend and Android versions unchanged", { sk
   for (const file of ["package.json", "backend/package.json"]) {
     assert.equal(await readFile(path.join(root, file), "utf8"), '{"version": "1.4.16"}\n');
   }
-  assert.equal(await readFile(path.join(root, "frontend/android/app/build.gradle"), "utf8"), 'versionCode 10416\nversionName "1.4.16"\n');
+  assert.equal(await readFile(path.join(root, "client/web/android/app/build.gradle"), "utf8"), 'versionCode 10416\nversionName "1.4.16"\n');
 });
 
 test("release entry sets a 4GB heap default while preserving explicit limits and other options", { skip: process.platform === "win32" }, async () => {

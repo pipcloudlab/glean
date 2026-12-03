@@ -55,7 +55,7 @@ async function walk(root, label) {
 }
 
 export async function collectBundleFiles(repoRoot) {
-  const frontend = await walk(path.join(repoRoot, "frontend/dist"), "frontend/dist");
+  const frontend = await walk(path.join(repoRoot, "client/web/dist"), "frontend/dist");
   if (!frontend.some((file) => file.path === "index.html")) throw new Error("frontend/dist 里没有 index.html");
   const prefixed = (files, prefix) => files.map((file) => ({ path: `${prefix}/${file.path}`, abs: file.abs }));
   const electron = [];
@@ -65,12 +65,12 @@ export async function collectBundleFiles(repoRoot) {
     await regularFile(abs, file);
     electron.push({ path: file, abs });
   }
-  const backendPackage = path.join(repoRoot, "backend/package.json");
+  const backendPackage = path.join(repoRoot, "core/package.json");
   await regularFile(backendPackage, "backend/package.json");
   const desktop = [
     ...prefixed(frontend, "frontend/dist"),
-    ...prefixed(await walk(path.join(repoRoot, "backend/dist"), "backend/dist"), "backend/dist"),
-    ...prefixed(await walk(path.join(repoRoot, "backend/templates"), "backend/templates"), "backend/templates"),
+    ...prefixed(await walk(path.join(repoRoot, "core/dist"), "backend/dist"), "backend/dist"),
+    ...prefixed(await walk(path.join(repoRoot, "core/templates"), "backend/templates"), "backend/templates"),
     { path: "backend/package.json", abs: backendPackage },
     ...electron,
   ];
@@ -89,7 +89,7 @@ export async function buildBundles({ repoRoot = DEFAULT_REPO_ROOT, outDir, versi
   const commitTime = Number(git(repoRoot, ["show", "-s", "--format=%ct", "HEAD"]));
   const reader = gitTreeReader(repoRoot);
   const runtime = computeRuntimeVersions(reader);
-  const config = JSON.parse(reader.read("hot-update/config.json").toString("utf8"));
+  const config = JSON.parse(reader.read("configs/hot-update/config.json").toString("utf8"));
   const files = await collectBundleFiles(repoRoot);
 
   await mkdir(outDir, { recursive: true });

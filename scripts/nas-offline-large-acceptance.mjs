@@ -14,7 +14,7 @@ const large=process.argv.includes('--large'),MiB=1024*1024;
 const sizes=large?[512*MiB,...Array(76).fill(128*MiB)]:[16*MiB,8*MiB,8*MiB];
 const total=sizes.reduce((a,b)=>a+b,0),directory=fs.mkdtempSync(path.join(os.tmpdir(),'glean-nas-offline-'));
 const stat=fs.statfsSync(directory);assert.ok(stat.bavail*stat.bsize>2*total+5*1024**3,'insufficient temporary disk space');
-const output=path.join(root,'frontend/node_modules/.cache/nas-offline-results',large?'large-attachments':'small-attachments');fs.mkdirSync(output,{recursive:true});
+const output=path.join(root,'client/web/node_modules/.cache/nas-offline-results',large?'large-attachments':'small-attachments');fs.mkdirSync(output,{recursive:true});
 const report={startedAt:new Date().toISOString(),large,bytes:total,passed:false};
 let server,client,logs='',account;
 const port=await new Promise(resolve=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p));});});
@@ -23,7 +23,7 @@ async function stop(child){if(child?.exitCode===null)await new Promise(resolve=>
 const wait=async(work)=>{const end=Date.now()+30_000;while(Date.now()<end){if(await work())return;await new Promise(r=>setTimeout(r,100));}throw new Error('capacity NAS startup timeout');};
 async function api(endpoint,body){const r=await fetch(`${base}/api${endpoint}`,{method:'POST',headers:{'Content-Type':'application/json',...(account?{Authorization:`Bearer ${account.token}`}:{})},body:JSON.stringify(body)});assert.ok(r.ok);return r.json();}
 try{
-  server=spawn(electron,['--import',pathToFileURL(path.join(root,'backend/node_modules/tsx/dist/loader.mjs')).href,path.join(root,'backend/tests/nas-offline-server.ts')],{cwd:root,env,stdio:['ignore','pipe','pipe','ipc']});
+  server=spawn(electron,['--import',pathToFileURL(path.join(root,'core/node_modules/tsx/dist/loader.mjs')).href,path.join(root,'core/tests/nas-offline-server.ts')],{cwd:root,env,stdio:['ignore','pipe','pipe','ipc']});
   for(const stream of [server.stdout,server.stderr])stream.on('data',data=>{logs=(logs+data).slice(-20_000);});
   await wait(()=>fetch(`${base}/api/health`).then(r=>r.ok).catch(()=>false));
   account=await api('/auth/register',{username:'capacity_offline',password:'isolated-capacity-password'});
@@ -38,7 +38,7 @@ try{
   }
   await new Promise((resolve,reject)=>{server.once('message',message=>message.type==='seeded'?resolve():reject(new Error(message.error)));server.send({type:'seed-attachments',userId:account.user.id,noteId:note.id,files});});
   const local=path.join(directory,'client');fs.mkdirSync(local,{recursive:true});
-  client=spawn(electron,['--import',pathToFileURL(path.join(root,'backend/node_modules/tsx/dist/loader.mjs')).href,path.join(root,'backend/tests/nas-offline-large-client.ts')],{cwd:root,env:{...env,ELECTRON_USER_DATA:local,DB_PATH:path.join(local,'client.db')},stdio:['pipe','pipe','pipe']});
+  client=spawn(electron,['--import',pathToFileURL(path.join(root,'core/node_modules/tsx/dist/loader.mjs')).href,path.join(root,'core/tests/nas-offline-large-client.ts')],{cwd:root,env:{...env,ELECTRON_USER_DATA:local,DB_PATH:path.join(local,'client.db')},stdio:['pipe','pipe','pipe']});
   let clientOutput='';client.stdout.on('data',data=>{clientOutput+=data;for(const line of String(data).split('\n'))if(line.startsWith('CAPACITY_PROGRESS '))console.log(line);});client.stderr.on('data',data=>{logs=(logs+data).slice(-20_000);});
   client.stdin.end(JSON.stringify({server:base,token:account.token,userId:account.user.id,bookId:book.id,noteId:note.id,files}));
   const code=await new Promise(resolve=>client.once('exit',resolve));assert.equal(code,0,'large attachment client failed');

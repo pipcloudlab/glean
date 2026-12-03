@@ -273,7 +273,7 @@ function getBackendEntry() {
   if (app.isPackaged) {
     return path.join(process.resourcesPath, "backend", "dist", "index.js");
   }
-  return path.join(__dirname, "..", "backend", "dist", "index.js");
+  return path.join(__dirname, "..", "core", "dist", "index.js");
 }
 
 /**
@@ -299,7 +299,7 @@ function getFrontendDist() {
   if (app.isPackaged) {
     return path.join(process.resourcesPath, "frontend", "dist");
   }
-  return path.join(__dirname, "..", "frontend", "dist");
+  return path.join(__dirname, "..", "client/web", "dist");
 }
 
 // 开发时可复用 `npm run dev:backend` 的后端，避免 Electron full 模式再起一份

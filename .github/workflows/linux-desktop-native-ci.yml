@@ -24,11 +24,11 @@ jobs:
         run: npm ci
 
       - name: Install backend dependencies
-        working-directory: backend
+        working-directory: core
         run: npm ci
 
       - name: Install frontend dependencies
-        working-directory: frontend
+        working-directory: client/web
         run: npm ci
 
       - name: Native compatibility policy tests
@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           npm run rebuild:native:linux-portable -- --target-platform=linux --target-arch=x64
-          sudo chown -R "$(id -u):$(id -g)" backend/node_modules/better-sqlite3
+          sudo chown -R "$(id -u):$(id -g)" core/node_modules/better-sqlite3
 
       - name: Enforce Linux ABI and runtime baseline
         env:
@@ -77,7 +77,7 @@ jobs:
           GLEAN_LINUX_MAX_GLIBCXX: "3.4.28"
           GLEAN_LINUX_MAX_CXXABI: "1.3.12"
         run: |
-          MODULE_ROOT="$(find dist-electron -type d -path '*/resources/backend/node_modules/better-sqlite3' -print -quit)"
+          MODULE_ROOT="$(find dist-electron -type d -path '*/resources/core/node_modules/better-sqlite3' -print -quit)"
           NODE_FILE="${MODULE_ROOT}/build/Release/better_sqlite3.node"
           APP_BIN="$(find dist-electron -maxdepth 3 -type f -perm -111 \( -name 'glean' -o -name 'Glean' \) -print -quit)"
 

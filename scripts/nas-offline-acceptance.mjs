@@ -9,15 +9,15 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { seedOfflineAttachments, verifyOfflineAttachmentPreviews } from './nas-offline-attachment-fixtures.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const require = createRequire(path.join(root, 'frontend/package.json'));
+const require = createRequire(path.join(root, 'client/web/package.json'));
 const { _electron, expect } = require('@playwright/test');
 const electron = createRequire(path.join(root, 'package.json'))('electron');
 const packaged = process.argv.includes('--packaged');
 const interrupted = process.argv.includes('--interrupt-first-download');
 const executable = packaged
-  ? path.join(root, `frontend/node_modules/.cache/nas-offline-packaged/mac${process.arch === 'arm64' ? '-arm64' : ''}/Glean.app/Contents/MacOS/Glean`)
+  ? path.join(root, `client/web/node_modules/.cache/nas-offline-packaged/mac${process.arch === 'arm64' ? '-arm64' : ''}/Glean.app/Contents/MacOS/Glean`)
   : electron;
-const output = path.join(root, 'frontend/node_modules/.cache/nas-offline-results', packaged ? 'packaged' : 'source');
+const output = path.join(root, 'client/web/node_modules/.cache/nas-offline-results', packaged ? 'packaged' : 'source');
 fs.mkdirSync(output, {recursive:true});
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'glean-nas-offline-'));
 const report = {platform:process.platform,arch:process.arch,packaged,startedAt:new Date().toISOString(),checks:[],passed:false};
@@ -42,7 +42,7 @@ async function stop(child){
   await new Promise(resolve=>{child.once('exit',resolve);child.kill('SIGTERM');setTimeout(()=>{if(child.exitCode===null)child.kill('SIGKILL');},5000).unref();});
 }
 async function startNas(){
-  nas=spawn(electron,['--import',pathToFileURL(path.join(root,'backend/node_modules/tsx/dist/loader.mjs')).href,path.join(root,'backend/tests/nas-offline-server.ts')],{
+  nas=spawn(electron,['--import',pathToFileURL(path.join(root,'core/node_modules/tsx/dist/loader.mjs')).href,path.join(root,'core/tests/nas-offline-server.ts')],{
     cwd:root,env:{...env,ELECTRON_RUN_AS_NODE:'1',PORT:String(port)},stdio:['ignore','pipe','pipe'],
   });
   for(const stream of [nas.stdout,nas.stderr])stream.on('data',data=>{logs=(logs+data).slice(-24_000);});
@@ -56,13 +56,13 @@ async function api(endpoint,body,method=body?'POST':'GET'){
 function readAttachmentStorage() {
   const dbFile=path.join(directory,'desktop/glean-data/glean.db');
   if(!fs.existsSync(dbFile)) return null;
-  const script=`const fs=require('node:fs'),path=require('node:path'),Database=require(${JSON.stringify(path.join(root,'backend/node_modules/better-sqlite3'))});const db=new Database(process.argv[1],{readonly:true});const rows=db.prepare('SELECT a.id,a.filename,a.path,s.remoteOnly,s.status,s.lastError FROM attachments a LEFT JOIN attachment_sync_state s ON s.attachmentId=a.id').all();console.log(JSON.stringify(rows.map(row=>({...row,fileExists:fs.existsSync(path.join(path.dirname(process.argv[1]),'attachments',row.path))}))));db.close();`;
+  const script=`const fs=require('node:fs'),path=require('node:path'),Database=require(${JSON.stringify(path.join(root,'core/node_modules/better-sqlite3'))});const db=new Database(process.argv[1],{readonly:true});const rows=db.prepare('SELECT a.id,a.filename,a.path,s.remoteOnly,s.status,s.lastError FROM attachments a LEFT JOIN attachment_sync_state s ON s.attachmentId=a.id').all();console.log(JSON.stringify(rows.map(row=>({...row,fileExists:fs.existsSync(path.join(path.dirname(process.argv[1]),'attachments',row.path))}))));db.close();`;
   return JSON.parse(execFileSync(electron,['-e',script,dbFile],{env:{...process.env,ELECTRON_RUN_AS_NODE:'1'},encoding:'utf8'}));
 }
 async function startDesktop(){
   desktop=await _electron.launch({executablePath:executable,args:packaged?[]:[path.join(root,'scripts/nas-offline-app-fixture.cjs')],cwd:root,env,chromiumSandbox:true});
   for(const stream of [desktop.process().stdout,desktop.process().stderr])stream?.on('data',data=>{logs=(logs+data).slice(-24_000);});
-  await wait(async()=>{page=desktop.windows().find(window=>window.url().includes('/frontend/dist/index.html'));return !!page;},'product window did not start');
+  await wait(async()=>{page=desktop.windows().find(window=>window.url().includes('/client/web/dist/index.html'));return !!page;},'product window did not start');
   await page.waitForLoadState();
   await page.evaluate(version=>{localStorage.setItem('i18nextLng','zh-CN');localStorage.setItem('glean-seen-version',version);},require(path.join(root,'package.json')).version);
   await page.reload();

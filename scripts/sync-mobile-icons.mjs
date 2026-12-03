@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * 从 frontend/public/favicon.svg 同步移动端 App 图标。
+ * 从 client/web/public/favicon.svg 同步移动端 App 图标。
  * 输出：
- *   - Android launcher icon：frontend/android/app/src/main/res/mipmap-<density>/ic_launcher*.png
+ *   - Android launcher icon：client/web/android/app/src/main/res/mipmap-<density>/ic_launcher*.png
  *   - Android adaptive icon 配置：mipmap-anydpi-v26/ic_launcher*.xml + values/ic_launcher_background.xml
- *   - iOS AppIcon：frontend/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+ *   - iOS AppIcon：client/web/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
  *   - HarmonyOS 应用图标：AppScope 与 entry 下的分层图标和启动窗口图标
  */
 import { fileURLToPath } from "node:url";
@@ -14,11 +14,11 @@ import sharp from "sharp";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
-const SOURCE_ICON = path.join(REPO_ROOT, "frontend", "public", "favicon.svg");
-const ANDROID_RES_DIR = path.join(REPO_ROOT, "frontend", "android", "app", "src", "main", "res");
+const SOURCE_ICON = path.join(REPO_ROOT, "client/web", "public", "favicon.svg");
+const ANDROID_RES_DIR = path.join(REPO_ROOT, "client/web", "android", "app", "src", "main", "res");
 const IOS_ICON = path.join(
   REPO_ROOT,
-  "frontend",
+  "client/web",
   "ios",
   "App",
   "App",

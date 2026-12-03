@@ -20,7 +20,7 @@ try {
   const address = await server.run();
   const node = process.env.GLEAN_MIGRATION_TEST_NODE || process.execPath;
   const child = spawn(node, ["--import", "tsx", "--test", "tests/migration-object-storage.integration.test.ts"], {
-    cwd: path.join(root, "backend"), stdio: "inherit", env: { ...process.env,
+    cwd: path.join(root, "core"), stdio: "inherit", env: { ...process.env,
       ...(path.basename(node).includes("electron") ? { ELECTRON_RUN_AS_NODE: "1" } : {}),
       GLEAN_MIGRATION_S3_TEST_ENDPOINT: `http://127.0.0.1:${address.port}`,
       GLEAN_MIGRATION_S3_TEST_BUCKET: "isolated-migration-fixture",

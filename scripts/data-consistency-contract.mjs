@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { runTestFile } from "../backend/scripts/run-tests-serial.mjs";
+import { runTestFile } from "../core/scripts/run-tests-serial.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const matrixPath = path.join(root, "docs/architecture/data-consistency-contract.matrix.json");
@@ -47,7 +47,7 @@ if ([...argumentsSet].some((arg) => !supported.includes(arg)) || argumentsSet.si
     }
     for (const check of policy.checks) {
       if (typeof check.file !== "string" || typeof check.case !== "string" ||
-          check.case.length < 12 || !/^(frontend\/src\/(?:lib\/(?:__tests__|encryptedNotes\/__tests__)|components\/__tests__)|backend\/tests)\/[\w./-]+\.test\.tsx?$/.test(check.file)) {
+          check.case.length < 12 || !/^(client\/web\/src\/(?:lib\/(?:__tests__|encryptedNotes\/__tests__)|components\/__tests__)|core\/tests)\/[\w./-]+\.test\.tsx?$/.test(check.file)) {
         failures.push(policy.id + " uses an invalid test path/case: " + JSON.stringify(check));
         continue;
       }
@@ -72,8 +72,8 @@ if ([...argumentsSet].some((arg) => !supported.includes(arg)) || argumentsSet.si
         failures.push(policy.id + ": missing/disabled live test case: " + check.file + " :: " + check.case);
       }
       realTestCases.add(check.file + " :: " + check.case);
-      if (check.file.startsWith("backend/")) backendFiles.add(check.file.slice("backend/".length));
-      else frontendFiles.add(check.file.slice("frontend/".length));
+      if (check.file.startsWith("core/")) backendFiles.add(check.file.slice("core/".length));
+      else frontendFiles.add(check.file.slice("client/web/".length));
     }
   }
   if (manifest.version !== 1 || ids.size < 8 || backendFiles.size < 4 || frontendFiles.size < 4) {
@@ -115,8 +115,8 @@ if ([...argumentsSet].some((arg) => !supported.includes(arg)) || argumentsSet.si
     // a large suite doesn't spawn the Vite compiler for every single case.
     if (frontend) {
       run(process.execPath,
-        [path.join(root, "frontend/node_modules/vitest/vitest.mjs"), "run", ...[...frontendFiles].sort(), "--reporter=verbose"],
-        path.join(root, "frontend"));
+        [path.join(root, "client/web/node_modules/vitest/vitest.mjs"), "run", ...[...frontendFiles].sort(), "--reporter=verbose"],
+        path.join(root, "client/web"));
     }
   }
 }

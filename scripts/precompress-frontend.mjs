@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const brotliCompressAsync = promisify(brotliCompress);
 const gzipAsync = promisify(gzip);
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-const distDir = path.resolve(scriptDir, "../frontend/dist");
+const distDir = path.resolve(scriptDir, "../client/web/dist");
 const MIN_BYTES = Number(process.env.GLEAN_PRECOMPRESS_MIN_BYTES || 1024);
 const COMPRESSIBLE_EXTENSIONS = new Set([
   ".css",

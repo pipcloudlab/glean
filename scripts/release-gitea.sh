@@ -5,7 +5,7 @@
 #   bash scripts/release-gitea.sh [--tag v01.01.01] [--skip-upload] [--skip-github]
 #
 # 前置（一次性准备，2026-11-24 已在打包机就位）：
-#   1. Node 24+，根/backend/frontend 依赖已装（backend 用 npm install --ignore-scripts）
+#   1. Node 24+，根/core/frontend 依赖已装（backend 用 npm install --ignore-scripts）
 #   2. wine64 + /usr/local/bin/wine wrapper（内容为 exec /opt/wine/bin/wine64 "$@"，
 #      electron-builder 注入 exe 资源用；注意 wrapper 不能是符号链接）
 #   3. win32 原生产物备份目录 GLEAN_WIN32_NATIVE_DIR（默认 $HOME/glean-win32-native）：
@@ -90,13 +90,13 @@ if (s.includes(a)) {
 PATCH_JS
 
 echo '=== win32 原生产物就位 ==='
-mkdir -p backend/node_modules/better-sqlite3/build/Release backend/node_modules/@img backend/node_modules/ffmpeg-static
-cp "$NATIVE_DIR/better_sqlite3.node" backend/node_modules/better-sqlite3/build/Release/better_sqlite3.node
-cp "$NATIVE_DIR/.electron-abi.json" backend/node_modules/better-sqlite3/build/Release/.electron-abi.json
-rm -rf backend/node_modules/@img/sharp-win32-x64
-cp -r "$NATIVE_DIR/sharp-win32-x64" backend/node_modules/@img/sharp-win32-x64
-rm -f backend/node_modules/ffmpeg-static/ffmpeg
-cp "$NATIVE_DIR/ffmpeg-win32-x64.exe" backend/node_modules/ffmpeg-static/ffmpeg.exe
+mkdir -p core/node_modules/better-sqlite3/build/Release core/node_modules/@img core/node_modules/ffmpeg-static
+cp "$NATIVE_DIR/better_sqlite3.node" core/node_modules/better-sqlite3/build/Release/better_sqlite3.node
+cp "$NATIVE_DIR/.electron-abi.json" core/node_modules/better-sqlite3/build/Release/.electron-abi.json
+rm -rf core/node_modules/@img/sharp-win32-x64
+cp -r "$NATIVE_DIR/sharp-win32-x64" core/node_modules/@img/sharp-win32-x64
+rm -f core/node_modules/ffmpeg-static/ffmpeg
+cp "$NATIVE_DIR/ffmpeg-win32-x64.exe" core/node_modules/ffmpeg-static/ffmpeg.exe
 
 echo '=== rebuild-native（win32 交叉） ==='
 node scripts/rebuild-native.mjs --target-platform=win32 --target-arch=x64

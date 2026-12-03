@@ -21,7 +21,7 @@ const __filename = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(__filename), "..");
 
 function requireBetterSqlite3() {
-  const req = createRequire(`file:///${path.join(repoRoot, "backend", "package.json").replace(/\\/g, "/")}`);
+  const req = createRequire(`file:///${path.join(repoRoot, "core", "package.json").replace(/\\/g, "/")}`);
   return req("better-sqlite3");
 }
 

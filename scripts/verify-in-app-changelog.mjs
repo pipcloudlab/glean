@@ -10,7 +10,7 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sourcePath = path.join(root, "docs/releases/in-app-changelog.json");
-const targetPath = path.join(root, "frontend/public/changelog.json");
+const targetPath = path.join(root, "client/web/public/changelog.json");
 const pkgPath = path.join(root, "package.json");
 
 const semver = /^\d+\.\d+\.\d+$/;

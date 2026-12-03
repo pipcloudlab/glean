@@ -99,8 +99,8 @@ test("version consistency includes lockfile root and packages entry", () => {
     {
       "package-lock.json":
         '{"version":"1.5.2","packages":{"":{"version":"1.5.1"}}}',
-      "backend/package.json": '{"version":"1.5.2"}',
-      "frontend/android/app/build.gradle": 'versionName "1.5.1"',
+      "core/package.json": '{"version":"1.5.2"}',
+      "client/web/android/app/build.gradle": 'versionName "1.5.1"',
     },
     "1.5.2",
   );

@@ -31,7 +31,7 @@ export async function findAppArchives(dist) {
 
 /** 源码提交应当写进安装包的锚点（与 electron/builder.base.config.js 的 extraMetadata 同源）。 */
 export function expectedDesktopAnchors(reader) {
-  const key = (JSON.parse(reader.read("hot-update/public-keys.json").toString("utf8")).keys || [])[0];
+  const key = (JSON.parse(reader.read("configs/hot-update/public-keys.json").toString("utf8")).keys || [])[0];
   return { runtimeVersion: computeRuntimeVersions(reader).desktop, publicKey: key?.pem ?? "", keyId: key?.id ?? "" };
 }
 

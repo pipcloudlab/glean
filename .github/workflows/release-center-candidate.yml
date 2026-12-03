@@ -75,12 +75,12 @@ jobs:
           node <<'NODE'
           const fs = require("node:fs");
           const expected = process.env.RC_VERSION;
-          for (const path of ["package.json", "package-lock.json", "backend/package.json", "backend/package-lock.json"]) {
+          for (const path of ["package.json", "package-lock.json", "core/package.json", "core/package-lock.json"]) {
             const data = JSON.parse(fs.readFileSync(path, "utf8"));
             if (data.version !== expected || (path.endsWith("package-lock.json") && data.packages?.[""]?.version !== expected))
               throw Error("Candidate version mismatch: " + path);
           }
-          const android = fs.readFileSync("frontend/android/app/build.gradle", "utf8");
+          const android = fs.readFileSync("client/web/android/app/build.gradle", "utf8");
           if (android.match(/versionName\s+["']([^"']+)/)?.[1] !== expected)
             throw Error("Candidate Android version mismatch");
           NODE
@@ -188,9 +188,9 @@ jobs:
         shell: bash
         run: |
           npm ci
-          (cd backend && npm ci)
+          (cd core && npm ci)
           node scripts/release-cloud-ffmpeg.mjs --install
-          (cd frontend && npm ci)
+          (cd client/web && npm ci)
           npm run fetch:node
           npm run build:all
       - name: Rebuild native modules (Windows)

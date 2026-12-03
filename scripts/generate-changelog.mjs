@@ -290,7 +290,7 @@ function emitJson(_parsedCommitLog, limit) {
   const source = JSON.parse(fs.readFileSync(sourcePath, "utf-8"));
   const version = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf-8")).version;
   validateInAppChangelog(source, version);
-  const outputPath = path.join(REPO_ROOT, "frontend/public/changelog.json");
+  const outputPath = path.join(REPO_ROOT, "client/web/public/changelog.json");
   const output = { generatedAt: source.generatedAt, entries: source.entries.slice(0, limit) };
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, `${JSON.stringify(output, null, 2)}\n`, "utf-8");

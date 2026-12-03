@@ -4,7 +4,7 @@
 //   node scripts/hot-update/generate-keys.mjs --private-key-out ~/glean-hot-update-private.pem
 //
 // - 私钥写到仓库之外（任何 git 工作区内都拒绝写入），权限 0600，已存在则拒绝覆盖；
-// - 公钥追加到 hot-update/public-keys.json，需要提交；
+// - 公钥追加到 configs/hot-update/public-keys.json，需要提交；
 // - 私钥由维护者自己放进 GitHub Secret 并离线备份，脚本不上传任何东西。
 import { execFileSync } from "node:child_process";
 import { lstat, readFile, writeFile } from "node:fs/promises";
@@ -32,7 +32,7 @@ export async function generateKeys({ repoRoot = DEFAULT_REPO_ROOT, privateKeyOut
   if (insideGitWorkTree(parent)) throw new Error("私钥不能写进任何 git 工作区，请换一个仓库之外的目录");
   if (await lstat(out).catch(() => null)) throw new Error(`文件已存在，拒绝覆盖：${out}`);
 
-  const keysFile = path.join(repoRoot, "hot-update/public-keys.json");
+  const keysFile = path.join(repoRoot, "configs/hot-update/public-keys.json");
   const data = JSON.parse(await readFile(keysFile, "utf8"));
   parseTrustedKeys(data);
   const { privateKey, publicKey } = generateRsaKeyPair();
@@ -54,7 +54,7 @@ async function main() {
 接下来由你本人完成：
   1. 把私钥存进 GitHub Secret：gh secret set ${PRIVATE_KEY_ENV} < "${result.privateKeyOut}"
   2. 把私钥离线备份两份（例如加密 U 盘 + 密码管理器）；私钥丢失后，已安装的客户端再也收不到热更新。
-  3. 提交 hot-update/public-keys.json。
+  3. 提交 configs/hot-update/public-keys.json。
 详见 docs/architecture/hot-update.md。`);
 }
 

@@ -7,8 +7,8 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { chromium } from "../frontend/node_modules/playwright-core/index.mjs";
-import { createServer } from "../frontend/node_modules/vite/dist/node/index.js";
+import { chromium } from "../client/web/node_modules/playwright-core/index.mjs";
+import { createServer } from "../client/web/node_modules/vite/dist/node/index.js";
 import { acceptAIMemoryClipper } from "./accept-ai-memory-clipper.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -45,7 +45,7 @@ try {
     PORT: String(port), DISABLE_MDNS: "1", CALENDAR_EXPORT_TIMER_DISABLED: "1" };
   delete environment.NODE_TEST_CONTEXT;
   backend = spawn(process.execPath, ["--import", "tsx", "src/index.hardened.ts"], {
-    cwd: path.join(root, "backend"), env: environment, stdio: ["ignore", "pipe", "pipe"],
+    cwd: path.join(root, "core"), env: environment, stdio: ["ignore", "pipe", "pipe"],
   });
   for (const stream of [backend.stdout, backend.stderr]) stream.on("data", chunk => {
     backendOutput = (backendOutput + chunk).slice(-20_000);
@@ -82,8 +82,8 @@ try {
   assert.equal(messages.items.length, 1);
   record("production HTTP ingestion, exact replay and persisted message reread");
 
-  process.chdir(path.join(root, "frontend"));
-  frontend = await createServer({ root: path.join(root, "frontend"), configFile: path.join(root, "frontend/vite.config.ts"),
+  process.chdir(path.join(root, "client/web"));
+  frontend = await createServer({ root: path.join(root, "client/web"), configFile: path.join(root, "client/web/vite.config.ts"),
     server: { host: "127.0.0.1", port: await freePort(), strictPort: true,
       proxy: { "/api": { target: backendBase, changeOrigin: true } } },
   });

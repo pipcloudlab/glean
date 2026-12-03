@@ -5,11 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const require = createRequire(path.join(root, 'frontend/package.json'));
+const require = createRequire(path.join(root, 'client/web/package.json'));
 const ts = require('typescript');
 const base = process.argv.includes('--base');
 const guard = process.argv.includes('--guard');
-const files = execFileSync('git', ['ls-files', 'frontend/src/**/*.tsx'], { cwd: root, encoding: 'utf8' })
+const files = execFileSync('git', ['ls-files', 'client/web/src/**/*.tsx'], { cwd: root, encoding: 'utf8' })
   .trim().split('\n').filter((name) => name && !name.includes('/__tests__/'));
 const findings = [];
 for (const file of files) {
@@ -27,7 +27,7 @@ for (const file of files) {
   };
   visit(ast);
 }
-const guarded = new Set(['frontend/src/components/NoteTemplatePickerDialog.tsx', 'frontend/src/components/KnowledgeSearchScopeSwitch.tsx', 'frontend/src/components/KnowledgeSearchScopeMenuButton.tsx']);
+const guarded = new Set(['client/web/src/components/NoteTemplatePickerDialog.tsx', 'client/web/src/components/KnowledgeSearchScopeSwitch.tsx', 'client/web/src/components/KnowledgeSearchScopeMenuButton.tsx']);
 const summary = { base: base ? 'HEAD' : 'working tree', files: files.length, zhCandidates: findings.filter((f) => f.kind === 'zh').length, enCandidates: findings.filter((f) => f.kind === 'en').length, filesWithCandidates: new Set(findings.map((f) => f.file)).size, guardedFindings: findings.filter((f) => guarded.has(f.file)) };
 if (process.argv.includes('--json')) console.log(JSON.stringify({ summary, findings }, null, 2));
 else console.log(JSON.stringify(summary, null, 2));

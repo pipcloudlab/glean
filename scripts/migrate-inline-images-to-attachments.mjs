@@ -63,14 +63,14 @@ const __dirname = path.dirname(__filename);
 // ----------------------------------------------------------------------------
 // 解析 better-sqlite3：
 //   ESM 的 `import` 只在脚本所在目录向上找 node_modules，scripts/ 自己没装
-//   依赖；而项目实际把 better-sqlite3 装在 backend/ 与可能装在 root/。
-//   先尝试沿 backend/package.json 的 require 锚点解析，再退回 root，再退回
+//   依赖；而项目实际把 better-sqlite3 装在 core/ 与可能装在 root/。
+//   先尝试沿 core/package.json 的 require 锚点解析，再退回 root，再退回
 //   scripts 自身目录的默认行为。这样脚本就可以从仓库任意位置直接 `node ...mjs`
 //   调用，无需先 cd 到 backend。
 // ----------------------------------------------------------------------------
 function resolveBetterSqlite3() {
   const candidates = [
-    path.join(__dirname, "..", "backend", "package.json"),
+    path.join(__dirname, "..", "core", "package.json"),
     path.join(__dirname, "..", "package.json"),
     import.meta.url,
   ];
@@ -85,7 +85,7 @@ function resolveBetterSqlite3() {
     }
   }
   console.error(
-    "[x] 找不到 better-sqlite3 模块。请先在 backend/ 下安装依赖：\n" +
+    "[x] 找不到 better-sqlite3 模块。请先在 core/ 下安装依赖：\n" +
       "      cd backend && npm install\n" +
       "    然后再运行本脚本。",
   );
@@ -221,7 +221,7 @@ function confirmInteractive(question) {
   });
 }
 
-// ---------- base64 图片抽取（与 backend/src/routes/attachments.ts 对齐） ----------
+// ---------- base64 图片抽取（与 core/src/routes/attachments.ts 对齐） ----------
 
 // 允许的图片 MIME（svg/ico 放行，按前端默认接受范围）
 const ALLOWED_MIMES = new Set([

@@ -3,7 +3,7 @@
 import { computeRuntimeVersions } from "./fingerprint.mjs";
 
 export const UPDATE_TARGETS = ["android", "desktop"];
-const KEYS_FILE = "hot-update/public-keys.json";
+const KEYS_FILE = "configs/hot-update/public-keys.json";
 const PLATFORM_LABELS = { android: "安卓", desktop: "电脑客户端（Windows、macOS、Linux）" };
 
 /** 提交里有没有可用的热更新公钥。没有的话，这个提交打出的安装包不接受任何热更新。 */
@@ -18,7 +18,7 @@ function fileReason(target, file) {
   if (target === "desktop") {
     return /^electron\/clipper-(native-)?host\.js$/.test(file) ? "剪藏插件的本机组件有更新" : "桌面启动器和热更新加载器有更新";
   }
-  return file === "frontend/capacitor.config.ts" ? "安卓应用配置有更新" : "安卓原生代码有更新";
+  return file === "client/web/capacitor.config.ts" ? "安卓应用配置有更新" : "安卓原生代码有更新";
 }
 
 function packageVersions(target, inputs) {

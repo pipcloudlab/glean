@@ -26,5 +26,5 @@ const fixture = {
     payload: seal(dek, Buffer.from(plaintext), "content", "202122232425262728292a2b"),
   },
 };
-writeFileSync(new URL("../frontend/src/lib/encryptedNotes/__tests__/fixtures/envelope-v1.json", import.meta.url), JSON.stringify(fixture, null, 2) + "\n");
+writeFileSync(new URL("../client/web/src/lib/encryptedNotes/__tests__/fixtures/envelope-v1.json", import.meta.url), JSON.stringify(fixture, null, 2) + "\n");
 console.log("Wrote public envelope v1 interoperability fixture.");

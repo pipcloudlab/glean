@@ -69,9 +69,9 @@ function extractText(content) {
 }
 
 async function main() {
-  const dist = path.join(repoRoot, "backend", "dist", "index.js");
+  const dist = path.join(repoRoot, "core", "dist", "index.js");
   if (!fs.existsSync(dist)) {
-    throw new Error("backend/dist/index.js not found. Run npm run build:backend first.");
+    throw new Error("core/dist/index.js not found. Run npm run build:backend first.");
   }
 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "glean-sync-conflict-"));

@@ -19,7 +19,7 @@ function collectTextAssets(directory) {
 }
 
 function verifySyncNotificationUi(
-  distDirectory = path.resolve(__dirname, "..", "frontend", "dist"),
+  distDirectory = path.resolve(__dirname, "..", "client", "web", "dist"),
 ) {
   const indexFile = path.join(distDirectory, "index.html");
   if (!fs.existsSync(indexFile)) {

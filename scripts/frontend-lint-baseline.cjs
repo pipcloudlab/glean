@@ -30,8 +30,8 @@ function compare(results, root, baseline, readSource = (file) => fs.readFileSync
 }
 
 async function main() {
-  const { ESLint } = require("../frontend/node_modules/eslint");
-  const root = path.resolve(__dirname, "../frontend");
+  const { ESLint } = require("../client/web/node_modules/eslint");
+  const root = path.resolve(__dirname, "../client/web");
   const baseline = JSON.parse(fs.readFileSync(path.join(root, "eslint-baseline.json"), "utf8"));
   const results = await new ESLint({ cwd: root }).lintFiles(["."]);
   const report = compare(results, root, baseline);

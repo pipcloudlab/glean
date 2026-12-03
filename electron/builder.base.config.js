@@ -129,7 +129,7 @@ function checkNativeModule() {
   const nodeFile = path.resolve(
     __dirname,
     "..",
-    "backend",
+    "core",
     "node_modules",
     "better-sqlite3",
     "build",
@@ -427,7 +427,7 @@ function resolveHotUpdateAnchors() {
     ),
   );
   // 列表第一把是当前签名用的公钥。
-  const active = (JSON.parse(fs.readFileSync(path.join(root, "hot-update/public-keys.json"), "utf8")).keys || [])[0];
+  const active = (JSON.parse(fs.readFileSync(path.join(root, "configs/hot-update/public-keys.json"), "utf8")).keys || [])[0];
   return { runtimeVersion: runtime.desktop, publicKey: active?.pem || "", keyId: active?.id || "" };
 }
 
@@ -440,8 +440,8 @@ module.exports = {
     checkNativeModule();
     const platform = context?.platform?.nodeName || inferTargetPlatformFromArgv();
     if (platform === "darwin") {
-      verifyMacSharp(path.resolve(__dirname, "../backend/node_modules"), context?.arch || inferTargetArch(platform));
-      verifyMacFfmpeg(path.resolve(__dirname, "../backend/node_modules/ffmpeg-static/ffmpeg"), context?.arch || inferTargetArch(platform));
+      verifyMacSharp(path.resolve(__dirname, "../core/node_modules"), context?.arch || inferTargetArch(platform));
+      verifyMacFfmpeg(path.resolve(__dirname, "../core/node_modules/ffmpeg-static/ffmpeg"), context?.arch || inferTargetArch(platform));
     }
     verifySyncNotificationUi();
     return true; // 返回 true 表示继续打包
@@ -514,26 +514,26 @@ module.exports = {
   // 原生模块（better-sqlite3）通过 `electron-builder install-app-deps` 对齐 ABI
   extraResources: [
     {
-      from: "backend/dist",
+      from: "core/dist",
       to: "backend/dist",
       filter: ["**/*"],
     },
     {
-      from: "backend/node_modules",
+      from: "core/node_modules",
       to: "backend/node_modules",
       filter: buildBackendNodeModulesFilter(),
     },
     {
-      from: "backend/package.json",
+      from: "core/package.json",
       to: "backend/package.json",
     },
     {
-      from: "backend/templates",
+      from: "core/templates",
       to: "backend/templates",
       filter: ["**/*"],
     },
     {
-      from: "frontend/dist",
+      from: "client/web/dist",
       to: "frontend/dist",
       filter: ["**/*"],
     },

@@ -31,15 +31,15 @@ jobs:
         with:
           node-version: "24.22.1"
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: client/web/package-lock.json
       - name: Install frontend dependencies
-        run: npm ci --prefix frontend
+        run: npm ci --prefix client/web
       - name: Verify MCP connection settings type safety
         run: npx tsc -p tsconfig.app.json --noEmit
-        working-directory: frontend
+        working-directory: client/web
       - name: Test embedded MCP controls and real protocol diagnostics
         run: npx vitest run src/components/settings/__tests__/McpConnectionPanel.test.tsx src/components/settings/__tests__/McpQuickConnect.test.tsx src/components/settings/__tests__/MigrationConnectionSetup.test.tsx src/lib/__tests__/mcpConnections.test.ts src/components/__tests__/TokenManagement.deletion.test.tsx
-        working-directory: frontend
+        working-directory: client/web
 
   api-token-scope-test:
     runs-on: ubuntu-latest
@@ -51,40 +51,40 @@ jobs:
         with:
           node-version: "24.22.1"
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: core/package-lock.json
       - name: Install backend dependencies
-        run: npm ci --prefix backend
+        run: npm ci --prefix core
       - name: Build embedded MCP runtime
         run: |
           npm ci --prefix packages/glean-mcp
           npm run build --prefix packages/glean-mcp
       - name: Test embedded MCP identity and authorization
         run: node --import tsx --test tests/mcp-embedded.test.ts tests/mcp-ai-archive.test.ts
-        working-directory: backend
+        working-directory: core
         env:
           NODE_ENV: test
       - name: Test PAT resource and task boundaries
         run: node --import tsx --test tests/api-token-resource-scope.test.ts
-        working-directory: backend
+        working-directory: core
         env:
           NODE_ENV: test
       - name: Test team-space MCP grants through embedded HTTP and standalone stdio MCP
         run: node --import tsx --test tests/mcp-team-space.test.ts
-        working-directory: backend
+        working-directory: core
         env:
           NODE_ENV: test
       - name: Test confirmed personal task deletion through embedded HTTP and standalone stdio MCP
         run: node --import tsx --test tests/mcp-task-delete.test.ts tests/openapi-tasks.test.ts
-        working-directory: backend
+        working-directory: core
         env:
           NODE_ENV: test
       - name: Test real knowledge-tree route via MCP API Token
         run: node --import tsx --test tests/mcp-knowledge-tree-p0.test.ts
-        working-directory: backend
+        working-directory: core
         env:
           NODE_ENV: test
       - name: Test workflow ownership, version checks and token permissions
         run: node --import tsx --test tests/mcp-automation-p2.test.ts
-        working-directory: backend
+        working-directory: core
         env:
           NODE_ENV: test

@@ -1,7 +1,7 @@
 node_modules/
 dist/
 data/
-!frontend/src/data/
+!client/web/src/data/
 *.db
 *.log
 .env
@@ -16,7 +16,7 @@ electron/node/
 $null
 *.apk
 generate-icons.js
-frontend/android/build_output.txt
+client/web/android/build_output.txt
 # 打包产物
 glean-*.zip
 dist-fpk/
@@ -66,8 +66,8 @@ tsconfig.tsbuildinfo
 backend-dev.out
 frontend-dev.out
 .worktrees/
-frontend/dist.bak
-backend/dist.root-owned-backup/
+client/web/dist.bak
+core/dist.root-owned-backup/
 
 # 本地 PM/代理工作文件，不入库（公开仓红线，2026-11-25）
 /tasks.md

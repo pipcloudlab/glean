@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-const distDir = path.resolve(scriptDir, "../frontend/dist");
+const distDir = path.resolve(scriptDir, "../client/web/dist");
 const manifestPath = path.join(distDir, ".vite/manifest.json");
 const enforce = process.argv.includes("--enforce");
 

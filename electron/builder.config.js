@@ -34,7 +34,7 @@ async function beforeBuild(context) {
   const nodeFile = path.resolve(
     __dirname,
     "..",
-    "backend",
+    "core",
     "node_modules",
     "better-sqlite3",
     "build",
@@ -54,12 +54,12 @@ module.exports = {
   beforeBuild,
   async beforePack(context) {
     if (typeof base.beforePack === "function") await base.beforePack(context);
-    verifySharpRuntime(path.resolve(__dirname, "../backend"), {
+    verifySharpRuntime(path.resolve(__dirname, "../core"), {
       platform: context.electronPlatformName,
       arch: Arch[context.arch],
     });
     if (context.electronPlatformName === "darwin") {
-      verifyMacSqliteVec(path.resolve(__dirname, "../backend"), Arch[context.arch]);
+      verifyMacSqliteVec(path.resolve(__dirname, "../core"), Arch[context.arch]);
     }
   },
   async afterPack(context) {

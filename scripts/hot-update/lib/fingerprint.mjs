@@ -7,24 +7,24 @@
 //
 // 有意不纳入的：electron-builder 配置（electron/builder*.js、build/）。它们大多是构建期校验，
 // 纳入会让很多版本白白失去热更新。打包结构的改动如果让新代码依赖了新的资源或过滤规则，
-// 必须手动把 hot-update/config.json 里对应的 runtimeEpoch 加一。
+// 必须手动把 configs/hot-update/config.json 里对应的 runtimeEpoch 加一。
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
 export const FINGERPRINT_ALGORITHM = 1;
 const MAX_BUFFER = 256 * 1024 * 1024;
 
-const ANDROID_ROOT = "frontend/android";
+const ANDROID_ROOT = "client/web/android";
 const ANDROID_EXCLUDED = [
-  /^frontend\/android\/app\/src\/main\/assets\/public\//, // cap sync 拷进去的前端产物
-  /^frontend\/android\/app\/src\/(test|androidTest)\//, // 测试代码不进 APK
-  /^frontend\/android\/gradle\/wrapper\//, // 构建工具版本，不改变运行时
-  /^frontend\/android\/gradlew(\.bat)?$/,
+  /^client\/web\/android\/app\/src\/main\/assets\/public\//, // cap sync 拷进去的前端产物
+  /^client\/web\/android\/app\/src\/(test|androidTest)\//, // 测试代码不进 APK
+  /^client\/web\/android\/gradle\/wrapper\//, // 构建工具版本，不改变运行时
+  /^client\/web\/android\/gradlew(\.bat)?$/,
   /(^|\/)\.gitignore$/,
 ];
-const ANDROID_APP_GRADLE = "frontend/android/app/build.gradle";
-const SHARED_SHELL_FILES = ["hot-update/public-keys.json"];
-const ANDROID_SHELL_FILES = ["frontend/capacitor.config.ts"];
+const ANDROID_APP_GRADLE = "client/web/android/app/build.gradle";
+const SHARED_SHELL_FILES = ["configs/hot-update/public-keys.json"];
+const ANDROID_SHELL_FILES = ["client/web/capacitor.config.ts"];
 const DESKTOP_SHELL_FILES = ["electron/main-bootstrap.js", "electron/clipper-host.js", "electron/clipper-native-host.js"];
 const DESKTOP_SHELL_DIRS = ["electron/hot-update"];
 
@@ -113,23 +113,23 @@ export function parseCapacitorPluginPackages(settingsGradle) {
   return [...names].sort();
 }
 
-/** backend/build.bundle.mjs 的 external 名单：这些包运行时从安装目录的 node_modules 解析，属于壳。 */
+/** core/build.bundle.mjs 的 external 名单：这些包运行时从安装目录的 node_modules 解析，属于壳。 */
 export function parseBackendExternals(source) {
   const block = source.match(/const external = \[([\s\S]*?)\];/);
-  if (!block) throw new Error("backend/build.bundle.mjs 里找不到 `const external = [...]`；请同步更新热更新指纹脚本");
+  if (!block) throw new Error("core/build.bundle.mjs 里找不到 `const external = [...]`；请同步更新热更新指纹脚本");
   const names = [...block[1].replace(/\/\/[^\n]*/g, "").matchAll(/["']([^"'\n]+)["']/g)].map((match) => match[1]);
   if (!names.length || names.some((name) => !/^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(name))) {
-    throw new Error("backend/build.bundle.mjs 的 external 名单无法解析");
+    throw new Error("core/build.bundle.mjs 的 external 名单无法解析");
   }
   return [...new Set(names)].sort();
 }
 
 function readEpochs(reader) {
-  const config = readJson(reader, "hot-update/config.json");
+  const config = readJson(reader, "configs/hot-update/config.json");
   const epochs = config?.runtimeEpoch;
   for (const target of ["android", "desktop"]) {
     if (!Number.isSafeInteger(epochs?.[target]) || epochs[target] < 1 || epochs[target] > 999999) {
-      throw new Error(`hot-update/config.json 的 runtimeEpoch.${target} 必须是 1 到 999999 的整数`);
+      throw new Error(`configs/hot-update/config.json 的 runtimeEpoch.${target} 必须是 1 到 999999 的整数`);
     }
   }
   return epochs;
@@ -142,14 +142,14 @@ export function androidRuntimeInputs(reader, epoch) {
     .map((entry) => digestEntry(reader, entry));
   for (const path of [...ANDROID_SHELL_FILES, ...SHARED_SHELL_FILES]) files.push(digestEntry(reader, requiredFile(reader, path)));
   const settings = reader.read(requiredFile(reader, `${ANDROID_ROOT}/capacitor.settings.gradle`).path).toString("utf8");
-  const lock = readJson(reader, "frontend/package-lock.json");
+  const lock = readJson(reader, "client/web/package-lock.json");
   const names = [...new Set([...parseCapacitorPluginPackages(settings), "@capacitor/android", "@capacitor/core"])].sort();
   return {
     algorithm: FINGERPRINT_ALGORITHM,
     target: "android",
     epoch,
     files: sortedEntries(files),
-    packages: names.map((name) => [name, requiredLockVersion(lock, name, "frontend/package-lock.json")]),
+    packages: names.map((name) => [name, requiredLockVersion(lock, name, "client/web/package-lock.json")]),
   };
 }
 
@@ -160,8 +160,8 @@ export function desktopRuntimeInputs(reader, epoch) {
   const rootPackage = readJson(reader, "package.json");
   const rootLock = readJson(reader, "package-lock.json");
   const rootNames = [...new Set(["electron", ...Object.keys(rootPackage.dependencies || {})])].sort();
-  const externals = parseBackendExternals(reader.read(requiredFile(reader, "backend/build.bundle.mjs").path).toString("utf8"));
-  const backendLock = readJson(reader, "backend/package-lock.json");
+  const externals = parseBackendExternals(reader.read(requiredFile(reader, "core/build.bundle.mjs").path).toString("utf8"));
+  const backendLock = readJson(reader, "core/package-lock.json");
   return {
     algorithm: FINGERPRINT_ALGORITHM,
     target: "desktop",

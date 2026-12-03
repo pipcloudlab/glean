@@ -36,9 +36,9 @@ docker run --rm \
   bash -lc "node scripts/rebuild-native.mjs --target-platform=linux --target-arch=$ARCH"
 
 if command -v sudo >/dev/null 2>&1; then
-  sudo chown -R "$(id -u):$(id -g)" backend/node_modules/better-sqlite3
+  sudo chown -R "$(id -u):$(id -g)" core/node_modules/better-sqlite3
 else
-  chown -R "$(id -u):$(id -g)" backend/node_modules/better-sqlite3 2>/dev/null || true
+  chown -R "$(id -u):$(id -g)" core/node_modules/better-sqlite3 2>/dev/null || true
 fi
 
 TARGET_ARCH="$ARCH" npm run check:linux-native

@@ -2,7 +2,7 @@
 /**
  * rebuild-native.mjs
  * --------------------------------------------------
- * 将 backend/ 下的原生模块（主要是 better-sqlite3）准备为
+ * 将 core/ 下的原生模块（主要是 better-sqlite3）准备为
  * 当前 Electron 版本 + 目标平台可用的二进制。
  *
  * 两种模式：
@@ -212,10 +212,10 @@ async function main() {
   );
   console.log(`[rebuild-native] electron: ${electronVersion}`);
 
-  const backendDir = path.join(ROOT, "backend");
+  const backendDir = path.join(ROOT, "core");
   if (!fs.existsSync(path.join(backendDir, "node_modules"))) {
     console.error(
-      "[rebuild-native] backend/node_modules 不存在，请先 `cd backend && npm install`"
+      "[rebuild-native] core/node_modules 不存在，请先 `cd backend && npm install`"
     );
     process.exit(1);
   }

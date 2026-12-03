@@ -45,11 +45,11 @@ function makeRepo(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   setVersion(root, "1.6.2");
   write(root, "package-lock.json", JSON.stringify({ packages: { "node_modules/electron": { version: "43.8.4" }, "node_modules/electron-updater": { version: "6.3.9" } } }));
-  write(root, "hot-update/config.json", JSON.stringify({ schema: 1, runtimeEpoch: { android: 1, desktop: 1 }, revokedBundleIds: { android: [], desktop: [] } }));
-  write(root, "hot-update/public-keys.json", JSON.stringify(keysJson));
-  write(root, "backend/build.bundle.mjs", 'const external = [\n  "better-sqlite3",\n];\n');
-  write(root, "backend/package-lock.json", JSON.stringify({ packages: { "node_modules/better-sqlite3": { version: "12.0.0" } } }));
-  write(root, "backend/package.json", JSON.stringify({ name: "backend", version: "1.6.2" }));
+  write(root, "configs/hot-update/config.json", JSON.stringify({ schema: 1, runtimeEpoch: { android: 1, desktop: 1 }, revokedBundleIds: { android: [], desktop: [] } }));
+  write(root, "configs/hot-update/public-keys.json", JSON.stringify(keysJson));
+  write(root, "core/build.bundle.mjs", 'const external = [\n  "better-sqlite3",\n];\n');
+  write(root, "core/package-lock.json", JSON.stringify({ packages: { "node_modules/better-sqlite3": { version: "12.0.0" } } }));
+  write(root, "core/package.json", JSON.stringify({ name: "backend", version: "1.6.2" }));
   write(root, "electron/main-bootstrap.js", "require('./main.js');\n");
   write(root, "electron/main.js", "console.log('main');\n");
   write(root, "electron/preload.js", "console.log('preload');\n");
@@ -58,17 +58,17 @@ function makeRepo(t) {
   write(root, "electron/builder.config.js", "module.exports = {};\n");
   write(root, "electron/__tests__/main.test.js", "test\n");
   write(root, "electron/icon.png", Buffer.from([0x89, 0x50, 0x4e, 0x47]));
-  write(root, "frontend/capacitor.config.ts", "export default {};\n");
-  write(root, "frontend/package-lock.json", JSON.stringify({ packages: { "node_modules/@capacitor/android": { version: "8.4.3" }, "node_modules/@capacitor/core": { version: "8.4.3" } } }));
-  write(root, "frontend/android/capacitor.settings.gradle", "project(':capacitor-android').projectDir = new File('../node_modules/@capacitor/android/capacitor')\n");
-  write(root, "frontend/android/app/build.gradle", 'android {\n  versionCode 10602\n  versionName "1.6.2"\n}\n');
+  write(root, "client/web/capacitor.config.ts", "export default {};\n");
+  write(root, "client/web/package-lock.json", JSON.stringify({ packages: { "node_modules/@capacitor/android": { version: "8.4.3" }, "node_modules/@capacitor/core": { version: "8.4.3" } } }));
+  write(root, "client/web/android/capacitor.settings.gradle", "project(':capacitor-android').projectDir = new File('../node_modules/@capacitor/android/capacitor')\n");
+  write(root, "client/web/android/app/build.gradle", 'android {\n  versionCode 10602\n  versionName "1.6.2"\n}\n');
   write(root, ".gitignore", "frontend/dist/\nbackend/dist/\n");
   // 构建产物（不进 git）
-  write(root, "frontend/dist/index.html", "<!doctype html><script type=module src=/assets/index-abc.js></script>");
-  write(root, "frontend/dist/assets/index-abc.js", "console.log('ui');\n".repeat(50));
-  write(root, "frontend/dist/.DS_Store", "junk");
-  write(root, "backend/dist/index.js", "console.log('backend');\n".repeat(50));
-  write(root, "backend/templates/empty.docx", Buffer.from("PK fake docx"));
+  write(root, "client/web/dist/index.html", "<!doctype html><script type=module src=/assets/index-abc.js></script>");
+  write(root, "client/web/dist/assets/index-abc.js", "console.log('ui');\n".repeat(50));
+  write(root, "client/web/dist/.DS_Store", "junk");
+  write(root, "core/dist/index.js", "console.log('backend');\n".repeat(50));
+  write(root, "core/templates/empty.docx", Buffer.from("PK fake docx"));
   git(root, ["init", "-q", "-b", "main"]);
   git(root, ["config", "user.email", "ci@example.invalid"]);
   git(root, ["config", "user.name", "ci"]);
@@ -81,12 +81,12 @@ async function release(t, root, out) {
   const outDir = path.join(root, "..", `${path.basename(root)}-${out}`);
   t.after(() => rmSync(outDir, { recursive: true, force: true }));
   await buildBundles({ repoRoot: root, outDir });
-  await signBundles({ dir: outDir, privateKeyPem: privatePem, keysFile: path.join(root, "hot-update/public-keys.json") });
+  await signBundles({ dir: outDir, privateKeyPem: privatePem, keysFile: path.join(root, "configs/hot-update/public-keys.json") });
   return outDir;
 }
 
 function verify(root, dir, extra = {}) {
-  return verifyBundles({ dir, version: "1.6.2", keysFile: path.join(root, "hot-update/public-keys.json"), repoRoot: root, checkRuntime: true, ...extra });
+  return verifyBundles({ dir, version: "1.6.2", keysFile: path.join(root, "configs/hot-update/public-keys.json"), repoRoot: root, checkRuntime: true, ...extra });
 }
 
 function envelopeOf(dir, target) {
@@ -172,8 +172,8 @@ test("私钥对应的公钥没有入库时拒绝签名；输出目录不为空�
   t.after(() => rmSync(outDir, { recursive: true, force: true }));
   await buildBundles({ repoRoot: root, outDir });
   const stranger = generateKeyPairSync("rsa", { modulusLength: 3072 }).privateKey.export({ type: "pkcs8", format: "pem" });
-  await assert.rejects(signBundles({ dir: outDir, privateKeyPem: stranger, keysFile: path.join(root, "hot-update/public-keys.json") }), /不在/);
-  await assert.rejects(signBundles({ dir: outDir, privateKeyPem: "", keysFile: path.join(root, "hot-update/public-keys.json") }), /缺少/);
+  await assert.rejects(signBundles({ dir: outDir, privateKeyPem: stranger, keysFile: path.join(root, "configs/hot-update/public-keys.json") }), /不在/);
+  await assert.rejects(signBundles({ dir: outDir, privateKeyPem: "", keysFile: path.join(root, "configs/hot-update/public-keys.json") }), /缺少/);
   // 列表里排在后面的钥（例如准备轮换的新钥）不能用来签名：安卓安装包只认第一把。
   const second = generateKeyPairSync("rsa", { modulusLength: 3072 });
   const rotation = path.join(root, "..", `${path.basename(root)}-rotation-keys.json`);
@@ -210,7 +210,7 @@ test("命令行：sign 只从环境变量取私钥，verify 和 pointer 输出�
   t.after(() => rmSync(outDir, { recursive: true, force: true }));
   const node = (script, args, env = {}) =>
     spawnSync(process.execPath, [path.join(scriptsDir, script), ...args], { encoding: "utf8", env: { ...process.env, ...env } });
-  const keys = path.join(root, "hot-update/public-keys.json");
+  const keys = path.join(root, "configs/hot-update/public-keys.json");
   assert.equal(node("build-bundles.mjs", ["--repo", root, "--out", outDir, "--version", "1.6.2"]).status, 0);
   const noKey = node("sign.mjs", ["--dir", outDir, "--keys", keys], { GLEAN_HOT_UPDATE_PRIVATE_KEY: "" });
   assert.notEqual(noKey.status, 0);
@@ -238,7 +238,7 @@ test("生成密钥：私钥只能写在 git 工作区之外，公钥追加到列
   const result = await generateKeys({ repoRoot: root, privateKeyOut: path.join(outside, "private.pem"), now: new Date("2026-11-22T00:00:00Z") });
   assert.equal(statSync(result.privateKeyOut).mode & 0o777, 0o600);
   assert.match(readFileSync(result.privateKeyOut, "utf8"), /BEGIN PRIVATE KEY/);
-  const keys = JSON.parse(readFileSync(path.join(root, "hot-update/public-keys.json"), "utf8"));
+  const keys = JSON.parse(readFileSync(path.join(root, "configs/hot-update/public-keys.json"), "utf8"));
   assert.equal(keys.keys.length, 2);
   assert.equal(keys.keys[1].id, result.id);
   assert.equal(keys.keys[1].createdAt, "2026-11-22");

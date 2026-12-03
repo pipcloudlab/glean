@@ -15,7 +15,7 @@ import { assetNames, encodeEnvelope, orderManifest, serializeManifest, sha256Hex
 
 export const PRIVATE_KEY_ENV = "GLEAN_HOT_UPDATE_PRIVATE_KEY";
 
-export async function signBundles({ dir, privateKeyPem, keysFile = path.join(DEFAULT_REPO_ROOT, "hot-update/public-keys.json") }) {
+export async function signBundles({ dir, privateKeyPem, keysFile = path.join(DEFAULT_REPO_ROOT, "configs/hot-update/public-keys.json") }) {
   if (!privateKeyPem) throw new Error(`缺少热更新签名私钥（环境变量 ${PRIVATE_KEY_ENV}）`);
   const privateKey = loadPrivateKey(privateKeyPem);
   const keyId = publicKeyId(createPublicKey(privateKey));

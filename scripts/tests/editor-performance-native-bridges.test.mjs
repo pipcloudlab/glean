@@ -20,8 +20,8 @@ test("Electron 性能采集桥只允许受信 renderer，并返回当前 rendere
 });
 
 test("Android 注册 EditorPerformance 插件并从 WebView 读取 JS heap", () => {
-  const activity = read("frontend/android/app/src/main/java/com/glean/note/MainActivity.java");
-  const plugin = read("frontend/android/app/src/main/java/com/glean/note/EditorPerformancePlugin.java");
+  const activity = read("client/web/android/app/src/main/java/com/glean/note/MainActivity.java");
+  const plugin = read("client/web/android/app/src/main/java/com/glean/note/EditorPerformancePlugin.java");
   assert.match(activity, /registerPlugin\(EditorPerformancePlugin\.class\)/);
   assert.match(plugin, /@CapacitorPlugin\(name = "EditorPerformance"\)/);
   assert.match(plugin, /@PluginMethod[\s\S]*getMemoryMetrics/);

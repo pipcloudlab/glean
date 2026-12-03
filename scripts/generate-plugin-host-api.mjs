@@ -303,8 +303,8 @@ const errors = validateErrorContract(JSON.parse(rawErrors));
 const catalog = buildCatalog(host, contributions, errors);
 
 const outputs = new Map([
-  [path.join(ROOT, "backend/src/plugins/hostApiContract.generated.ts"), renderBackendHost(host)],
-  [path.join(ROOT, "backend/src/plugins/capabilityCatalog.generated.ts"), renderBackendCatalog(catalog)],
+  [path.join(ROOT, "core/src/plugins/hostApiContract.generated.ts"), renderBackendHost(host)],
+  [path.join(ROOT, "core/src/plugins/capabilityCatalog.generated.ts"), renderBackendCatalog(catalog)],
   [path.join(SDK_ROOT, "src/hostApi.generated.ts"), renderSdkHost(host)],
   [path.join(SDK_ROOT, "src/contributions.generated.ts"), renderContributions(contributions)],
   [path.join(SDK_ROOT, "src/errors.generated.ts"), renderErrors(errors)],

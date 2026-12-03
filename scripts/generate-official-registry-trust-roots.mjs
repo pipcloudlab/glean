@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const DEFAULT_OUTPUT = path.join(ROOT, "backend/src/plugins/official-registry-trust-roots.json");
+export const DEFAULT_OUTPUT = path.join(ROOT, "core/src/plugins/official-registry-trust-roots.json");
 const EXPECTED_FIELDS = [
   "sourceId", "sourceName", "indexUrl", "keyId", "algorithm", "publicKey",
   "sequence", "state", "validFrom", "validUntil",

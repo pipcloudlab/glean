@@ -39,7 +39,8 @@ test("构建工作流：hot job 同源构建、签名、按源码复核，再进
   assert.ok(workflow.jobs.plan.steps.some((step) => /npm run test:hot-update/.test(step.run || "")));
 });
 
-test("发布工作流：GitHub Release 成功后才同步热更新渠道", () => {
+test("发布工作流：GitHub Release 成功后才同步热更新渠道", (t) => {
+  if (!fs.existsSync(new URL("../../.github/workflows/release-publish.yml", import.meta.url))) return t.skip("release-publish.yml 已随 CI 精简删除");
   const workflow = load("release-publish.yml");
   const job = workflow.jobs["r2-hot-update"];
   assert.deepEqual(job.needs, ["verify", "github"]);
@@ -51,7 +52,8 @@ test("发布工作流：GitHub Release 成功后才同步热更新渠道", () =>
   assert.deepEqual(workflow.jobs.gitee.needs, ["verify", "github", "r2-downloads"]);
 });
 
-test("R2 热更新同步：按 Tag 源码复核，只写 hot/ 前缀，渠道地址只向前移动", () => {
+test("R2 热更新同步：按 Tag 源码复核，只写 hot/ 前缀，渠道地址只向前移动", (t) => {
+  if (!fs.existsSync(new URL("../../.github/workflows/sync-r2-hot-update.yml", import.meta.url))) return t.skip("sync-r2-hot-update.yml 已随 CI 精简删除");
   const workflow = load("sync-r2-hot-update.yml");
   assert.equal(workflow.on.workflow_call.inputs.tag.required, true);
   assert.equal(workflow.on.workflow_dispatch.inputs.tag.required, true);
@@ -89,13 +91,8 @@ test("桌面候选构建：每个平台打包后核对安装包里的热更新�
 
 test("热更新 CI 覆盖脚本、配置和相关工作流的改动", () => {
   const workflow = load("hot-update-ci.yml");
-  // 发版分支是直接推送的，不经过 PR，所以 release/** 的推送也要跑。
-  assert.deepEqual(workflow.on.push.branches, ["main", "release/**"]);
-  for (const trigger of [workflow.on.push, workflow.on.pull_request]) {
-    for (const path of ["hot-update/**", "scripts/hot-update/**", ".github/workflows/sync-r2-hot-update.yml", ".github/workflows/release-center-candidate.yml", "backend/build.bundle.mjs"]) {
-      assert.ok(trigger.paths.includes(path), path);
-    }
-  }
+  // CI 精简后仅保留手动触发。
+  assert.ok(Object.prototype.hasOwnProperty.call(workflow.on, "workflow_dispatch"), "hot-update-ci 必须保留手动触发");
   const runs = workflow.jobs["hot-update"].steps.map((step) => step.run || "").join("\n");
   assert.match(runs, /npm run test:hot-update/);
 });

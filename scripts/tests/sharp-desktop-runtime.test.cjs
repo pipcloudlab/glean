@@ -23,7 +23,7 @@ test("settings banner module can load and clear an image when sharp is unavailab
         'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB'
       ), /sharp unavailable/);
     })().catch(error => { console.error(error); process.exitCode = 1; });
-  `], { cwd: path.join(root, "backend"), encoding: "utf8", timeout: 15000 });
+  `], { cwd: path.join(root, "core"), encoding: "utf8", timeout: 15000 });
   assert.equal(result.status, 0, result.stderr);
 });
 
@@ -62,7 +62,7 @@ test("source and copied desktop resources both validate and process an image", a
       ? path.join(missingApp, "Glean.app/Contents/Resources")
       : path.join(missingApp, "resources");
     fs.mkdirSync(path.join(missingResources, "backend/node_modules"), { recursive: true });
-    fs.cpSync(path.join(root, "backend/node_modules/sharp"),
+    fs.cpSync(path.join(root, "core/node_modules/sharp"),
       path.join(missingResources, "backend/node_modules/sharp"), { recursive: true });
     const context = {
       electronPlatformName: process.platform, arch, appOutDir: directory,
@@ -75,11 +75,11 @@ test("source and copied desktop resources both validate and process an image", a
     if (process.platform === "darwin") runtimePackages.push("ffmpeg-static", "sqlite-vec", `sqlite-vec-darwin-${process.arch}`);
     for (const entry of runtimePackages) {
       if (!filter.includes(`${entry}/**/*`)) continue;
-      fs.cpSync(path.join(root, "backend/node_modules", entry),
+      fs.cpSync(path.join(root, "core/node_modules", entry),
         path.join(resources, "backend/node_modules", entry), {
           recursive: true,
           filter: file => {
-            const relative = path.relative(path.toNamespacedPath(path.join(root, "backend/node_modules")),
+            const relative = path.relative(path.toNamespacedPath(path.join(root, "core/node_modules")),
               path.toNamespacedPath(file)).replaceAll("\\", "/");
             if (fs.statSync(file).isDirectory()) return true;
             return filter.reduce((keep, rule) => rule.startsWith("!")

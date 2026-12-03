@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { DatabaseSync } = require('node:sqlite');
 const { test } = require('node:test');
-const ts = require('../../frontend/node_modules/typescript');
+const ts = require('../../client/web/node_modules/typescript');
 
 const root = path.resolve(__dirname, '../..');
 const bridgeRoot = path.join(root, 'glean-harmony/entry/src/main/ets/bridge');

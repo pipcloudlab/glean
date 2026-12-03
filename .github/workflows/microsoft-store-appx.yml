@@ -11,9 +11,9 @@ on:
       - 'electron/**'
       - 'build/appx/**'
       - 'scripts/build-icon.mjs'
-      - 'frontend/src/components/DesktopUpdateCenterCore.tsx'
-      - 'frontend/src/lib/desktopBridge.ts'
-      - 'frontend/src/lib/updateExperience.ts'
+      - 'client/web/src/components/DesktopUpdateCenterCore.tsx'
+      - 'client/web/src/lib/desktopBridge.ts'
+      - 'client/web/src/lib/updateExperience.ts'
       - 'scripts/tests/microsoft-store-config.test.cjs'
       - '.github/workflows/microsoft-store-appx.yml'
       - 'package.json'
@@ -46,10 +46,10 @@ jobs:
       - name: Store/NSIS packaging isolation and runtime tests
         run: npm run test:microsoft-store
       - name: Install frontend dependencies for Store UI type-check
-        working-directory: frontend
+        working-directory: client/web
         run: npm ci
       - name: Type-check Store-aware desktop settings
-        working-directory: frontend
+        working-directory: client/web
         run: npx tsc -b --pretty false
 
   store-package:
@@ -84,10 +84,10 @@ jobs:
           GLEAN_OFFICIAL_REGISTRY_TRUST_ROOTS_JSON: ${{ vars.GLEAN_OFFICIAL_REGISTRY_TRUST_ROOTS_JSON }}
         run: node scripts/release-cloud-ci.mjs prepare
       - name: Install backend dependencies
-        working-directory: backend
+        working-directory: core
         run: npm ci
       - name: Install frontend dependencies
-        working-directory: frontend
+        working-directory: client/web
         run: npm ci
       - name: Prepare embedded runtime
         run: npm run fetch:node

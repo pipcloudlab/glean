@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { seedOfflineAttachments, verifyOfflineAttachmentPreviews } from './nas-offline-attachment-fixtures.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const require=createRequire(path.join(root,'frontend/package.json'));
+const require=createRequire(path.join(root,'client/web/package.json'));
 const {_android,expect}=require('@playwright/test');
 const electron=createRequire(path.join(root,'package.json'))('electron');
 const serial=process.argv[2];
@@ -17,7 +17,7 @@ assert.equal(serial,'emulator-5580','Use the dedicated read-only acceptance emul
 const pkg='com.glean.note.offlineacceptance';
 const adbPath=process.env.ADB || path.join(os.homedir(),'Library/Android/sdk/platform-tools/adb');
 const adb=(...args)=>execFileSync(adbPath,['-s',serial,...args],{encoding:'utf8',timeout:30_000});
-const output=path.join(root,'frontend/node_modules/.cache/nas-offline-results/android');fs.mkdirSync(output,{recursive:true});
+const output=path.join(root,'client/web/node_modules/.cache/nas-offline-results/android');fs.mkdirSync(output,{recursive:true});
 const directory=fs.mkdtempSync(path.join(os.tmpdir(),'glean-nas-offline-'));
 const port=await new Promise(resolve=>{const server=net.createServer();server.listen(0,'127.0.0.1',()=>{const port=server.address().port;server.close(()=>resolve(port));});});
 const base=`http://127.0.0.1:${port}`;
@@ -29,7 +29,7 @@ const record=(name,details={})=>{report.checks.push({name,...details});console.l
 async function wait(work,message,timeout=30_000){const end=Date.now()+timeout;while(Date.now()<end){if(await work())return;await new Promise(r=>setTimeout(r,100));}throw new Error(message);}
 async function stopNas(){if(!nas||nas.exitCode!==null)return;await new Promise(resolve=>{nas.once('exit',resolve);nas.kill();});nas=undefined;}
 async function startNas(){
-  nas=spawn(electron,['--import',pathToFileURL(path.join(root,'backend/node_modules/tsx/dist/loader.mjs')).href,path.join(root,'backend/tests/nas-offline-server.ts')],{cwd:root,env,stdio:['ignore','pipe','pipe']});
+  nas=spawn(electron,['--import',pathToFileURL(path.join(root,'core/node_modules/tsx/dist/loader.mjs')).href,path.join(root,'core/tests/nas-offline-server.ts')],{cwd:root,env,stdio:['ignore','pipe','pipe']});
   for(const stream of [nas.stdout,nas.stderr])stream.on('data',data=>{logs=(logs+data).slice(-20_000);});
   await wait(()=>fetch(`${base}/api/health`).then(r=>r.ok).catch(()=>false),'NAS not ready');
 }
@@ -42,7 +42,7 @@ async function nativeSnapshot(noteId){
     const target=path.join(directory,file);
     fs.writeFileSync(target,execFileSync(adbPath,['-s',serial,'exec-out','run-as',pkg,'cat',`databases/${file}`]));
     try{fs.writeFileSync(`${target}-wal`,execFileSync(adbPath,['-s',serial,'exec-out','run-as',pkg,'cat',`databases/${file}-wal`],{stdio:['ignore','pipe','ignore']}));}catch{}
-    const script=`const Database=require(${JSON.stringify(path.join(root,'backend/node_modules/better-sqlite3'))});const db=new Database(process.argv[1],{readonly:true});const row=db.prepare("SELECT content,version FROM notes WHERE scopeKey='personal' AND id=?").get(process.argv[2]);const pending=db.prepare('SELECT COUNT(*) AS n FROM sync_outbox WHERE entityId=?').get(process.argv[2]).n;const attachments=db.prepare("SELECT id,available,transferStatus FROM attachments WHERE scopeKey='personal' AND noteId=?").all(process.argv[2]);console.log(JSON.stringify({row,pending,attachments}));db.close();`;
+    const script=`const Database=require(${JSON.stringify(path.join(root,'core/node_modules/better-sqlite3'))});const db=new Database(process.argv[1],{readonly:true});const row=db.prepare("SELECT content,version FROM notes WHERE scopeKey='personal' AND id=?").get(process.argv[2]);const pending=db.prepare('SELECT COUNT(*) AS n FROM sync_outbox WHERE entityId=?').get(process.argv[2]).n;const attachments=db.prepare("SELECT id,available,transferStatus FROM attachments WHERE scopeKey='personal' AND noteId=?").all(process.argv[2]);console.log(JSON.stringify({row,pending,attachments}));db.close();`;
     const result=JSON.parse(execFileSync(electron,['-e',script,target,noteId],{env:{...process.env,ELECTRON_RUN_AS_NODE:'1'},encoding:'utf8'}));
     if(result.row)return result;
   }

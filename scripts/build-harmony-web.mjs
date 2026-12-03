@@ -13,7 +13,7 @@ execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--mod
 const target = path.join(root, 'glean-harmony/entry/src/main/resources/rawfile/web');
 await rm(target, { recursive: true, force: true });
 await mkdir(target, { recursive: true });
-await cp(path.join(root, 'frontend/dist'), target, { recursive: true });
+await cp(path.join(root, 'client/web/dist'), target, { recursive: true });
 await cp(path.join(root, 'glean-harmony/runtime/harmony-runtime.js'), path.join(target, 'harmony-runtime.js'));
 const index = path.join(target, 'index.html');
 await writeFile(index, (await readFile(index, 'utf8')).replace('<head>',

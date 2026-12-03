@@ -1,5 +1,5 @@
 /**
- * 从 frontend/public/favicon.svg 同步桌面、飞牛和网页图标。
+ * 从 client/web/public/favicon.svg 同步桌面、飞牛和网页图标。
  *
  * 输出：Electron 与飞牛打包用母图、Linux 图标集、Microsoft Store 磁贴和网页图标。
  */
@@ -12,7 +12,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, "..");
 
-const srcSvg = path.join(root, "frontend/public/favicon.svg");
+const srcSvg = path.join(root, "client/web/public/favicon.svg");
 const outPng = path.join(root, "electron/icon.png");
 const linuxIconsDir = path.join(root, "build/icons");
 const appxIconsDir = path.join(root, "build/appx");
@@ -67,7 +67,7 @@ async function main() {
     ),
   );
   fs.writeFileSync(
-    path.join(root, "frontend/public/glean-icon.svg"),
+    path.join(root, "client/web/public/glean-icon.svg"),
     svg.replace('width="32" height="32"', 'width="512" height="512"'),
     "utf8",
   );
@@ -76,7 +76,7 @@ async function main() {
   await sharp(Buffer.from(fullBleedSvg), { density: 96 * (180 / 32) })
     .removeAlpha()
     .png({ compressionLevel: 9 })
-    .toFile(path.join(root, "frontend/public/apple-touch-icon.png"));
+    .toFile(path.join(root, "client/web/public/apple-touch-icon.png"));
 
   const stat = fs.statSync(outPng);
   console.log(

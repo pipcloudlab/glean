@@ -97,7 +97,7 @@ export class Publication {
       const [remote, installed] = await Promise.all([this.github.content(path, candidate.sha), readFile(new URL(`../../../${path}`, import.meta.url), "utf8")]);
       if (remote.replace(/\r\n/g, "\n") !== installed.replace(/\r\n/g, "\n")) throw new AppError(409, `正式构建协议不同，需要先审阅并更新服务端：${path}`);
     }
-    const paths = ["package.json", "package-lock.json", "backend/package.json", "backend/package-lock.json", "frontend/android/app/build.gradle"];
+    const paths = ["package.json", "package-lock.json", "core/package.json", "core/package-lock.json", "client/web/android/app/build.gradle"];
     const contents = await Promise.all(paths.map(async (path) => [path, await this.github.content(path, candidate.sha)] as const));
     if (versionChecks(Object.fromEntries(contents), version).some((check) => check.status !== "pass"))
       throw new AppError(409, "正式源码的版本文件不一致");

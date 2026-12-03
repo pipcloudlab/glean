@@ -298,7 +298,7 @@ See [`.env.example`](./.env.example) for the complete template.
 | --- | --- | --- |
 | **Web / Docker** | Docker Hub or source build | Recommended deployment; supports `amd64`, `arm64`, or multi-architecture images |
 | **Windows / macOS / Linux** | [GitHub Releases](https://github.com/pipcloudlab/glean/releases) or `npm run electron:build` | Electron client can connect to a remote service or use the local backend |
-| **Android** | Release APK or Capacitor build under `frontend/` | Actively maintained; system share import, Markdown file import, immersive editing, mobile knowledge tree, gesture image preview, native task reminders, and remote NAS service sign-in |
+| **Android** | Release APK or Capacitor build under `client/web/` | Actively maintained; system share import, Markdown file import, immersive editing, mobile knowledge tree, gesture image preview, native task reminders, and remote NAS service sign-in |
 | **iOS** | Capacitor project and GitHub Actions/TestFlight flow | Requires Apple signing and a developer account; see [iOS release guide](./docs/iOS-Release.md) |
 | **HarmonyOS** | Open [`glean-harmony/`](./glean-harmony/) in DevEco Studio | ArkTS + ArkWeb MVP; some native capabilities are still being completed |
 | **fnOS** | `.fpk` in Releases | Supports Feiniu NAS installation. The current package primarily targets x86_64; after deployment, connect and sign in using a LAN or public service address. |
@@ -345,7 +345,7 @@ npm run electron:build
 Android:
 
 ```bash
-cd frontend
+cd client/web
 npm run cap:build
 npx cap open android
 ```
@@ -374,8 +374,8 @@ npm run cap:open:ios
 
 ```text
 glean/
-├── frontend/       # React web app and Capacitor clients
-├── backend/        # Hono APIs, database, sync, and background tasks
+├── client/web/       # React web app and Capacitor clients
+├── core/        # Hono APIs, database, sync, and background tasks
 ├── electron/       # Electron main process and packaging
 ├── packages/       # SDK, CLI, MCP, and developer packages
 ├── glean-harmony/  # HarmonyOS ArkTS / ArkWeb client

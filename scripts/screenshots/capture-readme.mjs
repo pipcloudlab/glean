@@ -49,7 +49,7 @@ const config = {
   locale: "zh-CN",
 };
 
-const requireFromFrontend = createRequire(path.join(repoRoot, "frontend", "package.json"));
+const requireFromFrontend = createRequire(path.join(repoRoot, "client/web", "package.json"));
 const { chromium } = requireFromFrontend("@playwright/test");
 
 const results = [];

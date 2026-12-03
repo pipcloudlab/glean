@@ -16,4 +16,4 @@ jobs:
       - name: Execute plugins from final image with production dependencies
         run: >-
           docker run --rm --entrypoint node glean-plugin-smoke:${{ github.sha }}
-          backend/scripts/smoke-plugin-artifacts.cjs
+          core/scripts/smoke-plugin-artifacts.cjs

@@ -12,10 +12,10 @@ function patch(file, search, replacement) {
 }
 const block = (value) => value.replace(/^\n/, "");
 
-patch("backend/src/plugins/pluginService.ts",
+patch("core/src/plugins/pluginService.ts",
   'import { isDeclarativePluginManifest, pluginManifestActions, type PluginManifest, type PluginRegistryRecord } from "./types.js";',
   'import { isDeclarativePluginManifest, pluginManifestActions, type PluginManifest, type PluginRegistryRecord } from "./types.js";\nimport { createNoteFromPluginTemplate } from "./contributions/noteTemplateContribution.js";');
-patch("backend/src/plugins/pluginService.ts",
+patch("core/src/plugins/pluginService.ts",
   '  async checkUpdates(sourceId: string): Promise<Array<Record<string, unknown>>> {',
   block(`
   createNoteFromTemplateContribution(pluginId: string, templateId: string, userId: string, input: { workspaceId?: string | null; parentId?: string | null; values?: Record<string, unknown> }): Record<string, unknown> {
@@ -28,7 +28,7 @@ patch("backend/src/plugins/pluginService.ts",
   }
 
   async checkUpdates(sourceId: string): Promise<Array<Record<string, unknown>>> {`));
-patch("backend/src/routes/plugins.ts",
+patch("core/src/routes/plugins.ts",
   'pluginsRouter.put("/:id/update-policy", requireAdmin, async (c) => {',
   block(`
 pluginsRouter.post("/:id/note-templates/:templateId/create", async (c) => {
@@ -39,7 +39,7 @@ pluginsRouter.post("/:id/note-templates/:templateId/create", async (c) => {
 });
 pluginsRouter.put("/:id/update-policy", requireAdmin, async (c) => {`));
 
-write("backend/src/plugins/contributions/promptPackContribution.ts", block(`
+write("core/src/plugins/contributions/promptPackContribution.ts", block(`
 import type { PluginPromptPackContribution, PluginStaticInputField } from "../types.js";
 export type PromptHostContext = { title?: string; note?: string; selection?: string; tags?: string[] };
 function resolveInputs(fields: PluginStaticInputField[] | undefined, input: Record<string, unknown>): Record<string, string | number | boolean> {
@@ -69,9 +69,9 @@ export function selectPromptContext(contribution: PluginPromptPackContribution, 
 }
 `));
 
-patch("frontend/src/lib/pluginApi.ts", /(  installAutomationTemplate:[^\n]+\n)/, '$1  createNoteFromTemplate: (id: string, templateId: string, input: { workspaceId?: string | null; parentId?: string | null; values?: Record<string, unknown> }) => request<{ success: true; noteId: string; node: unknown }>("/plugins/" + encodeURIComponent(id) + "/note-templates/" + encodeURIComponent(templateId) + "/create", { method: "POST", body: JSON.stringify(input) }),\n');
+patch("client/web/src/lib/pluginApi.ts", /(  installAutomationTemplate:[^\n]+\n)/, '$1  createNoteFromTemplate: (id: string, templateId: string, input: { workspaceId?: string | null; parentId?: string | null; values?: Record<string, unknown> }) => request<{ success: true; noteId: string; node: unknown }>("/plugins/" + encodeURIComponent(id) + "/note-templates/" + encodeURIComponent(templateId) + "/create", { method: "POST", body: JSON.stringify(input) }),\n');
 
-write("frontend/src/components/PluginNoteTemplatePickerSection.tsx", block(`
+write("client/web/src/components/PluginNoteTemplatePickerSection.tsx", block(`
 import { useCallback, useEffect, useState } from "react";
 import { Boxes, FileCode, FileText, Loader2 } from "lucide-react";
 import { pluginApi } from "@/lib/pluginApi";
@@ -95,13 +95,13 @@ export default function PluginNoteTemplatePickerSection({ disabled, onCreate }: 
   return <div className="mt-3 border-t border-app-border pt-3"><div className="mb-2 flex items-center gap-2 px-1 text-[11px] font-semibold text-tx-tertiary"><Boxes size={13}/>来自插件</div><div className="space-y-2">{templates.map((template) => { const Icon = template.contentFormat === "markdown" ? FileCode : FileText; return <button key={template.runtimeId} type="button" disabled={disabled || Boolean(creating)} onClick={() => void create(template)} className="flex w-full items-center gap-3 rounded-lg border border-app-border bg-app-bg/35 p-3 text-left transition-colors hover:border-accent-primary/35 hover:bg-app-hover disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-500">{creating === template.runtimeId ? <Loader2 size={16} className="animate-spin"/> : <Icon size={16}/>}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-tx-primary">{template.name}</span><span className="mt-1 block truncate text-[11px] text-tx-tertiary">{template.description || template.pluginId} · {template.publisher || template.pluginId}</span></span></button>; })}</div></div>;
 }
 `));
-patch("frontend/src/components/NoteTemplatePickerDialog.tsx", 'import { noteTemplatesApi, type NoteTemplateSummary } from "@/lib/noteTemplatesApi";', 'import { noteTemplatesApi, type NoteTemplateSummary } from "@/lib/noteTemplatesApi";\nimport PluginNoteTemplatePickerSection from "@/components/PluginNoteTemplatePickerSection";');
-patch("frontend/src/components/NoteTemplatePickerDialog.tsx", '  onCreate: (templateId: string) => Promise<void>;\n}', '  onCreate: (templateId: string) => Promise<void>;\n  onCreatePlugin?: (pluginId: string, templateId: string, values: Record<string, unknown>) => Promise<void>;\n}');
-patch("frontend/src/components/NoteTemplatePickerDialog.tsx", '  onCreate,\n}: NoteTemplatePickerDialogProps) {', '  onCreate,\n  onCreatePlugin,\n}: NoteTemplatePickerDialogProps) {');
-patch("frontend/src/components/NoteTemplatePickerDialog.tsx", '          )}\n        </div>\n      </section>', '          )}\n          <PluginNoteTemplatePickerSection disabled={Boolean(creatingId || deletingId)} onCreate={onCreatePlugin} />\n        </div>\n      </section>');
+patch("client/web/src/components/NoteTemplatePickerDialog.tsx", 'import { noteTemplatesApi, type NoteTemplateSummary } from "@/lib/noteTemplatesApi";', 'import { noteTemplatesApi, type NoteTemplateSummary } from "@/lib/noteTemplatesApi";\nimport PluginNoteTemplatePickerSection from "@/components/PluginNoteTemplatePickerSection";');
+patch("client/web/src/components/NoteTemplatePickerDialog.tsx", '  onCreate: (templateId: string) => Promise<void>;\n}', '  onCreate: (templateId: string) => Promise<void>;\n  onCreatePlugin?: (pluginId: string, templateId: string, values: Record<string, unknown>) => Promise<void>;\n}');
+patch("client/web/src/components/NoteTemplatePickerDialog.tsx", '  onCreate,\n}: NoteTemplatePickerDialogProps) {', '  onCreate,\n  onCreatePlugin,\n}: NoteTemplatePickerDialogProps) {');
+patch("client/web/src/components/NoteTemplatePickerDialog.tsx", '          )}\n        </div>\n      </section>', '          )}\n          <PluginNoteTemplatePickerSection disabled={Boolean(creatingId || deletingId)} onCreate={onCreatePlugin} />\n        </div>\n      </section>');
 
-patch("frontend/src/components/KnowledgeTreeCreateMenuRuntime.tsx", 'import { toast } from "@/lib/toast";', 'import { toast } from "@/lib/toast";\nimport { getCurrentWorkspace } from "@/lib/api";\nimport { pluginApi } from "@/lib/pluginApi";');
-patch("frontend/src/components/KnowledgeTreeCreateMenuRuntime.tsx", '  const handleClickCapture = useCallback((event: React.MouseEvent<HTMLDivElement>) => {', block(`
+patch("client/web/src/components/KnowledgeTreeCreateMenuRuntime.tsx", 'import { toast } from "@/lib/toast";', 'import { toast } from "@/lib/toast";\nimport { getCurrentWorkspace } from "@/lib/api";\nimport { pluginApi } from "@/lib/pluginApi";');
+patch("client/web/src/components/KnowledgeTreeCreateMenuRuntime.tsx", '  const handleClickCapture = useCallback((event: React.MouseEvent<HTMLDivElement>) => {', block(`
   const requestPluginTemplateCreate = useCallback(async (pluginId: string, templateId: string, values: Record<string, unknown>) => {
     const parentId = templatePicker?.parentId ?? null;
     await pluginApi.createNoteFromTemplate(pluginId, templateId, { workspaceId: getCurrentWorkspace(), parentId, values });
@@ -110,10 +110,10 @@ patch("frontend/src/components/KnowledgeTreeCreateMenuRuntime.tsx", '  const han
   }, [actions, templatePicker?.parentId]);
 
   const handleClickCapture = useCallback((event: React.MouseEvent<HTMLDivElement>) => {`));
-patch("frontend/src/components/KnowledgeTreeCreateMenuRuntime.tsx", '        onCreate={requestTemplateCreate}\n      />', '        onCreate={requestTemplateCreate}\n        onCreatePlugin={requestPluginTemplateCreate}\n      />');
+patch("client/web/src/components/KnowledgeTreeCreateMenuRuntime.tsx", '        onCreate={requestTemplateCreate}\n      />', '        onCreate={requestTemplateCreate}\n        onCreatePlugin={requestPluginTemplateCreate}\n      />');
 
-patch("frontend/src/components/MobileKnowledgeTreePanel.tsx", 'import { api } from "@/lib/api";', 'import { api, getCurrentWorkspace } from "@/lib/api";\nimport { pluginApi } from "@/lib/pluginApi";');
-patch("frontend/src/components/MobileKnowledgeTreePanel.tsx", '  const rename = async (node: KnowledgeTreeNode) => {', block(`
+patch("client/web/src/components/MobileKnowledgeTreePanel.tsx", 'import { api } from "@/lib/api";', 'import { api, getCurrentWorkspace } from "@/lib/api";\nimport { pluginApi } from "@/lib/pluginApi";');
+patch("client/web/src/components/MobileKnowledgeTreePanel.tsx", '  const rename = async (node: KnowledgeTreeNode) => {', block(`
   const createFromPluginTemplate = useCallback(async (pluginId: string, templateId: string, values: Record<string, unknown>) => {
     const targetParentId = templatePicker?.parentId ?? null;
     const result = await pluginApi.createNoteFromTemplate(pluginId, templateId, { workspaceId: getCurrentWorkspace(), parentId: targetParentId, values });
@@ -124,9 +124,9 @@ patch("frontend/src/components/MobileKnowledgeTreePanel.tsx", '  const rename = 
   }, [actions, activateNote, reload, rememberOpened, templatePicker?.parentId]);
 
   const rename = async (node: KnowledgeTreeNode) => {`));
-patch("frontend/src/components/MobileKnowledgeTreePanel.tsx", '        onCreate={createFromTemplate}\n      />', '        onCreate={createFromTemplate}\n        onCreatePlugin={createFromPluginTemplate}\n      />');
+patch("client/web/src/components/MobileKnowledgeTreePanel.tsx", '        onCreate={createFromTemplate}\n      />', '        onCreate={createFromTemplate}\n        onCreatePlugin={createFromPluginTemplate}\n      />');
 
-write("frontend/src/components/PluginPromptPicker.tsx", block(`
+write("client/web/src/components/PluginPromptPicker.tsx", block(`
 import { useCallback, useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { pluginApi } from "@/lib/pluginApi";
@@ -149,27 +149,27 @@ export default function PluginPromptPicker({ onSelect, disabled }: { onSelect: (
   return <div className="relative"><button type="button" disabled={disabled} onClick={() => setOpen((value) => !value)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] text-violet-500 hover:bg-violet-500/10 disabled:opacity-50"><Sparkles size={11}/>Prompt Pack</button>{open && <div className="absolute bottom-full left-0 z-50 mb-2 w-72 overflow-hidden rounded-xl border border-app-border bg-app-surface p-1.5 shadow-xl">{items.map((item) => <button key={item.runtimeId} type="button" onClick={() => void select(item)} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-app-hover"><span className="block text-xs font-medium text-tx-primary">{item.name}</span><span className="mt-0.5 block text-[10px] text-tx-tertiary">{item.description || item.pluginId}</span></button>)}</div>}</div>;
 }
 `));
-patch("frontend/src/components/AIChatPanel.tsx", 'import AIKnowledgeScopePicker from "@/components/AIKnowledgeScopePicker";', 'import AIKnowledgeScopePicker from "@/components/AIKnowledgeScopePicker";\nimport PluginPromptPicker from "@/components/PluginPromptPicker";');
-patch("frontend/src/components/AIChatPanel.tsx", '              <span className="ml-auto hidden text-tx-tertiary lg:inline">Enter 发送 · Shift + Enter 换行</span>', '              <PluginPromptPicker disabled={isLoading} onSelect={(value) => { setInput(value); requestAnimationFrame(() => inputRef.current?.focus()); }} />\n              <span className="ml-auto hidden text-tx-tertiary lg:inline">Enter 发送 · Shift + Enter 换行</span>');
+patch("client/web/src/components/AIChatPanel.tsx", 'import AIKnowledgeScopePicker from "@/components/AIKnowledgeScopePicker";', 'import AIKnowledgeScopePicker from "@/components/AIKnowledgeScopePicker";\nimport PluginPromptPicker from "@/components/PluginPromptPicker";');
+patch("client/web/src/components/AIChatPanel.tsx", '              <span className="ml-auto hidden text-tx-tertiary lg:inline">Enter 发送 · Shift + Enter 换行</span>', '              <PluginPromptPicker disabled={isLoading} onSelect={(value) => { setInput(value); requestAnimationFrame(() => inputRef.current?.focus()); }} />\n              <span className="ml-auto hidden text-tx-tertiary lg:inline">Enter 发送 · Shift + Enter 换行</span>');
 
-write("frontend/src/components/settings/PluginPromptPackSettingsSection.tsx", block(`
+write("client/web/src/components/settings/PluginPromptPackSettingsSection.tsx", block(`
 import { useEffect, useState } from "react"; import { Sparkles } from "lucide-react";
 import { pluginApi } from "@/lib/pluginApi"; import { listPluginPrompts, replacePluginPrompts, type RegisteredPluginPrompt } from "@/lib/pluginPromptRegistry";
 export default function PluginPromptPackSettingsSection() { const [items, setItems] = useState<RegisteredPluginPrompt[]>([]); useEffect(() => { void pluginApi.contributions().then((records) => { replacePluginPrompts(records); setItems(listPluginPrompts()); }).catch(() => setItems([])); }, []); if (!items.length) return null;
   return <section className="rounded-xl border border-app-border bg-app-surface p-4"><div className="mb-3 flex items-center gap-2"><Sparkles size={16} className="text-violet-500"/><div><div className="text-sm font-semibold text-tx-primary">来自插件的 Prompt Pack</div><div className="text-[11px] text-tx-tertiary">只声明 Prompt 和最小上下文，不会获得你的 AI Key。</div></div></div><div className="grid gap-2 sm:grid-cols-2">{items.map((item) => <div key={item.runtimeId} className="rounded-lg border border-app-border bg-app-bg/40 p-3"><div className="text-xs font-medium text-tx-primary">{item.name}</div><div className="mt-1 text-[10px] text-tx-tertiary">{item.description || item.pluginId}</div><div className="mt-2 text-[9px] text-tx-tertiary">上下文：{item.context?.join(" · ") || "无"}</div></div>)}</div></section>;
 }
 `));
-patch("frontend/src/components/AISettingsPanel.tsx", 'import { cn } from "@/lib/utils";', 'import { cn } from "@/lib/utils";\nimport PluginPromptPackSettingsSection from "@/components/settings/PluginPromptPackSettingsSection";');
-patch("frontend/src/components/AISettingsPanel.tsx", /([ \t]*<\/section>\n[ \t]*<\/div>\n[ \t]*<\/div>\n[ \t]*\);\n}\s*)$/, (match) => match.replace('</section>\n      </div>\n    </div>', '</section>\n      </div>\n      <PluginPromptPackSettingsSection />\n    </div>'));
+patch("client/web/src/components/AISettingsPanel.tsx", 'import { cn } from "@/lib/utils";', 'import { cn } from "@/lib/utils";\nimport PluginPromptPackSettingsSection from "@/components/settings/PluginPromptPackSettingsSection";');
+patch("client/web/src/components/AISettingsPanel.tsx", /([ \t]*<\/section>\n[ \t]*<\/div>\n[ \t]*<\/div>\n[ \t]*\);\n}\s*)$/, (match) => match.replace('</section>\n      </div>\n    </div>', '</section>\n      </div>\n      <PluginPromptPackSettingsSection />\n    </div>'));
 
-write("backend/tests/productivity-contribution-host.test.ts", block(`
+write("core/tests/productivity-contribution-host.test.ts", block(`
 import assert from "node:assert/strict"; import test from "node:test";
 import { renderPromptPackContribution, selectPromptContext } from "../src/plugins/contributions/promptPackContribution.js";
 test("Prompt Pack exposes only declared host context", () => { const contribution: any = { id: "summary", name: "Summary", prompt: "{{tone}}", inputs: [{ id: "tone", type: "string", default: "clear" }], context: ["title", "note"] }; assert.equal(renderPromptPackContribution(contribution, {}), "clear"); assert.deepEqual(selectPromptContext(contribution, { title: "T", note: "N", selection: "SECRET", tags: ["x"] }), { title: "T", note: "N" }); });
 `));
 
 let ci = read(".github/workflows/extension-v2-1-ci.yml");
-ci = ci.replaceAll('      - "examples/plugins/theme-pack/**"', '      - "examples/plugins/theme-pack/**"\n      - "examples/plugins/productivity-pack/**"\n      - "backend/tests/productivity-contribution*.test.ts"\n      - "frontend/src/lib/pluginTemplateRegistry.ts"\n      - "frontend/src/lib/pluginPromptRegistry.ts"\n      - "frontend/src/lib/__tests__/pluginProductivityRegistry.test.ts"\n      - "frontend/src/components/PluginNoteTemplatePickerSection.tsx"\n      - "frontend/src/components/PluginPromptPicker.tsx"\n      - "frontend/src/components/settings/PluginPromptPackSettingsSection.tsx"');
+ci = ci.replaceAll('      - "examples/plugins/theme-pack/**"', '      - "examples/plugins/theme-pack/**"\n      - "examples/plugins/productivity-pack/**"\n      - "core/tests/productivity-contribution*.test.ts"\n      - "client/web/src/lib/pluginTemplateRegistry.ts"\n      - "client/web/src/lib/pluginPromptRegistry.ts"\n      - "client/web/src/lib/__tests__/pluginProductivityRegistry.test.ts"\n      - "client/web/src/components/PluginNoteTemplatePickerSection.tsx"\n      - "client/web/src/components/PluginPromptPicker.tsx"\n      - "client/web/src/components/settings/PluginPromptPackSettingsSection.tsx"');
 ci = ci.replace('      - name: Install backend dependencies', '      - name: Validate and pack official Productivity Pack\n        working-directory: examples/plugins/productivity-pack\n        run: |\n          node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs validate\n          node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs doctor\n          node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack\n      - name: Install backend dependencies');
 ci = ci.replace('          node --import tsx --import ./tests/setup-db-isolation.ts --test tests/note-appearance.test.ts', '          node --import tsx --import ./tests/setup-db-isolation.ts --test tests/note-appearance.test.ts\n          node --import tsx --import ./tests/setup-db-isolation.ts --test tests/productivity-contribution.test.ts\n          node --import tsx --import ./tests/setup-db-isolation.ts --test tests/productivity-contribution-host.test.ts');
 ci = ci.replace('      - name: Frontend production build', '      - name: Productivity contribution registry\n        working-directory: frontend\n        run: npx vitest run src/lib/__tests__/pluginProductivityRegistry.test.ts --reporter=verbose\n      - name: Frontend production build');

@@ -73,7 +73,7 @@ test("Android staging uses the installed pinned SDK even when a newer SDK is pre
   fs.writeFileSync(path.join(app, "build.gradle"), 'versionCode 10510\nversionName "1.5.4"\n');
   const repository = fileURLToPath(new URL("../..", import.meta.url));
   const reader = gitTreeReader(repository);
-  const keysPath = "hot-update/public-keys.json";
+  const keysPath = "configs/hot-update/public-keys.json";
   const keys = reader.read(keysPath).toString("utf8");
   const publicKey = JSON.parse(keys).keys[0]?.pem ?? "";
   const runtimeVersion = computeRuntimeVersions(reader).android;

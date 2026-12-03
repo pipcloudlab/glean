@@ -201,9 +201,9 @@ export class Planner {
       const paths = [
         "package.json",
         "package-lock.json",
-        "backend/package.json",
-        "backend/package-lock.json",
-        "frontend/android/app/build.gradle",
+        "core/package.json",
+        "core/package-lock.json",
+        "client/web/android/app/build.gradle",
       ];
       const files = await Promise.all(
         paths.map(

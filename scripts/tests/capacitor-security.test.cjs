@@ -19,7 +19,7 @@ for (const directory of ['', 'frontend']) {
 }
 
 test('installed Android and iOS runtimes contain both proxy navigation and serving guards', () => {
-  const native = path.join(root, 'frontend/node_modules/@capacitor');
+  const native = path.join(root, 'client/web/node_modules/@capacitor');
   const read = (name) => fs.readFileSync(path.join(native, name), 'utf8');
   const android = read('android/capacitor/src/main/java/com/getcapacitor/WebViewLocalServer.java');
   assert.match(android, /if\s*\(!httpEnabled\s*\|\|\s*isDocumentRequest\(request\)\)/);

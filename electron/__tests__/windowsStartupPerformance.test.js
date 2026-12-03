@@ -20,7 +20,7 @@ test("portable build favors fast extraction and provides pre-Electron feedback",
 });
 
 test("production backend bundle removes syntax and whitespace startup overhead", () => {
-  const bundle = source("backend/build.bundle.mjs");
+  const bundle = source("core/build.bundle.mjs");
 
   assert.match(bundle, /treeShaking:\s*true/);
   assert.match(bundle, /minifySyntax:\s*true/);

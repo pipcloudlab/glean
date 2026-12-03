@@ -8,7 +8,7 @@ import path from "node:path";
 import http from "node:http";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { buildMigrationClientConfig } from "../frontend/src/lib/migrationClientSetup.ts";
+import { buildMigrationClientConfig } from "../client/web/src/lib/migrationClientSetup.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "glean-migration-client-"));

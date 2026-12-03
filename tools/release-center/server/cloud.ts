@@ -36,11 +36,11 @@ export class Cloud {
     for (const path of paths) {
       if (await this.github.content(path, sha) !== await readFile(join(this.root, path), "utf8")) throw new AppError(409, "远端构建代码与本机审阅版本不同；请先提交、推送并登记工作流");
     }
-    for (const path of ["package.json", "package-lock.json", "backend/package.json", "backend/package-lock.json"]) {
+    for (const path of ["package.json", "package-lock.json", "core/package.json", "core/package-lock.json"]) {
       const value = JSON.parse(await this.github.content(path, sha));
       if (value.version !== input.version || (path.endsWith("lock.json") && value.packages?.[""]?.version !== input.version)) throw new AppError(409, `远端版本不一致：${path}；请先提交版本修改`);
     }
-    const android = await this.github.content("frontend/android/app/build.gradle", sha);
+    const android = await this.github.content("client/web/android/app/build.gradle", sha);
     if (android.match(/versionName\s+["']([^"']+)/)?.[1] !== input.version) throw new AppError(409, "远端 Android 版本不一致");
     await this.github.request(`actions/workflows/${BUILD_WORKFLOW}`);
     const plan: CloudPlan = { id: input.request_id, notes: input.notes, branch: ref, sha, version: input.version, targets: input.targets, createdAt: new Date().toISOString() };

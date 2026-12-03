@@ -25,7 +25,7 @@ test("Docker build packages the curated in-app changelog, not old embedded git c
   assert.match(docker, /COPY CHANGELOG\.md \/app\/CHANGELOG\.md/);
   assert.match(ignore, /!docs\/releases\/in-app-changelog\.json/);
   assert.match(ignore, /!CHANGELOG\.md/);
-  const data = JSON.parse(read("frontend/public/changelog.json"));
+  const data = JSON.parse(read("client/web/public/changelog.json"));
   if (pkg.version === "1.5.5") {
     assert.deepEqual(data.entries.slice(0,3).map(e=>e.version), ["1.5.5", "1.5.4", "1.5.3"]);
     assert.ok(data.entries[0].body.includes("双向同步"));

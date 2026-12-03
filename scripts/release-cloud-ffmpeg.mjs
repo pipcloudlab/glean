@@ -83,7 +83,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     const file = prepare({ dir, platform, arch, envFile: process.env.GITHUB_ENV });
     console.log("[release-ffmpeg] minimal " + platform + "-" + arch + " ready for npm ci: " + file);
   } else if (args.includes("--install")) {
-    const destination = path.join(root, "backend", "node_modules", "ffmpeg-static", platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
+    const destination = path.join(root, "core", "node_modules", "ffmpeg-static", platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
     install({ dir, platform, arch, destination });
     console.log("[release-ffmpeg] installed minimal " + platform + "-" + arch + " FFmpeg at " + destination);
   } else {

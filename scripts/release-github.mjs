@@ -156,7 +156,7 @@ async function waitDesktop(source) {
   throw Error("desktop tag build missing or timed out; a real tag push must trigger release.yml");
 }
 
-export function prepareSigning(directory = path.join(root, "frontend/android"), env = process.env) {
+export function prepareSigning(directory = path.join(root, "client/web/android"), env = process.env) {
   for (const name of ["GLEAN_ANDROID_KEYSTORE_B64", "GLEAN_ANDROID_KEYSTORE_PASSWORD", "GLEAN_ANDROID_KEY_ALIAS", "GLEAN_ANDROID_KEY_PASSWORD"])
     assert.ok(env[name], `missing ${name}`);
   const keystore = path.join(directory, "app/github-release.keystore");
@@ -225,12 +225,12 @@ async function main() {
   if (mode === "verify-artifact") { verifyFiles(directory, kind, source); return; }
   assertTag(source);
   if (mode === "prepare") {
-    for (const relative of ["package.json", "package-lock.json", "backend/package.json", "backend/package-lock.json"]) {
+    for (const relative of ["package.json", "package-lock.json", "core/package.json", "core/package-lock.json"]) {
       const pkg = JSON.parse(fs.readFileSync(path.join(root, relative)));
       assert.equal(pkg.version, version(source), `version mismatch: ${relative}`);
       if (relative.endsWith("package-lock.json")) assert.equal(pkg.packages[""].version, version(source));
     }
-    const gradle = fs.readFileSync(path.join(root, "frontend/android/app/build.gradle"), "utf8");
+    const gradle = fs.readFileSync(path.join(root, "client/web/android/app/build.gradle"), "utf8");
     assert.equal(gradle.match(/versionName\s+["']([^"']+)/)?.[1], version(source), "Android version mismatch");
     for (const name of ["HAS_ANDROID_SIGNING", "HAS_ANDROID_CERT", "HAS_DOCKER_LOGIN", "HAS_TRUST_ROOTS"])
       assert.equal(process.env[name], "true", `missing GitHub configuration: ${name}`);
