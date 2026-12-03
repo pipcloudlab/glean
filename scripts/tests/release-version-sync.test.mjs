@@ -46,10 +46,10 @@ test("Android next release increments a code above the semver formula", { skip: 
   assert.equal(await readFile(path.join(root, "client/web/android/app/build.gradle"), "utf8"), 'versionCode 10600\nversionName "1.6.0"\n');
 });
 
-test("release dry-run leaves root, backend and Android versions unchanged", { skip: process.platform === "win32" }, async (t) => {
+test("release dry-run leaves root, core and Android versions unchanged", { skip: process.platform === "win32" }, async (t) => {
   const root = await fixture(t, 10416, "1.4.16");
   sync(root, "1.5.0", true);
-  for (const file of ["package.json", "backend/package.json"]) {
+  for (const file of ["package.json", "core/package.json"]) {
     assert.equal(await readFile(path.join(root, file), "utf8"), '{"version": "1.4.16"}\n');
   }
   assert.equal(await readFile(path.join(root, "client/web/android/app/build.gradle"), "utf8"), 'versionCode 10416\nversionName "1.4.16"\n');
@@ -93,11 +93,11 @@ test("changelog uses the previous stable tag even after signing bootstrap and RC
 
 test("package sync changes only the application version and preserves dependencies", { skip: process.platform === "win32" }, async (t) => {
   const root = await fixture(t, 10502, "1.5.2");
-  for (const file of ["package.json", "backend/package.json"]) {
+  for (const file of ["package.json", "core/package.json"]) {
     await writeFile(path.join(root, file), '{\n  "version": "1.4.16",\n  "description": "fixture",\n  "dependencies": {"dependency": "^1.4.16"}\n}\n');
   }
   sync(root, "1.5.2");
-  for (const file of ["package.json", "backend/package.json"]) {
+  for (const file of ["package.json", "core/package.json"]) {
     const content = JSON.parse(await readFile(path.join(root, file), "utf8"));
     assert.equal(content.version, "1.5.2");
     assert.equal(content.dependencies.dependency, "^1.4.16");
@@ -107,20 +107,20 @@ test("package sync changes only the application version and preserves dependenci
 test("application, lockfile and Android version labels stay aligned without bumping release version", async () => {
   const root = new URL("../../", import.meta.url);
   const version = JSON.parse(await readFile(new URL("package.json", root), "utf8")).version;
-  for (const directory of ["", "backend/"]) {
+  for (const directory of ["", "core/"]) {
     const pkg = JSON.parse(await readFile(new URL(`${directory}package.json`, root), "utf8"));
     const lock = JSON.parse(await readFile(new URL(`${directory}package-lock.json`, root), "utf8"));
     assert.equal(pkg.version, version);
     assert.equal(lock.version, version);
     assert.equal(lock.packages[""].version, version);
   }
-  const android = await readFile(new URL("frontend/android/app/build.gradle", root), "utf8");
+  const android = await readFile(new URL("client/web/android/app/build.gradle", root), "utf8");
   assert.equal(android.match(/versionName\s+["']([^"']+)/)?.[1], version);
 });
 
 test("desktop build lockfiles fetch npm tarballs from the official registry", async () => {
   const root = new URL("../../", import.meta.url);
-  for (const file of ["package-lock.json", "backend/package-lock.json", "frontend/package-lock.json"]) {
+  for (const file of ["package-lock.json", "core/package-lock.json", "client/web/package-lock.json"]) {
     const lock = JSON.parse(await readFile(new URL(file, root), "utf8"));
     for (const [name, pkg] of Object.entries(lock.packages)) {
       if (pkg.resolved && new URL(pkg.resolved).pathname.endsWith(".tgz")) {

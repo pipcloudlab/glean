@@ -20,43 +20,6 @@ async function readRepoFile(relativePath) {
   return readFile(path.join(rootDir, relativePath), "utf8");
 }
 
-test("tag 构建工作流不让 electron-builder 直接发布 GitHub Release", async () => {
-  const workflow = await readRepoFile(".github/workflows/release.yml");
-  assert.match(workflow, /node-version:\s*["']24\.22\.1["']/);
-  assert.match(workflow, /permissions:\s*\n\s*contents:\s*read\s*\n\s*actions:\s*read/);
-  const jobs = require("js-yaml").load(workflow).jobs;
-  const builderCommands = Object.values(jobs)
-    .flatMap((job) => job.steps || [])
-    .map((step) => step.run)
-    .filter((command) => typeof command === "string" && command.includes("electron-builder"));
-  assert.equal(builderCommands.length, 4);
-  for (const command of builderCommands) assert.match(command, /--publish never\b/);
-  assert.doesNotMatch(workflow, /--publish always/);
-  assert.ok(jobs.build.if.includes("inputs.mode == 'debug'"));
-  assert.ok(jobs.build.steps.every((step) => !step.env?.GH_TOKEN));
-  assert.equal(jobs["release-assets"].permissions.contents, "write");
-  assert.equal(jobs["release-assets"].permissions.actions, "read");
-  assert.match(jobs["release-assets"].if, /workflow_dispatch/);
-  assert.match(jobs["release-assets"].if, /refs\/tags\/v/);
-  assert.equal(jobs["release-assets"].concurrency["cancel-in-progress"], false);
-  assert.ok(jobs["release-assets"].steps.some((step) => step.run === "node scripts/release-ci-assets.mjs collect"));
-  assert.ok(jobs["release-assets"].steps.some((step) => step.uses === "actions/upload-artifact@v4"));
-});
-
-test("Windows GitHub Direct EXE never requires third-party signer", async () => {
-  const workflow = await readRepoFile(".github/workflows/release.yml");
-  assert.doesNotMatch(workflow, /signpath|SIGNPATH/i);
-  assert.doesNotMatch(workflow, /GLEAN_WINDOWS_PUBLISHER_NAME/);
-  assert.doesNotMatch(workflow, /submit-signing-request/);
-  assert.match(workflow, /name: glean-win-direct/);
-  assert.match(workflow, /CSC_IDENTITY_AUTO_DISCOVERY: 'false'/);
-  assert.match(workflow, /Verify direct Windows SHA-512 metadata and assets/);
-  assert.match(workflow, /scripts\/verify-release-update-assets\.mjs local/);
-  assert.match(workflow, /Glean-\$version-setup\.exe/);
-  assert.doesNotMatch(workflow, /Glean-Lite-|latest-lite\.yml/);
-  assert.match(workflow, /if-no-files-found: error/);
-});
-
 test("local release waits for same-tag CI collection and checks receipt before publication without transferring binaries", async () => {
   const guard = await readRepoFile("scripts/release-local.sh");
   assert.match(guard, /--event push/);

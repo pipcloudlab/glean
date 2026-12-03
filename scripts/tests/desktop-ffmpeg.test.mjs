@@ -29,8 +29,8 @@ test("Docker and desktop packages build FFmpeg from one component list", () => {
   for (const decoder of ["h264", "hevc", "aac"]) assert.ok(list("--enable-decoder=").includes(decoder), decoder);
   assert.deepEqual(list("--enable-encoder="), ["libx264", "aac"]);
   assert.ok(flags.includes("--disable-everything") && flags.includes("--disable-autodetect") && flags.includes("--enable-libx264"));
-  assert.match(read("Dockerfile"), /COPY scripts\/ffmpeg\/minimal-configure-flags\.txt \/minimal-configure-flags\.txt/);
-  assert.match(read("Dockerfile"), /\.\/configure \$\(grep -v -e '\^#' -e '\^\$' \/minimal-configure-flags\.txt\)/);
+  assert.match(read("installer/docker/Dockerfile"), /COPY scripts\/ffmpeg\/minimal-configure-flags\.txt \/minimal-configure-flags\.txt/);
+  assert.match(read("installer/docker/Dockerfile"), /\.\/configure \$\(grep -v -e '\^#' -e '\^\$' \/minimal-configure-flags\.txt\)/);
   assert.match(read("scripts/ffmpeg/build-desktop.sh"), /flags=\$\(grep -v -e '\^#' -e '\^\$' "\$here\/minimal-configure-flags\.txt"\)/);
 });
 

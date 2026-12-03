@@ -40,7 +40,7 @@ test("Lite installers are no longer packaged or published", () => {
   assert.equal(scripts["electron:build:lite"], undefined);
   assert.equal(scripts["electron:build:lite:safe"], undefined);
   assert.equal(full.publish.some((provider) => provider.channel), false, "full stays on the default latest channel");
-  for (const file of [".github/workflows/release-center-candidate.yml", ".github/workflows/release.yml",
+  for (const file of [".github/workflows/release-center-candidate.yml", ".github/workflows/release-build.yml",
     "scripts/release-center-stage-candidate.mjs", "scripts/release-center-formal-assets.mjs",
     "scripts/release-ci-assets.mjs", "scripts/release-github.mjs", "scripts/release-legacy.sh"]) {
     assert.doesNotMatch(fs.readFileSync(path.join(repoRoot, file), "utf8"), /builder\.lite|build-lite|Glean-Lite|latest-lite/, file);
