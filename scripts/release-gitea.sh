@@ -101,6 +101,11 @@ cp "$NATIVE_DIR/ffmpeg-win32-x64.exe" backend/node_modules/ffmpeg-static/ffmpeg.
 echo '=== rebuild-native（win32 交叉） ==='
 node scripts/rebuild-native.mjs --target-platform=win32 --target-arch=x64
 
+# 热更新清单的下载地址必须与 Release tag 一致（tag 为 v01.00.xx，版本号为 1.0.x）
+VER=$(node -p "require('./package.json').version")
+if [ -z "$TAG" ]; then TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v$VER"); fi
+echo "[release] 版本 $VER / tag $TAG"
+
 echo '=== build:all ==='
 npm run build:all
 
@@ -113,10 +118,9 @@ node build/verifyUpdateArtifactsCli.js dist-electron
 
 echo '=== 热更新包（build-bundles → sign → verify） ==='
 rm -rf release-hot
-node scripts/hot-update/build-bundles.mjs --out release-hot
+node scripts/hot-update/build-bundles.mjs --out release-hot --tag "$TAG"
 GLEAN_HOT_UPDATE_PRIVATE_KEY="$(cat "$KEY_FILE")" node scripts/hot-update/sign.mjs --dir release-hot
-VER=$(node -p "require('./package.json').version")
-node scripts/hot-update/verify.mjs --dir release-hot --version "$VER"
+node scripts/hot-update/verify.mjs --dir release-hot --version "$VER" --tag "$TAG"
 
 echo '=== 产物 ==='
 ls -la dist-electron release-hot
