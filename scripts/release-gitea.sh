@@ -157,7 +157,7 @@ for dir in dist-electron release-hot; do
     [ -f "$file" ] || continue
     name=$(basename "$file")
     case "$name" in
-      *setup.exe|*portable.exe|*.blockmap|latest.yml|glean-hot-*.zip|glean-hot-*.json) ;;
+      *setup.exe|*portable.exe|*.blockmap|latest.yml|glean-hot-*.zip|glean-hot-*.json|*.deb|*.AppImage) ;;
       *) continue ;;
     esac
     old=$(curl -ksS "${AUTH[@]}" "$API/releases/$REL_ID/assets" \
