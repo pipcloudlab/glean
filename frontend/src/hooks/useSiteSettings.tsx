@@ -27,6 +27,8 @@ export interface SiteConfig {
   editorFontFamily: string;
   /** 服务端是否开启 AI 对话归档（服务端默认开启，管理员可关闭）；在读到设置前，以及旧版服务端没有这个开关时，视为关闭。 */
   aiMemoryEnabled: boolean;
+  /** 服务端是否已配置 OnlyOffice；未配置时隐藏在线 Word/Excel 新建入口。旧版服务端无此开关时视为未配置。 */
+  officeEnabled: boolean;
 }
 
 const DEFAULT_CONFIG: SiteConfig = {
@@ -43,6 +45,7 @@ const DEFAULT_CONFIG: SiteConfig = {
   filePublicOriginSource: "inherit",
   editorFontFamily: "",
   aiMemoryEnabled: false,
+  officeEnabled: false,
 };
 
 const MOBILE_LOCAL_SITE_CONFIG_KEY = "glean-mobile-local-site-config";
@@ -67,6 +70,8 @@ interface SiteSettingsContextValue {
   updateEditorFont: (fontId: string) => Promise<void>;
   /** 管理员开启或关闭 AI 对话归档；服务端拒绝时抛错，界面保持原值。 */
   updateAIMemoryEnabled: (enabled: boolean) => Promise<void>;
+  /** 重新拉取站点设置（管理员改完 OnlyOffice 等服务器配置后刷新开关）。 */
+  refreshSiteSettings: () => void;
   isLoaded: boolean;
 }
 
@@ -77,6 +82,7 @@ const SiteSettingsContext = createContext<SiteSettingsContextValue>({
   updateFilePublicOrigin: async () => {},
   updateEditorFont: async () => {},
   updateAIMemoryEnabled: async () => {},
+  refreshSiteSettings: () => {},
   isLoaded: false,
 });
 
@@ -156,6 +162,7 @@ function toSiteConfig(data: any, previous: SiteConfig = DEFAULT_CONFIG): SiteCon
     filePublicOriginSource: data?.site_file_public_origin_source || "inherit",
     editorFontFamily: data?.editor_font_family || previous.editorFontFamily || "",
     aiMemoryEnabled: data?.feature_ai_memory_enabled === true || data?.feature_ai_memory_enabled === "true",
+    officeEnabled: data?.feature_office_enabled === true || data?.feature_office_enabled === "true",
   };
 }
 
@@ -335,7 +342,7 @@ export function SiteSettingsProvider({ children }: { children: React.ReactNode }
   }, []);
 
   return (
-    <SiteSettingsContext.Provider value={{ siteConfig, updateSiteConfig, updatePublicWebOrigin, updateFilePublicOrigin, updateEditorFont, updateAIMemoryEnabled, isLoaded }}>
+    <SiteSettingsContext.Provider value={{ siteConfig, updateSiteConfig, updatePublicWebOrigin, updateFilePublicOrigin, updateEditorFont, updateAIMemoryEnabled, refreshSiteSettings: loadSiteSettings, isLoaded }}>
       {children}
     </SiteSettingsContext.Provider>
   );

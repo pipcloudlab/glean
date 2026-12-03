@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { BrainCircuit, Copy, FileArchive, FileCode, FileSpreadsheet, FileText, FileType2, Folder, LayoutTemplate, Link2, Table2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { KnowledgeTreeInlineCreateKind } from "@/lib/knowledgeTreeInlineCreate";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { duplicateKnowledgeTreeNoteAsChild, resolveDuplicableKnowledgeTreeNote } from "@/lib/knowledgeTreeDuplicateAsChild";
 import { revealCreatedKnowledgeTreeNote } from "@/lib/knowledgeTreeCreateVisibility";
 import { toast } from "@/lib/toast";
@@ -68,6 +69,11 @@ export function KnowledgeTreeCreateDropdown({
   onImport,
 }: KnowledgeTreeCreateDropdownProps) {
   const { t } = useTranslation();
+  const { siteConfig } = useSiteSettings();
+  // 服务端未配置 OnlyOffice 时隐藏在线 Word/Excel 入口，避免新建后打开报错。
+  const createItems = siteConfig.officeEnabled
+    ? CREATE_ITEMS
+    : CREATE_ITEMS.filter((item) => item.kind !== "office-word" && item.kind !== "office-excel");
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<React.CSSProperties | null>(null);
   const [canDuplicateAsChild, setCanDuplicateAsChild] = useState(false);
@@ -152,7 +158,7 @@ export function KnowledgeTreeCreateDropdown({
       style={position || { left: 8, top: 8, width: CREATE_MENU_WIDTH, visibility: "hidden" }}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      {CREATE_ITEMS.map((item) => {
+      {createItems.map((item) => {
         const Icon = item.icon;
         return (
           <button

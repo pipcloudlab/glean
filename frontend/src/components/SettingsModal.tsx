@@ -29,6 +29,7 @@ import PreferencesPanel from "@/components/settings/preferences/PreferencesPanel
 import { revealSettingsTarget } from "@/components/settings/preferences/revealSettingsTarget";
 import type { RelatedSettingsTab } from "@/components/settings/preferences/preferenceSearch";
 import AIMemoryArchiveSetting from "@/components/settings/AIMemoryArchiveSetting";
+import OfficeIntegrationSetting from "@/components/settings/OfficeIntegrationSetting";
 import QRCode from "@/components/ui/QRCode";
 import { useSiteSettings, BUILTIN_FONTS, getBuiltinFontName } from "@/hooks/useSiteSettings";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
@@ -1467,7 +1468,7 @@ const SettingsModal = React.forwardRef<HTMLDivElement, SettingsModalProps>(
             {activeTab === "tokens" && <McpConnectionPanel />}
                   {activeTab === "users" && isAdmin && <UserManagement currentUserId={currentUser?.id ?? null} />}
                   {activeTab === "workspaces" && isAdmin && <WorkspaceManagement />}
-                  {activeTab === "extensions" && isAdmin && <PluginManagementPanel />}
+                  {activeTab === "extensions" && isAdmin && <div className="space-y-6"><OfficeIntegrationSetting /><PluginManagementPanel /></div>}
                   {/* DataManager 内部保留管理员与个人导入/导出的权限限制。 */}
                   {activeTab === "data" && <DataManager />}
                   {activeTab === "sync" && <SyncSettingsTab />}

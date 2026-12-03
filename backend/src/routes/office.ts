@@ -6,14 +6,17 @@ import { hasKnowledgeCapability, resolveKnowledgeNodeAccess } from "../services/
 import {
   bumpOfficeRevision,
   getOnlyOfficeJwtSecret,
+  getOnlyOfficePublicUrl,
   getOnlyOfficeServerUrl,
   officeDocTypeFromNoteType,
   officeRelativePath,
   readOfficeDocumentRow,
   readOfficeFile,
+  readOfficeSettingsPublic,
   signOfficeUrl,
   verifyOfficeUrl,
   writeOfficeFile,
+  writeOfficeSettings,
   type OfficeDocType,
 } from "../services/officeDocuments.js";
 
@@ -35,9 +38,37 @@ function userIdOf(c: any): string {
   return c.req.header("X-User-Id") || "";
 }
 
+function requireAdmin(c: any): boolean {
+  const me = getDb().prepare("SELECT role FROM users WHERE id = ?").get(userIdOf(c)) as
+    | { role: string }
+    | undefined;
+  return me?.role === "admin";
+}
+
+/** GET /settings —— 管理员读取接入配置（密钥只返回是否配置，不回明文）。 */
+app.get("/settings", (c) => {
+  if (!requireAdmin(c)) return c.json({ error: "仅管理员可查看 OnlyOffice 配置" }, 403);
+  return c.json(readOfficeSettingsPublic());
+});
+
+/** PUT /settings —— 管理员写入接入配置；界面配置优先，环境变量兜底。 */
+app.put("/settings", async (c) => {
+  if (!requireAdmin(c)) return c.json({ error: "仅管理员可配置 OnlyOffice" }, 403);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  try {
+    return c.json(writeOfficeSettings({
+      serverUrl: typeof body.serverUrl === "string" ? body.serverUrl : undefined,
+      jwtSecret: typeof body.jwtSecret === "string" ? body.jwtSecret : undefined,
+      publicUrl: typeof body.publicUrl === "string" ? body.publicUrl : undefined,
+    }));
+  } catch (error) {
+    return c.json({ error: (error as Error).message || "配置无效" }, 400);
+  }
+});
+
 /** Document Server 运行在容器内，必须拿到浏览器可达、且 DS 也能回连的 Glean 地址。 */
 function resolvePublicBaseUrl(c: any): string {
-  const configured = (process.env.GLEAN_PUBLIC_URL || "").trim().replace(/\/+$/, "");
+  const configured = getOnlyOfficePublicUrl();
   if (configured) return configured;
   const requestUrl = new URL(c.req.url);
   const protocol = c.req.header("x-forwarded-proto") || requestUrl.protocol.replace(":", "");

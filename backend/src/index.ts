@@ -57,6 +57,7 @@ import mindmapsRouter from "./routes/mindmaps";
 import mindmapFoldersRouter from "./routes/mindmap-folders";
 import sheetsRouter from "./routes/sheets";
 import officeRouter, { handleOfficeFile, handleOfficeCallback } from "./routes/office";
+import { getOnlyOfficeServerUrl } from "./services/officeDocuments.js";
 import diaryRouter, { handleDownloadDiaryImage } from "./routes/diary";
 import journalsRouter from "./routes/journals";
 import urlImportRouter from "./routes/url-import";
@@ -127,7 +128,7 @@ app.use("*", requestErrorTracing);
 
 // OnlyOffice Document Server 的源：用于 CSP 放行 api.js（script-src）与编辑器 iframe（frame-src）。
 function onlyOfficeCspOrigin(): string {
-  const raw = (process.env.ONLYOFFICE_URL || "").trim();
+  const raw = getOnlyOfficeServerUrl();
   if (!raw) return "";
   try {
     return ` ${new URL(raw).origin}`;
@@ -427,6 +428,8 @@ app.get("/api/settings", (c) => {
     web_ui_enabled: "true",
     // 客户端据此决定是否显示 AI 对话归档入口；默认开启，管理员关闭后才隐藏。
     feature_ai_memory_enabled: "true",
+    // 在线 Office（OnlyOffice）是否已配置；未配置时客户端隐藏新建入口。
+    feature_office_enabled: getOnlyOfficeServerUrl() ? "true" : "false",
   };
   for (const row of rows) {
     result[row.key] = row.value;

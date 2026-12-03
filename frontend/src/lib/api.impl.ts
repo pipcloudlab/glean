@@ -1288,6 +1288,17 @@ async function requireTaskSeriesSupport(): Promise<void> {
   if (capabilities.taskRecurrenceLifecycle !== "v1") throw Object.assign(new Error("TASK_RECURRENCE_UNSUPPORTED"),{code:"TASK_RECURRENCE_UNSUPPORTED"});
 }
 
+/** OnlyOffice 接入配置（管理员读写）；密钥只暴露「是否配置」，不含明文。 */
+export interface OfficeSettingsPublic {
+  enabled: boolean;
+  serverUrl: string;
+  serverUrlSource: "settings" | "environment" | "none";
+  jwtSecretSet: boolean;
+  jwtSecretSource: "settings" | "environment" | "none";
+  publicUrl: string;
+  publicUrlSource: "settings" | "environment" | "none";
+}
+
 export interface EmbeddedMcpStatus {
   available: boolean;
   canManage: boolean;
@@ -1345,6 +1356,8 @@ export const api = {
     feature_personal_import_enabled?: string;
     // AI 对话归档的实例级开关；服务端未返回（旧版本）时视为关闭。
     feature_ai_memory_enabled?: string;
+    // 在线 Office（OnlyOffice）是否已配置；未返回（旧版本）时视为未配置。
+    feature_office_enabled?: string;
   }> => {
     const res = await fetch(`${getBaseUrl()}/settings`, { cache: "no-store" });
     if (!res.ok)
@@ -2880,6 +2893,14 @@ export const api = {
       web_ui_enabled?: string;
       feature_ai_memory_enabled?: string;
     }>("/settings", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  // OnlyOffice 接入配置（仅管理员）
+  getOfficeSettings: () => request<OfficeSettingsPublic>("/office/settings"),
+  updateOfficeSettings: (data: { serverUrl?: string; jwtSecret?: string; publicUrl?: string }) =>
+    request<OfficeSettingsPublic>("/office/settings", {
       method: "PUT",
       body: JSON.stringify(data),
     }),

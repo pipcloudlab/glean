@@ -11,7 +11,9 @@ const mock = vi.hoisted(() => ({
   template: vi.fn(), pluginTemplate: vi.fn(), error: vi.fn(),
   state: { selectedNotebookId: "book", viewMode: "notebook", notebooks: [{ id: "book" }] },
   actions: { setActiveNote: vi.fn(), addNoteToList: vi.fn(), setMobileView: vi.fn(), refreshNotes: vi.fn(), refreshNotebooks: vi.fn() },
+  site: { officeEnabled: false },
 }));
+vi.mock("@/hooks/useSiteSettings", () => ({ useSiteSettings: () => ({ siteConfig: { officeEnabled: mock.site.officeEnabled } }) }));
 vi.mock("@/store/AppContext", () => ({ useApp: () => ({ state: mock.state }), useAppActions: () => mock.actions }));
 vi.mock("../KnowledgeTreePanel", () => ({ default: () => null, FOCUS_KNOWLEDGE_TREE_EVENT: "glean:focus-knowledge-tree", KNOWLEDGE_TREE_CHANGED_EVENT: "glean:knowledge-tree-changed" }));
 vi.mock("@/lib/knowledgeTreeApi", () => ({ knowledgeTreeApi: { list: mock.list, listShared: mock.listShared, create: mock.create } }));
@@ -37,7 +39,7 @@ describe("note list create menu", () => {
   let host: HTMLDivElement;
   let anchor: HTMLButtonElement;
   beforeEach(() => {
-    vi.clearAllMocks(); localStorage.clear();
+    vi.clearAllMocks(); localStorage.clear(); mock.site.officeEnabled = false;
     mock.list.mockResolvedValue({ nodes: [folder] }); mock.listShared.mockResolvedValue({ nodes: [] });
     mock.create.mockResolvedValue({ id: "new-node", resourceId: note.id }); mock.getNote.mockResolvedValue(note);
     mock.prompt.mockResolvedValue("新文档"); mock.template.mockResolvedValue({ node: { id: "new-node" }, noteId: note.id });
@@ -74,6 +76,19 @@ describe("note list create menu", () => {
     await renderMenu(); await pick(label);
     expect(mock.create).toHaveBeenCalledWith(expect.objectContaining({ parentId: "folder", nodeType: kind }));
     expect(mock.actions.refreshNotebooks).toHaveBeenCalled();
+  });
+  it("hides online Office entries when OnlyOffice is not configured", async () => {
+    await renderMenu();
+    const labels = Array.from(document.querySelectorAll("button")).map((button) => button.textContent);
+    expect(labels).not.toContain("Word 文档（在线）");
+    expect(labels).not.toContain("Excel 表格（在线）");
+  });
+  it("shows online Office entries when OnlyOffice is enabled", async () => {
+    mock.site.officeEnabled = true;
+    await renderMenu();
+    const labels = Array.from(document.querySelectorAll("button")).map((button) => button.textContent);
+    expect(labels).toContain("Word 文档（在线）");
+    expect(labels).toContain("Excel 表格（在线）");
   });
   it("resolves a selected notebook when no explicit tree parent is available", async () => {
     await renderMenu(undefined, true); await pick("Markdown 文档");
