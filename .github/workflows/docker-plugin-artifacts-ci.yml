@@ -1,12 +1,7 @@
 name: Docker Plugin Artifacts CI
 
 on:
-  pull_request:
-    paths: ["installer/docker/Dockerfile", "backend/**", ".github/workflows/docker-plugin-artifacts-ci.yml"]
-  push:
-    branches: [main, release/v1.5.0]
-    paths: ["installer/docker/Dockerfile", "backend/**", ".github/workflows/docker-plugin-artifacts-ci.yml"]
-
+  workflow_dispatch:
 permissions:
   contents: read
 

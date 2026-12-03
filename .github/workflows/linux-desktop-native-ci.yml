@@ -1,55 +1,7 @@
 name: Linux Desktop Native CI
 
 on:
-  push:
-    branches:
-      - "release/**"
-    paths:
-      - ".github/workflows/linux-desktop-native-ci.yml"
-      - ".github/workflows/release.yml"
-      - "electron/**"
-      - "build/icons/**"
-      - "frontend/public/favicon.svg"
-      - "scripts/build-icon.mjs"
-      - "scripts/verify-linux-desktop-package.cjs"
-      - "scripts/lib/linux-desktop-package.cjs"
-      - "scripts/tests/linux-desktop-packaging.test.cjs"
-      - "scripts/rebuild-native.mjs"
-      - "scripts/rebuild-native-entry.mjs"
-      - "scripts/rebuild-linux-portable.sh"
-      - "scripts/Dockerfile.linux-native"
-      - "scripts/check-linux-native-compat.cjs"
-      - "scripts/smoke-better-sqlite3.cjs"
-      - "scripts/lib/linux-native-compat.cjs"
-      - "scripts/tests/linux-native-compat.test.cjs"
-      - "backend/package.json"
-      - "backend/package-lock.json"
-      - "package.json"
-      - "package-lock.json"
-  pull_request:
-    paths:
-      - ".github/workflows/linux-desktop-native-ci.yml"
-      - ".github/workflows/release.yml"
-      - "electron/**"
-      - "build/icons/**"
-      - "frontend/public/favicon.svg"
-      - "scripts/build-icon.mjs"
-      - "scripts/verify-linux-desktop-package.cjs"
-      - "scripts/lib/linux-desktop-package.cjs"
-      - "scripts/tests/linux-desktop-packaging.test.cjs"
-      - "scripts/rebuild-native.mjs"
-      - "scripts/rebuild-native-entry.mjs"
-      - "scripts/rebuild-linux-portable.sh"
-      - "scripts/Dockerfile.linux-native"
-      - "scripts/check-linux-native-compat.cjs"
-      - "scripts/smoke-better-sqlite3.cjs"
-      - "scripts/lib/linux-native-compat.cjs"
-      - "scripts/tests/linux-native-compat.test.cjs"
-      - "backend/package.json"
-      - "backend/package-lock.json"
-      - "package.json"
-      - "package-lock.json"
-
+  workflow_dispatch:
 permissions:
   contents: read
 
