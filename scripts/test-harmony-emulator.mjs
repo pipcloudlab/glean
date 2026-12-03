@@ -11,8 +11,8 @@ const studio = process.env.DEVECO_STUDIO_HOME || '/Applications/DevEco-Studio.ap
 const hdc = path.join(studio, 'sdk/default/openharmony/toolchains/hdc');
 const target = process.env.HDC_TARGET || '127.0.0.1:5555';
 const shell = (...args) => execFileSync(hdc, ['-t', target, 'shell', ...args], { encoding: 'utf8' });
-const web = path.join(root, 'glean-harmony/entry/src/main/resources/rawfile/web');
-const page = path.join(root, 'glean-harmony/entry/src/main/ets/pages/WebViewPage.ets');
+const web = path.join(root, 'client/harmony/entry/src/main/resources/rawfile/web');
+const page = path.join(root, 'client/harmony/entry/src/main/ets/pages/WebViewPage.ets');
 const original = readFileSync(page, 'utf8');
 const instrumented = original.replace("Web({ src: 'https://localhost/'", "Web({ src: 'https://localhost/harmony-smoke.html'");
 if (!existsSync(path.join(web, 'index.html'))) throw new Error('Run npm run build:harmony:web first');
@@ -20,13 +20,13 @@ if (original === instrumented) throw new Error('Cannot identify the local Web en
 function assembleAndInstall() {
   execFileSync(path.join(studio, 'tools/hvigor/bin/hvigorw'), ['--mode', 'module', '-p', 'product=default', '-p',
     'module=entry@default', '-p', 'buildMode=debug', 'assembleHap', '--no-daemon'], {
-    cwd: path.join(root, 'glean-harmony'), stdio: 'inherit', env: { ...process.env,
+    cwd: path.join(root, 'client/harmony'), stdio: 'inherit', env: { ...process.env,
       NODE_HOME: path.join(studio, 'tools/node'), JAVA_HOME: path.join(studio, 'jbr/Contents/Home'),
       DEVECO_SDK_HOME: path.join(studio, 'sdk') },
   });
   shell('aa', 'force-stop', 'com.glean.note');
   execFileSync(hdc, ['-t', target, 'install', path.join(root,
-    'glean-harmony/entry/build/default/outputs/default/entry-default-unsigned.hap')], { stdio: 'inherit' });
+    'client/harmony/entry/build/default/outputs/default/entry-default-unsigned.hap')], { stdio: 'inherit' });
 }
 async function phase(marker) {
   shell('aa', 'force-stop', 'com.glean.note');

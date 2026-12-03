@@ -8,7 +8,7 @@ const {
   isManualDownloadPlatform,
   isUpdateNetworkError,
   withManualDownloadNotice,
-} = require("../../electron/updaterPolicy");
+} = require("../../client/desktop/updaterPolicy");
 
 test("Windows and macOS use manual browser download policy", () => {
   assert.equal(isManualDownloadPlatform("darwin"), true);

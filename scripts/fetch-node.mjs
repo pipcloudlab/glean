@@ -2,7 +2,7 @@
 /**
  * fetch-node.mjs
  * ----------------------------------------------------------
- * 下载指定版本的 Node.js 官方二进制到 electron/node/<platform>/，
+ * 下载指定版本的 Node.js 官方二进制到 client/desktop/node/<platform>/，
  * 供 electron-builder 通过 extraResources 打进安装包。
  *
  * 用法：
@@ -11,10 +11,10 @@
  *   NODE_EMBED_VERSION=v24.22.1 node scripts/fetch-node.mjs
  *
  * 产物目录：
- *   electron/node/win32-x64/node.exe
- *   electron/node/darwin-x64/node
- *   electron/node/darwin-arm64/node
- *   electron/node/linux-x64/node
+ *   client/desktop/node/win32-x64/node.exe
+ *   client/desktop/node/darwin-x64/node
+ *   client/desktop/node/darwin-arm64/node
+ *   client/desktop/node/linux-x64/node
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -26,7 +26,7 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, "..");
-const OUT_DIR = path.join(ROOT, "electron", "node");
+const OUT_DIR = path.join(ROOT, "client", "desktop", "node");
 
 const VERSION = process.env.NODE_EMBED_VERSION || "v24.22.1";
 const MIRROR = process.env.NODE_MIRROR || "https://nodejs.org/dist";

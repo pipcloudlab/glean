@@ -3,12 +3,12 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const security = require('../../electron/security');
+const security = require('../../client/desktop/security');
 const {
   mediaTypesAreVideoOnly,
   shouldAllowCameraPermission,
   wrapRendererSession,
-} = require('../../electron/camera-permission');
+} = require('../../client/desktop/camera-permission');
 
 function trustedWebContents(id = 77, url = 'file:///C:/Glean/frontend/dist/index.html') {
   return {

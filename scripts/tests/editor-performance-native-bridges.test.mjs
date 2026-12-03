@@ -10,8 +10,8 @@ function read(relativePath) {
 }
 
 test("Electron 性能采集桥只允许受信 renderer，并返回当前 renderer 内存", () => {
-  const preload = read("electron/preload.js");
-  const main = read("electron/main.js");
+  const preload = read("client/desktop/preload.js");
+  const main = read("client/desktop/main.js");
   assert.match(preload, /getEditorPerformanceMetrics\(\)[\s\S]*app:editor-performance-metrics/);
   assert.match(main, /ipcMain\.handle\("app:editor-performance-metrics"/);
   assert.match(main, /assertMainWindowSender\(event\)/);

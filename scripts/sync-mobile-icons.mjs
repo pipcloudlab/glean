@@ -28,7 +28,7 @@ const IOS_ICON = path.join(
 );
 
 const HARMONY_MEDIA_DIRS = ["AppScope", "entry/src/main"].map((scope) =>
-  path.join(REPO_ROOT, "glean-harmony", scope, "resources", "base", "media"),
+  path.join(REPO_ROOT, "client", "harmony", scope, "resources", "base", "media"),
 );
 const ICON_SIZE = 1024;
 const ANDROID_BACKGROUND = "#101F37";

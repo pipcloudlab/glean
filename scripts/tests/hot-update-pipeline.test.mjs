@@ -50,14 +50,14 @@ function makeRepo(t) {
   write(root, "core/build.bundle.mjs", 'const external = [\n  "better-sqlite3",\n];\n');
   write(root, "core/package-lock.json", JSON.stringify({ packages: { "node_modules/better-sqlite3": { version: "12.0.0" } } }));
   write(root, "core/package.json", JSON.stringify({ name: "backend", version: "1.6.2" }));
-  write(root, "electron/main-bootstrap.js", "require('./main.js');\n");
-  write(root, "electron/main.js", "console.log('main');\n");
-  write(root, "electron/preload.js", "console.log('preload');\n");
-  write(root, "electron/clipper-host.js", "host\n");
-  write(root, "electron/clipper-native-host.js", "native\n");
-  write(root, "electron/builder.config.js", "module.exports = {};\n");
-  write(root, "electron/__tests__/main.test.js", "test\n");
-  write(root, "electron/icon.png", Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  write(root, "client/desktop/main-bootstrap.js", "require('./main.js');\n");
+  write(root, "client/desktop/main.js", "console.log('main');\n");
+  write(root, "client/desktop/preload.js", "console.log('preload');\n");
+  write(root, "client/desktop/clipper-host.js", "host\n");
+  write(root, "client/desktop/clipper-native-host.js", "native\n");
+  write(root, "client/desktop/builder.config.js", "module.exports = {};\n");
+  write(root, "client/desktop/__tests__/main.test.js", "test\n");
+  write(root, "client/desktop/icon.png", Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   write(root, "client/web/capacitor.config.ts", "export default {};\n");
   write(root, "client/web/package-lock.json", JSON.stringify({ packages: { "node_modules/@capacitor/android": { version: "8.4.3" }, "node_modules/@capacitor/core": { version: "8.4.3" } } }));
   write(root, "client/web/android/capacitor.settings.gradle", "project(':capacitor-android').projectDir = new File('../node_modules/@capacitor/android/capacitor')\n");
@@ -161,7 +161,7 @@ test("篡改 zip、篡改清单、多余文件、版本或提交不符、壳变�
   await assert.rejects(verify(root, dir, { keysFile: otherKeys }), /受信任/);
 
   // 壳文件变化并提交后，旧产物的 runtimeVersion 与源码不再一致
-  write(root, "electron/main-bootstrap.js", "require('./hot-update/loader.js');\n");
+  write(root, "client/desktop/main-bootstrap.js", "require('./hot-update/loader.js');\n");
   git(root, ["commit", "-q", "-am", "shell change"]);
   await assert.rejects(verify(root, dir), /runtimeVersion/);
 });

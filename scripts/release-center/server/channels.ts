@@ -11,7 +11,7 @@ import { GitHub } from "./github.ts";
 import { AppError, redact, redactValue } from "./errors.ts";
 
 const require = createRequire(import.meta.url);
-const { STORE_IDENTITY } = require("../../../electron/storeIdentity.js");
+const { STORE_IDENTITY } = require("../../../client/desktop/storeIdentity.js");
 const DOCKER_REPO = "pipcloud/glean";
 const approvalBlocker = "Phase 2 正式审批与分发执行尚未接入；本计划不授予发布权限";
 

@@ -6,8 +6,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "../..");
-const updaterCode = fs.readFileSync(path.join(root, "electron/updater.js"), "utf8");
-const storeCode = fs.readFileSync(path.join(root, "electron/storeChannel.js"), "utf8");
+const updaterCode = fs.readFileSync(path.join(root, "client/desktop/updater.js"), "utf8");
+const storeCode = fs.readFileSync(path.join(root, "client/desktop/storeChannel.js"), "utf8");
 
 function createRuntime({ windowsStore, portable = false }) {
   const handles = new Map();
@@ -43,8 +43,8 @@ function createRuntime({ windowsStore, portable = false }) {
       if (name === "electron") return electron;
       if (name === "electron-updater") return { autoUpdater: fakeUpdater };
       if (name === "./storeChannel") return channelModule.exports;
-      if (name === "./updaterPolicy") return require(path.join(root, "electron/updaterPolicy.js"));
-      if (name === "./db-backup") return require(path.join(root, "electron/db-backup.js"));
+      if (name === "./updaterPolicy") return require(path.join(root, "client/desktop/updaterPolicy.js"));
+      if (name === "./db-backup") return require(path.join(root, "client/desktop/db-backup.js"));
       // 更新通道持久化：桩返回默认 GitHub，避免测试写真实 settings.json
       if (name === "./settings") return {
         readSettings: () => ({ updateChannel: "github" }),
@@ -54,7 +54,7 @@ function createRuntime({ windowsStore, portable = false }) {
     },
     console: { warn() {}, log() {}, error() {} },
     setTimeout, clearTimeout, setInterval, clearInterval,
-  }, { filename: "electron/updater.js" });
+  }, { filename: "client/desktop/updater.js" });
   m.exports.initAutoUpdater();
   return {
     handles,

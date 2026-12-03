@@ -46,7 +46,7 @@ test("desktop validation rejects Linux-only sharp dependencies for a Windows tar
 });
 
 test("source and copied desktop resources both validate and process an image", async () => {
-  const config = require("../../electron/builder.config.js");
+  const config = require("../../client/desktop/builder.config.js");
   assert.equal(typeof config.beforePack, "function");
   assert.equal(typeof config.afterPack, "function");
   const arch = require("builder-util").Arch[process.arch];

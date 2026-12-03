@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./electron/icon.png" alt="Glean" width="104" />
+  <img src="./client/desktop/icon.png" alt="Glean" width="104" />
   <h1>Glean</h1>
   <p><strong>An open-source, self-hosted knowledge base, collaborative note app, and task management platform</strong></p>
   <p>
@@ -300,7 +300,7 @@ See [`.env.example`](./.env.example) for the complete template.
 | **Windows / macOS / Linux** | [GitHub Releases](https://github.com/pipcloudlab/glean/releases) or `npm run electron:build` | Electron client can connect to a remote service or use the local backend |
 | **Android** | Release APK or Capacitor build under `client/web/` | Actively maintained; system share import, Markdown file import, immersive editing, mobile knowledge tree, gesture image preview, native task reminders, and remote NAS service sign-in |
 | **iOS** | Capacitor project and GitHub Actions/TestFlight flow | Requires Apple signing and a developer account; see [iOS release guide](./docs/iOS-Release.md) |
-| **HarmonyOS** | Open [`glean-harmony/`](./glean-harmony/) in DevEco Studio | ArkTS + ArkWeb MVP; some native capabilities are still being completed |
+| **HarmonyOS** | Open [`client/harmony/`](./client/harmony/) in DevEco Studio | ArkTS + ArkWeb MVP; some native capabilities are still being completed |
 | **fnOS** | `.fpk` in Releases | Supports Feiniu NAS installation. The current package primarily targets x86_64; after deployment, connect and sign in using a LAN or public service address. |
 | **UGREEN UGOS** | `.upk` in Releases or build scripts | Supports UGREEN NAS installation, depending on device architecture and app installation support; after deployment, connect and sign in using a LAN or public service address. |
 | **Other NAS** | Docker Compose | Synology, QNAP, ZSpace, and similar devices can use the Docker deployment |
@@ -376,9 +376,9 @@ npm run cap:open:ios
 glean/
 ├── client/web/       # React web app and Capacitor clients
 ├── core/        # Hono APIs, database, sync, and background tasks
-├── electron/       # Electron main process and packaging
+├── client/desktop/       # Electron main process and packaging
 ├── packages/       # SDK, CLI, MCP, and developer packages
-├── glean-harmony/  # HarmonyOS ArkTS / ArkWeb client
+├── client/harmony/  # HarmonyOS ArkTS / ArkWeb client
 ├── docs/           # Deployment, tutorials, and design documents
 └── scripts/        # Build, migration, packaging, and release scripts
 ```

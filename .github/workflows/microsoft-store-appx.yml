@@ -8,8 +8,8 @@ on:
   pull_request:
     branches: [release/v1.5.2]
     paths:
-      - 'electron/**'
-      - 'build/appx/**'
+      - 'client/desktop/**'
+      - 'client/desktop/build/appx/**'
       - 'scripts/build-icon.mjs'
       - 'client/web/src/components/DesktopUpdateCenterCore.tsx'
       - 'client/web/src/lib/desktopBridge.ts'
@@ -36,11 +36,11 @@ jobs:
           node-version: '24.22.1'
       - name: Check Store-only JavaScript files
         run: |
-          node --check electron/storeChannel.js
-          node --check electron/builder.store.config.js
-          node --check electron/storeIdentity.js
-          node --check electron/updater.js
-          node --check electron/preload.js
+          node --check client/desktop/storeChannel.js
+          node --check client/desktop/builder.store.config.js
+          node --check client/desktop/storeIdentity.js
+          node --check client/desktop/updater.js
+          node --check client/desktop/preload.js
       - name: Install root dependencies for Store/NSIS contract fixtures
         run: npm ci
       - name: Store/NSIS packaging isolation and runtime tests
@@ -77,7 +77,7 @@ jobs:
       - name: Validate Partner Center identity before heavy build
         shell: pwsh
         run: |
-          node -e "const c=require('./electron/builder.store.config.js'); if(c.win.target[0].target!=='appx'||c.publish!==null) process.exit(1); console.log('Partner Center identity and isolated appx target validated')"
+          node -e "const c=require('./client/desktop/builder.store.config.js'); if(c.win.target[0].target!=='appx'||c.publish!==null) process.exit(1); console.log('Partner Center identity and isolated appx target validated')"
       - name: Prepare unified release source
         if: inputs.commit_sha != ''
         env:
@@ -96,7 +96,7 @@ jobs:
       - name: Rebuild Windows x64 native modules for Electron
         run: npm run rebuild:native
       - name: Package Store AppX (never publish to GitHub Releases)
-        run: npx electron-builder --config electron/builder.store.config.js --win appx --publish never
+        run: npx electron-builder --config client/desktop/builder.store.config.js --win appx --publish never
       - name: Verify AppX manifest and prevent accidental EXE upload
         shell: pwsh
         run: |
@@ -115,8 +115,8 @@ jobs:
             try { [xml]$manifest = $reader.ReadToEnd() }
             finally { $reader.Dispose() }
             $identity = $manifest.Package.Identity
-            $expectedName = (node -p "require('./electron/storeIdentity.js').STORE_IDENTITY.identityName").Trim()
-            $expectedPublisher = (node -p "require('./electron/storeIdentity.js').STORE_IDENTITY.publisher").Trim()
+            $expectedName = (node -p "require('./client/desktop/storeIdentity.js').STORE_IDENTITY.identityName").Trim()
+            $expectedPublisher = (node -p "require('./client/desktop/storeIdentity.js').STORE_IDENTITY.publisher").Trim()
             if ($identity.Name -cne $expectedName) { throw 'Identity.Name mismatch' }
             if ($identity.Publisher -cne $expectedPublisher) { throw 'Identity.Publisher mismatch' }
             $version = (node -p "require('./package.json').version").Trim()
@@ -134,7 +134,7 @@ jobs:
               $hasher = [System.Security.Cryptography.SHA256]::Create()
               try { $actual = [Convert]::ToHexString($hasher.ComputeHash($stream)) }
               finally { $stream.Dispose(); $hasher.Dispose() }
-              $expected = (Get-FileHash -LiteralPath "build/appx/$name" -Algorithm SHA256).Hash
+              $expected = (Get-FileHash -LiteralPath "client/desktop/build/appx/$name" -Algorithm SHA256).Hash
               if ($actual -cne $expected) { throw "Store tile asset differs from Glean branding: $name" }
             }
             Write-Host "Verified Store package: $($files[0].Name), version=$($identity.Version), identity=$($identity.Name), runFullTrust=yes"

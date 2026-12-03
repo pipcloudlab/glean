@@ -172,6 +172,6 @@ test("production native HTTP rejects invalid requests and other windows, and enf
       await other.loadURL(main.webContents.getURL());
       return await other.webContents.executeJavaScript(`window.gleanDesktop.http.requestJson(${JSON.stringify({ url: `${server}/api/health`, headers: {}, method: "GET" })})`);
     } finally { other.destroy(); }
-  }, { server, preload: path.resolve("../electron/preload.js") });
+  }, { server, preload: path.resolve("../desktop/preload.js") });
   expect(rejected).toMatchObject({ ok: false, error: "UNTRUSTED_SENDER" });
 });

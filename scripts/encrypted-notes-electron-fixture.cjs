@@ -2,7 +2,7 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("node:path");
 const os = require("node:os");
-const { attachEncryptedAutoLock } = require("../electron/encrypted-notes-auto-lock");
+const { attachEncryptedAutoLock } = require("../client/desktop/encrypted-notes-auto-lock");
 const directory = path.resolve(process.env.GLEAN_ENCRYPTED_TEST_PROFILE || "");
 if (path.dirname(directory) !== path.resolve(os.tmpdir()) || !path.basename(directory).startsWith("glean-encrypted-electron-")) {
   console.error("An isolated temporary userData directory is required"); process.exit(1);
@@ -16,7 +16,7 @@ app.whenReady().then(() => {
     webPreferences: {
       nodeIntegration: false, contextIsolation: true, webSecurity: true,
       allowRunningInsecureContent: false,
-      preload: path.join(__dirname, "../electron/preload.js"),
+      preload: path.join(__dirname, "../client/desktop/preload.js"),
     },
   });
   attachEncryptedAutoLock(window);

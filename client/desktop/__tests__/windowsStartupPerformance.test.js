@@ -3,18 +3,18 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 
-const repoRoot = path.join(__dirname, "..", "..");
+const repoRoot = path.join(__dirname, "..", "..", "..");
 
 function source(relativePath) {
   return fs.readFileSync(path.join(repoRoot, relativePath), "utf8");
 }
 
 test("portable build favors fast extraction and provides pre-Electron feedback", () => {
-  const builder = source("electron/builder.config.js");
-  const splashPath = path.join(repoRoot, "build", "portable-splash.bmp");
+  const builder = source("client/desktop/builder.config.js");
+  const splashPath = path.join(repoRoot, "client", "desktop", "build", "portable-splash.bmp");
 
   assert.match(builder, /useZip:\s*true/);
-  assert.match(builder, /splashImage:\s*["']build\/portable-splash\.bmp["']/);
+  assert.match(builder, /splashImage:\s*["']client\/desktop\/build\/portable-splash\.bmp["']/);
   assert.equal(fs.existsSync(splashPath), true);
   assert.equal(fs.readFileSync(splashPath).subarray(0, 2).toString("ascii"), "BM");
 });

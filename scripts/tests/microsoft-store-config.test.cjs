@@ -5,8 +5,8 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 const repoRoot = path.resolve(__dirname, "../..");
-const configPath = path.join(repoRoot, "electron", "builder.store.config.js");
-const runtime = require(path.join(repoRoot, "electron", "storeChannel.js"));
+const configPath = path.join(repoRoot, "client", "desktop", "builder.store.config.js");
+const runtime = require(path.join(repoRoot, "client", "desktop", "storeChannel.js"));
 const identity = {
   GLEAN_STORE_IDENTITY_NAME: "Glean.GleanNote",
   GLEAN_STORE_PUBLISHER: "CN=74C7CC89-20E0-4BEA-AD68-6A3238278EF3",
@@ -32,7 +32,7 @@ test("Verified Partner Center identity is available without GitHub Variables", (
   assert.equal(config.appx.identityName, identity.GLEAN_STORE_IDENTITY_NAME);
   assert.equal(config.appx.publisher, identity.GLEAN_STORE_PUBLISHER);
   assert.equal(config.appx.publisherDisplayName, "Glean");
-  assert.equal(require(path.join(repoRoot, "electron/storeIdentity.js")).STORE_IDENTITY.storeId, "9MZ7Z6S39LL3");
+  assert.equal(require(path.join(repoRoot, "client/desktop/storeIdentity.js")).STORE_IDENTITY.storeId, "9MZ7Z6S39LL3");
 });
 
 test("An incorrect variable override must fail closed", () => {
@@ -78,7 +78,7 @@ test("Store runtime is detected by real Electron process.windowsStore, never by 
 });
 
 test("existing NSIS builder targets are unchanged", () => {
-  const full = require(path.join(repoRoot, "electron", "builder.config.js"));
+  const full = require(path.join(repoRoot, "client", "desktop", "builder.config.js"));
   assert.ok(full.win.target.some(t => t.target === "nsis"));
   assert.ok(full.win.target.some(t => t.target === "portable"));
   assert.equal(full.directories.output, "dist-electron");
@@ -87,7 +87,7 @@ test("existing NSIS builder targets are unchanged", () => {
 test("AppX uses Glean tile assets without electron-builder sample fallback", async () => {
   require("app-builder-lib");
   const AppXTarget = require("app-builder-lib/out/targets/AppxTarget").default;
-  const assetsDir = path.join(repoRoot, "build/appx");
+  const assetsDir = path.join(repoRoot, "client", "desktop", "build/appx");
   const sizes = {
     "StoreLogo.png": [50, 50],
     "Square150x150Logo.png": [150, 150],

@@ -8,7 +8,7 @@ const { test } = require('node:test');
 const ts = require('../../client/web/node_modules/typescript');
 
 const root = path.resolve(__dirname, '../..');
-const bridgeRoot = path.join(root, 'glean-harmony/entry/src/main/ets/bridge');
+const bridgeRoot = path.join(root, 'client/harmony/entry/src/main/ets/bridge');
 function loadAdapter(file, dependencies, extra = {}) {
   const exports = {};
   const source = ts.transpileModule(fs.readFileSync(path.join(bridgeRoot, file), 'utf8'), {
@@ -107,7 +107,7 @@ test('Harmony bridge isolates callbacks, forwards shared back events, and expose
     return window;
   };
   const window = makeWindow('https://localhost');
-  const source = fs.readFileSync(path.join(root, 'glean-harmony/runtime/harmony-runtime.js'), 'utf8');
+  const source = fs.readFileSync(path.join(root, 'client/harmony/runtime/harmony-runtime.js'), 'utf8');
   const context = { window, document: { addEventListener() {} }, history: { length: 1 }, setTimeout, clearTimeout };
   vm.runInNewContext(source, context);
   assert.equal(window.Capacitor.getPlatform(), 'harmony');

@@ -37,11 +37,11 @@ function releaseTree({ keys = [KEY], patch = {} } = {}) {
     "package-lock.json": JSON.stringify({ packages: { "node_modules/electron": { version: "43.8.4" }, "node_modules/electron-updater": { version: "6.3.9" } } }),
     "core/build.bundle.mjs": 'const external = [\n  "better-sqlite3",\n  "sqlite-vec-windows-x64",\n];\n',
     "core/package-lock.json": JSON.stringify({ packages: { "node_modules/better-sqlite3": { version: "12.0.0" } } }),
-    "electron/main-bootstrap.js": "require('./main.js');",
-    "electron/hot-update/loader.js": "loader",
-    "electron/main.js": "console.log('main');",
-    "electron/clipper-host.js": "host",
-    "electron/clipper-native-host.js": "native host",
+    "client/desktop/main-bootstrap.js": "require('./main.js');",
+    "client/desktop/hot-update/loader.js": "loader",
+    "client/desktop/main.js": "console.log('main');",
+    "client/desktop/clipper-host.js": "host",
+    "client/desktop/clipper-native-host.js": "native host",
     "client/web/capacitor.config.ts": "export default { appId: 'com.glean.note' };",
     "client/web/package-lock.json": JSON.stringify({
       packages: { "node_modules/@capacitor/android": { version: "8.4.3" }, "node_modules/@capacitor/core": { version: "8.4.3" }, "node_modules/@capacitor/app": { version: "8.0.1" } },
@@ -63,7 +63,7 @@ const modes = (result) => ({ android: result.android.mode, desktop: result.deskt
 
 test("只改前端、后端和主进程时两端都能热更新送达，发布说明一句话说清", () => {
   const previous = release();
-  const current = release({ patch: { "client/web/src/App.tsx": "export const next = 1;", "electron/main.js": "console.log('main 2');" } });
+  const current = release({ patch: { "client/web/src/App.tsx": "export const next = 1;", "client/desktop/main.js": "console.log('main 2');" } });
   const result = compareReleases(previous, current);
   assert.deepEqual(modes(result), { android: "hot", desktop: "hot" });
   assert.equal(result.desktop.runtime, result.desktop.previousRuntime);
@@ -104,8 +104,8 @@ test("壳的各类变化都翻译成看得懂的原因", () => {
 
   const desktop = compareReleases(previous, release({
     patch: {
-      "electron/hot-update/loader.js": "loader v2",
-      "electron/clipper-host.js": "host v2",
+      "client/desktop/hot-update/loader.js": "loader v2",
+      "client/desktop/clipper-host.js": "host v2",
       "core/package-lock.json": JSON.stringify({ packages: { "node_modules/better-sqlite3": { version: "12.1.0" }, "node_modules/sqlite-vec-windows-x64": { version: "0.1.6" } } }),
     },
   }));
@@ -127,7 +127,7 @@ test("换钥后两端都需要新安装包", () => {
 
 test("上一个版本没有热更新能力：本版是第一个带热更新能力的安装包", () => {
   // 上一个正式版连 hot-update/ 目录都没有，也照样能判断。
-  const previous = release({ patch: { "configs/hot-update/config.json": undefined, "configs/hot-update/public-keys.json": undefined, "electron/hot-update/loader.js": undefined } });
+  const previous = release({ patch: { "configs/hot-update/config.json": undefined, "configs/hot-update/public-keys.json": undefined, "client/desktop/hot-update/loader.js": undefined } });
   const result = compareReleases(previous, release());
   assert.deepEqual(modes(result), { android: "first", desktop: "first" });
   assert.match(renderUpdateMode(result, { previousVersion: "1.6.1" }), /本版是第一个支持热更新的版本，需要下载安装一次/);

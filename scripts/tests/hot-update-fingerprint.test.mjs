@@ -39,11 +39,11 @@ function baseTree() {
     "core/build.bundle.mjs": 'const external = [\n  "better-sqlite3",\n  // 注释里的 "quoted" 不算\n  "sharp",\n  "sqlite-vec-windows-x64",\n];\n',
     "core/package-lock.json": JSON.stringify({ packages: { "node_modules/better-sqlite3": { version: "12.0.0" }, "node_modules/sharp": { version: "0.34.0" } } }),
     "core/src/index.ts": "export {};",
-    "electron/main-bootstrap.js": "require('./main.js');",
-    "electron/main.js": "console.log('main');",
-    "electron/clipper-host.js": "host",
-    "electron/clipper-native-host.js": "native host",
-    "electron/builder.base.config.js": "module.exports = {};",
+    "client/desktop/main-bootstrap.js": "require('./main.js');",
+    "client/desktop/main.js": "console.log('main');",
+    "client/desktop/clipper-host.js": "host",
+    "client/desktop/clipper-native-host.js": "native host",
+    "client/desktop/builder.base.config.js": "module.exports = {};",
     "client/web/capacitor.config.ts": "export default { appId: 'com.glean.note' };",
     "client/web/package-lock.json": JSON.stringify({
       packages: {
@@ -84,8 +84,8 @@ test("只改版本号、前端、后端源码、主进程或打包配置时，�
     { "package.json": JSON.stringify({ version: "1.6.3", dependencies: { "electron-updater": "^6.3.9" }, devDependencies: { electron: "43.8.4" } }) },
     { "client/web/src/App.tsx": "export const changed = true;" },
     { "core/src/index.ts": "export const changed = true;" },
-    { "electron/main.js": "console.log('changed');" },
-    { "electron/builder.base.config.js": "module.exports = { changed: true };" },
+    { "client/desktop/main.js": "console.log('changed');" },
+    { "client/desktop/builder.base.config.js": "module.exports = { changed: true };" },
     { "client/web/android/app/src/test/java/com/glean/note/SomeTest.java": "class SomeTest { int x; }" },
     { "client/web/android/gradle/wrapper/gradle-wrapper.properties": "distributionUrl=gradle-9.zip" },
     { "client/web/android/app/src/main/assets/public/index.html": "<html>" },
@@ -121,9 +121,9 @@ test("Electron、生产依赖、后端原生依赖、壳文件变化时，桌面
     { "package-lock.json": JSON.stringify(rootLock) },
     { "core/package-lock.json": JSON.stringify(backendLock) },
     { "core/build.bundle.mjs": baseTree()["core/build.bundle.mjs"].replace('"sharp",', '"sharp",\n  "canvas",') },
-    { "electron/main-bootstrap.js": "require('./hot-update/loader.js');" },
-    { "electron/hot-update/loader.js": "module.exports = {};" },
-    { "electron/clipper-native-host.js": "native host v2" },
+    { "client/desktop/main-bootstrap.js": "require('./hot-update/loader.js');" },
+    { "client/desktop/hot-update/loader.js": "module.exports = {};" },
+    { "client/desktop/clipper-native-host.js": "native host v2" },
   ];
   for (const patch of changes) {
     const next = runtimes(patch);
@@ -144,7 +144,7 @@ test("公钥列表和 runtimeEpoch 变化时两端都改变", () => {
 
 test("缺少必需输入或配置无效时直接报错", () => {
   assert.throws(() => runtimes({ "core/build.bundle.mjs": "export default {};" }), /external/);
-  assert.throws(() => runtimes({ "electron/main-bootstrap.js": undefined }), /main-bootstrap/);
+  assert.throws(() => runtimes({ "client/desktop/main-bootstrap.js": undefined }), /main-bootstrap/);
   assert.throws(() => runtimes({ "configs/hot-update/config.json": JSON.stringify({ schema: 1, runtimeEpoch: { android: 0, desktop: 1 } }) }), /runtimeEpoch/);
   const lock = JSON.parse(baseTree()["client/web/package-lock.json"]);
   delete lock.packages["node_modules/@capacitor/app"];

@@ -26,5 +26,5 @@ app.whenReady().then(() => {
   });
 });
 // Native browser-host registration would change the user's browser profiles.
-require(app.isPackaged ? path.join(resources, 'clipper/clipper-host.js') : '../electron/clipper-host.js').ensureNativeHostRegistered = () => ({ installed: [], failed: [], registry: { registered: [], failed: [] } });
-require('../electron/main-bootstrap.js');
+require(app.isPackaged ? path.join(resources, 'clipper/clipper-host.js') : '../client/desktop/clipper-host.js').ensureNativeHostRegistered = () => ({ installed: [], failed: [], registry: { registered: [], failed: [] } });
+require('../client/desktop/main-bootstrap.js');

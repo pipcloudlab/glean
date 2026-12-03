@@ -12,7 +12,7 @@ test('HarmonyOS loads its registered entry page after preferences are ready', as
   let initializedContext;
   const preferencesReady = new Promise(resolve => { ready = resolve; });
   const source = fs.readFileSync(path.join(root,
-    'glean-harmony/entry/src/main/ets/entryability/EntryAbility.ets'), 'utf8');
+    'client/harmony/entry/src/main/ets/entryability/EntryAbility.ets'), 'utf8');
   const exports = {};
   const mocks = {
     '@kit.AbilityKit': { UIAbility: class {} },
@@ -56,6 +56,6 @@ test('HarmonyOS loads its registered entry page after preferences are ready', as
   await Promise.resolve();
   assert.deepEqual(loaded, ['pages/Index']);
   const pages = JSON.parse(fs.readFileSync(path.join(root,
-    'glean-harmony/entry/src/main/resources/base/profile/main_pages.json'), 'utf8'));
+    'client/harmony/entry/src/main/resources/base/profile/main_pages.json'), 'utf8'));
   assert.ok(pages.src.includes(loaded[0]), 'Entry page must be registered');
 });

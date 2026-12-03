@@ -1,6 +1,6 @@
 // Unsigned acceptance artifact; production resources, guards and application code.
 const path = require('node:path');
-const base = require('../electron/builder.config.js');
+const base = require('../client/desktop/builder.config.js');
 module.exports = {
   ...base,
   directories: { ...base.directories, output: 'client/web/node_modules/.cache/nas-offline-packaged' },

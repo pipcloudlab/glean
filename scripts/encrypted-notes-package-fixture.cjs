@@ -1,6 +1,6 @@
 // Acceptance-only wrapper; keep the production Full resources and packaging guards.
 const path = require("node:path");
-const base = require("../electron/builder.config.js");
+const base = require("../client/desktop/builder.config.js");
 module.exports = {
   ...base,
   directories: { ...base.directories, output: "client/web/node_modules/.cache/encrypted-notes-packaged" },

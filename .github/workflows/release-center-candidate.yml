@@ -200,7 +200,7 @@ jobs:
       - name: Build unsigned Windows Full
         if: matrix.platform == 'windows'
         shell: bash
-        run: npx electron-builder --config electron/builder.config.js --win --publish never
+        run: npx electron-builder --config client/desktop/builder.config.js --win --publish never
       - name: Verify macOS packaging contracts
         if: matrix.platform == 'macos'
         shell: bash
@@ -226,7 +226,7 @@ jobs:
           fi
           node scripts/release-cloud-ffmpeg.mjs --install --platform=darwin --arch=x64
           npm run rebuild:native -- --target-platform=darwin --target-arch=x64
-          npx electron-builder --config electron/builder.config.js --mac --publish never
+          npx electron-builder --config client/desktop/builder.config.js --mac --publish never
       - name: Build macOS Apple Silicon
         if: matrix.platform == 'macos'
         shell: bash
@@ -248,7 +248,7 @@ jobs:
           fi
           node scripts/release-cloud-ffmpeg.mjs --install --platform=darwin --arch=arm64
           npm run rebuild:native -- --target-platform=darwin --target-arch=arm64
-          npx electron-builder --config electron/builder.config.js --mac --publish never
+          npx electron-builder --config client/desktop/builder.config.js --mac --publish never
       - name: Linux desktop contract tests
         if: matrix.platform == 'linux'
         shell: bash
@@ -262,7 +262,7 @@ jobs:
         shell: bash
         run: |
           npm run rebuild:native
-          npx electron-builder --config electron/builder.config.js --linux --publish never
+          npx electron-builder --config client/desktop/builder.config.js --linux --publish never
           npm run verify:linux-desktop
       # 安装包里的热更新壳指纹和公钥必须与本次提交一致，否则装上后收不到热更新（docs/architecture/hot-update.md）。
       - name: Verify hot-update trust anchors in the packaged app

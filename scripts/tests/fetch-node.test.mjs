@@ -21,7 +21,7 @@ function fixture(t, validChecksum = true) {
   assert.equal(spawnSync("tar", ["-czf", archive, "-C", path.join(root, "archive"), entry]).status, 0);
   const hash = createHash("sha256").update(fs.readFileSync(archive)).digest("hex");
   fs.writeFileSync(path.join(root, "SHASUMS256.txt"), `${validChecksum ? hash : "0".repeat(64)}  ${filename}\n`);
-  const node = path.join(root, "electron/node", platform, "node");
+  const node = path.join(root, "client/desktop/node", platform, "node");
   fs.mkdirSync(path.dirname(node), { recursive: true });
   fs.writeFileSync(node, "old runtime");
   fs.writeFileSync(`${node}.version`, "v20.18.0\n");

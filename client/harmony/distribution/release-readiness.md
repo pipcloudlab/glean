@@ -70,7 +70,7 @@
 
 ## 可重复构建
 
-先在仓库根目录执行 `npm run build:harmony:web`，再进入 `glean-harmony/`：
+先在仓库根目录执行 `npm run build:harmony:web`，再进入 `client/harmony/`：
 
 ```bash
 env NODE_HOME=/Applications/DevEco-Studio.app/Contents/tools/node \

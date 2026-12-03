@@ -59,11 +59,15 @@ export async function collectBundleFiles(repoRoot) {
   if (!frontend.some((file) => file.path === "index.html")) throw new Error("frontend/dist 里没有 index.html");
   const prefixed = (files, prefix) => files.map((file) => ({ path: `${prefix}/${file.path}`, abs: file.abs }));
   const electron = [];
-  for (const file of git(repoRoot, ["ls-files", "-z", "--", "electron"]).split("\0").filter(Boolean)) {
-    if (ELECTRON_EXCLUDED.some((pattern) => pattern.test(file))) continue;
+  // 源码已迁到 client/desktop，但热更新包内路径必须保持 electron/：
+  // 已安装客户端的壳按 electron/ 前缀写入和加载，属于分发契约。
+  const electronSourceRoot = "client/desktop";
+  for (const file of git(repoRoot, ["ls-files", "-z", "--", electronSourceRoot]).split("\0").filter(Boolean)) {
+    const bundlePath = file.replace(`${electronSourceRoot}/`, "electron/");
+    if (ELECTRON_EXCLUDED.some((pattern) => pattern.test(bundlePath))) continue;
     const abs = path.join(repoRoot, file);
-    await regularFile(abs, file);
-    electron.push({ path: file, abs });
+    await regularFile(abs, bundlePath);
+    electron.push({ path: bundlePath, abs });
   }
   const backendPackage = path.join(repoRoot, "core/package.json");
   await regularFile(backendPackage, "backend/package.json");

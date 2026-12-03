@@ -13,9 +13,9 @@ const __dirname = path.dirname(__filename);
 const root = path.resolve(__dirname, "..");
 
 const srcSvg = path.join(root, "client/web/public/favicon.svg");
-const outPng = path.join(root, "electron/icon.png");
-const linuxIconsDir = path.join(root, "build/icons");
-const appxIconsDir = path.join(root, "build/appx");
+const outPng = path.join(root, "client/desktop/icon.png");
+const linuxIconsDir = path.join(root, "client/desktop/build/icons");
+const appxIconsDir = path.join(root, "client/desktop/build/appx");
 
 const SIZE = 1024; // electron-builder 推荐的母图尺寸
 const LINUX_ICON_SIZES = [16, 24, 32, 48, 64, 128, 256, 512];

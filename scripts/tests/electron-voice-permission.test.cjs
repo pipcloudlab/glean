@@ -1,8 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const security = require('../../electron/security');
-const { allowVoicePermissionRequest, allowVoicePermissionCheck } = require('../../electron/voice-permissions');
+const security = require('../../client/desktop/security');
+const { allowVoicePermissionRequest, allowVoicePermissionCheck } = require('../../client/desktop/voice-permissions');
 const wc = { id: 77, getURL: () => 'file:///C:/Glean/frontend/dist/index.html' };
 test.beforeEach(() => security.setTrustedMainWindowId(77));
 test('microphone is allowed only for the registered main document', () => {

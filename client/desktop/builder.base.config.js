@@ -5,11 +5,11 @@
 const path = require("path");
 const os = require("os");
 const fs = require("fs");
-const { verifyMacSharp } = require("../scripts/lib/macos-sharp.cjs");
-const { verifyMacFfmpeg } = require("../scripts/lib/macos-ffmpeg.cjs");
+const { verifyMacSharp } = require("../../scripts/lib/macos-sharp.cjs");
+const { verifyMacFfmpeg } = require("../../scripts/lib/macos-ffmpeg.cjs");
 const {
   verifySyncNotificationUi,
-} = require("../scripts/verify-sync-notification-ui.cjs");
+} = require("../../scripts/verify-sync-notification-ui.cjs");
 
 // ===== 打包前校验：better-sqlite3 原生模块必须已 rebuild 为 Electron ABI + 目标平台 =====
 // 防止忘记 `npm run rebuild:native` 就打包，或在 Linux 上为 Win 目标编出 Linux .so，
@@ -129,6 +129,7 @@ function checkNativeModule() {
   const nodeFile = path.resolve(
     __dirname,
     "..",
+    "..",
     "core",
     "node_modules",
     "better-sqlite3",
@@ -164,7 +165,7 @@ function checkNativeModule() {
     throw new Error(`[builder] stamp 文件解析失败：${e.message}`);
   }
   const rootPkg = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "..", "package.json"), "utf8")
+    fs.readFileSync(path.resolve(__dirname, "..", "..", "package.json"), "utf8")
   );
   const electronDep =
     rootPkg.devDependencies?.electron || rootPkg.dependencies?.electron;
@@ -418,7 +419,7 @@ function pruneForeignSharpPackages(backendNodeModules, platform, arch) {
 // 由 electron/hot-update/loader.js 启动时读取；热更新包改不到 app.asar。
 // 指纹从 git 提交计算，与发版流水线的 hot job 一致。见 docs/architecture/hot-update.md。
 function resolveHotUpdateAnchors() {
-  const root = path.resolve(__dirname, "..");
+  const root = path.resolve(__dirname, "..", "..");
   const runtime = JSON.parse(
     require("child_process").execFileSync(
       process.execPath,
@@ -434,14 +435,14 @@ function resolveHotUpdateAnchors() {
 module.exports = {
   appId: "com.glean.note",
   productName: "Glean",
-  extraMetadata: { gleanHotUpdate: resolveHotUpdateAnchors() },
+  extraMetadata: { main: "electron/main-bootstrap.js", gleanHotUpdate: resolveHotUpdateAnchors() },
   // 打包前自动校验原生模块，避免漏跑 rebuild:native 导致安装后崩溃
   beforeBuild(context) {
     checkNativeModule();
     const platform = context?.platform?.nodeName || inferTargetPlatformFromArgv();
     if (platform === "darwin") {
-      verifyMacSharp(path.resolve(__dirname, "../core/node_modules"), context?.arch || inferTargetArch(platform));
-      verifyMacFfmpeg(path.resolve(__dirname, "../core/node_modules/ffmpeg-static/ffmpeg"), context?.arch || inferTargetArch(platform));
+      verifyMacSharp(path.resolve(__dirname, "../../core/node_modules"), context?.arch || inferTargetArch(platform));
+      verifyMacFfmpeg(path.resolve(__dirname, "../../core/node_modules/ffmpeg-static/ffmpeg"), context?.arch || inferTargetArch(platform));
     }
     verifySyncNotificationUi();
     return true; // 返回 true 表示继续打包
@@ -458,8 +459,8 @@ module.exports = {
   },
   directories: {
     output: OUT_DIR,
-    // 图标、entitlements 等打包资源统一放 build/ 下
-    buildResources: "build",
+    // 图标、entitlements 等打包资源统一放 client/desktop/build/ 下
+    buildResources: "client/desktop/build",
   },
   // 仅打包中英两种语言；默认会有 100+ 种 locale，约占 36MB
   electronLanguages: ["en-US", "zh-CN"],
@@ -480,9 +481,13 @@ module.exports = {
     },
   ],
   files: [
-    "electron/**/*",
-    "!electron/builder.config.js",
-    "!electron/node/**/*",
+    // 源码已迁到 client/desktop，但 app.asar 内仍保留 electron/ 布局：
+    // 热更新包与已安装客户端的文件路径是分发契约，不随源码目录迁移改变。
+    {
+      from: "client/desktop",
+      to: "electron",
+      filter: ["**/*", "!builder.config.js", "!builder.base.config.js", "!node/**/*"],
+    },
     // package.json 用于 electron-builder 读取 dependencies 并自动收集运行时依赖
     "package.json",
     // node_modules/**/* 已删除：electron-builder 会自动从 package.json 的 dependencies
@@ -541,11 +546,11 @@ module.exports = {
     // 浏览器按清单里的 path 直接 spawn 这个文件，而 asar 是虚拟归档，
     // 外部进程无法从中执行脚本 —— 留在 asar 内会导致剪藏永远唤不起 Desktop。
     {
-      from: "electron/clipper-native-host.js",
+      from: "client/desktop/clipper-native-host.js",
       to: "clipper/clipper-native-host.js",
     },
     {
-      from: "electron/clipper-host.js",
+      from: "client/desktop/clipper-host.js",
       to: "clipper/clipper-host.js",
     },
   ],
@@ -554,7 +559,7 @@ module.exports = {
       { target: "nsis", arch: ["x64"] },
       { target: "portable", arch: ["x64"] },
     ],
-    icon: "electron/icon.png",
+    icon: "client/desktop/icon.png",
     // ==== Windows 代码签名（EV 证书推荐） ====
     // 通过环境变量传入，避免把敏感信息写进仓库：
     //   CSC_LINK        - 证书文件 (base64 或本地路径)
@@ -606,7 +611,7 @@ module.exports = {
     // 两个 mac 架构分两次构建，文件名必须带 ${arch}，否则后一次会覆盖前一次，
     // Release 资产看似有 Intel/Apple Silicon，实际可能指向同一份错架构包。
     artifactName: "${productName}-${version}-${arch}.${ext}",
-    icon: "electron/icon.png",
+    icon: "client/desktop/icon.png",
     category: "public.app-category.productivity",
     // ==== macOS 代码签名 + 公证 ====
     // 通过环境变量提供（推荐用 GitHub Actions secrets）：
@@ -616,15 +621,15 @@ module.exports = {
     hardenedRuntime: true,
     extendInfo: { NSMicrophoneUsageDescription: "Glean 需要访问麦克风，用于录制语音笔记。" },
     gatekeeperAssess: false,
-    entitlements: "build/entitlements.mac.plist",
-    entitlementsInherit: "build/entitlements.mac.plist",
+    entitlements: "client/desktop/build/entitlements.mac.plist",
+    entitlementsInherit: "client/desktop/build/entitlements.mac.plist",
     notarize: false, // 交给 afterSign 钩子处理；本地缺少 Apple 凭据时会自动跳过
   },
   // macOS 公证钩子。仅 darwin 生效；本地缺少 Apple 凭据时不会阻断构建。
-  afterSign: "build/afterSign.js",
+  afterSign: "client/desktop/build/afterSign.js",
   linux: {
     target: ["AppImage", "deb"],
-    icon: "build/icons",
+    icon: "client/desktop/build/icons",
     // FreeDesktop 规范分类：https://specifications.freedesktop.org/menu-spec/latest/apa.html
     // Office 是顶级分类；笔记类一般还加 TextTools / Utility
     category: "Office",

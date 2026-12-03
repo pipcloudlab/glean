@@ -23,7 +23,7 @@ ArkWeb 从应用内的 `https://localhost/` 加载资源，无需服务器也能
 
 ```bash
 npm run build:harmony:web
-cd glean-harmony
+cd client/harmony
 env NODE_HOME=/Applications/DevEco-Studio.app/Contents/tools/node \
   JAVA_HOME=/Applications/DevEco-Studio.app/Contents/jbr/Contents/Home \
   DEVECO_SDK_HOME=/Applications/DevEco-Studio.app/Contents/sdk \
@@ -34,7 +34,7 @@ env NODE_HOME=/Applications/DevEco-Studio.app/Contents/tools/node \
 
 未配置签名时输出 `entry/build/default/outputs/default/entry-default-unsigned.hap`。
 每次更新前端后都必须重新执行 `build:harmony:web` 再构建 HAP。
-也可在 DevEco 中打开 `glean-harmony/`、同步项目并运行。
+也可在 DevEco 中打开 `client/harmony/`、同步项目并运行。
 
 `agconnect-services.json` 是服务配置，不能替代签名证书和 Provision Profile。
 真机安装和发布需要单独配置签名；模拟器安装成功不代表真机或发布验收通过。
@@ -55,7 +55,7 @@ env NODE_HOME=/Applications/DevEco-Studio.app/Contents/tools/node \
 
 ```bash
 /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc \
-  -t 127.0.0.1:5555 install glean-harmony/entry/build/default/outputs/default/entry-default-unsigned.hap
+  -t 127.0.0.1:5555 install client/harmony/entry/build/default/outputs/default/entry-default-unsigned.hap
 /Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc \
   -t 127.0.0.1:5555 shell aa start -a EntryAbility -b com.glean.note
 ```

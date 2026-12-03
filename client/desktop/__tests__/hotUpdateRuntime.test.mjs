@@ -6,9 +6,9 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { createZip } from "../../scripts/hot-update/lib/zip.mjs";
-import { publicKeyId, signBytes, SIGNATURE_ALGORITHM, toPublicPem } from "../../scripts/hot-update/lib/keys.mjs";
-import { encodeEnvelope, orderManifest, serializeManifest, sha256Hex } from "../../scripts/hot-update/lib/manifest.mjs";
+import { createZip } from "../../../scripts/hot-update/lib/zip.mjs";
+import { publicKeyId, signBytes, SIGNATURE_ALGORITHM, toPublicPem } from "../../../scripts/hot-update/lib/keys.mjs";
+import { encodeEnvelope, orderManifest, serializeManifest, sha256Hex } from "../../../scripts/hot-update/lib/manifest.mjs";
 
 const require = createRequire(import.meta.url);
 const { readZip } = require("../hot-update/zip-reader.js");

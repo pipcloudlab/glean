@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./electron/icon.png" alt="Glean" width="104" />
+  <img src="./client/desktop/icon.png" alt="Glean" width="104" />
   <h1>Glean（拾记）</h1>
   <p><strong>开源、自托管的知识库、每日记录与任务协作平台</strong></p>
   <p>
@@ -305,7 +305,7 @@ docker run -d \
 | **Windows / macOS / Linux** | [GitHub Releases](https://github.com/pipcloudlab/glean/releases) 或 `npm run electron:build` | Electron 客户端可连接远程服务，也可使用本地后端 |
 | **Android** | Releases APK 或在 `client/web/` 下使用 Capacitor 构建 | 正式维护；支持系统分享导入、Markdown 导入、沉浸式编辑、移动端知识树、图片手势预览、系统原生任务提醒，以及远程连接 NAS 服务登录 |
 | **iOS** | Capacitor 工程与 GitHub Actions / TestFlight 流程 | 需要 Apple 签名与开发者账号，详见 [iOS 发布指南](./docs/iOS-Release.md) |
-| **HarmonyOS** | 使用 DevEco Studio 打开 [`glean-harmony/`](./glean-harmony/) | ArkTS + ArkWeb MVP；部分原生能力仍在完善 |
+| **HarmonyOS** | 使用 DevEco Studio 打开 [`client/harmony/`](./client/harmony/) | ArkTS + ArkWeb MVP；部分原生能力仍在完善 |
 | **fnOS** | Releases 中的 `.fpk` | 支持飞牛 NAS 安装；当前 `.fpk` 主要面向 x86_64，部署后可通过局域网或公网地址远程连接登录 |
 | **绿联 UGOS** | Releases / 构建脚本中的 `.upk` | 支持绿联 NAS 安装，依赖具体设备架构与应用安装能力；部署后可通过局域网或公网地址远程连接登录 |
 | **其他 NAS** | Docker Compose | 群晖、威联通、极空间等可按 Docker 方式部署 |
@@ -378,9 +378,9 @@ npm run cap:open:ios
 glean/
 ├── client/web/       # React Web 与 Capacitor 客户端
 ├── core/        # Hono API、数据库、同步与后台任务
-├── electron/       # Electron 主进程与打包配置
+├── client/desktop/       # Electron 主进程与打包配置
 ├── packages/       # SDK、CLI、MCP 等开发者包
-├── glean-harmony/  # HarmonyOS ArkTS / ArkWeb 客户端
+├── client/harmony/  # HarmonyOS ArkTS / ArkWeb 客户端
 ├── docs/           # 部署、教程与设计文档
 └── scripts/        # 构建、迁移、打包与发布脚本
 ```

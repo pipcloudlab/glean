@@ -12,7 +12,7 @@ const { iconSizes, verifyExtractedDesktopPackage } = require("../lib/linux-deskt
 const root = path.resolve(__dirname, "../..");
 const variants = [
   {
-    config: require(path.join(root, "electron/builder.config.js")),
+    config: require(path.join(root, "client/desktop/builder.config.js")),
     keywords: "note;markdown;editor;glean;",
     startupWMClass: "Glean",
   },
@@ -47,7 +47,7 @@ function readPngSize(filePath) {
 
 test("Linux desktop metadata matches electron-builder 25's flat format", async () => {
   for (const { config, keywords, startupWMClass } of variants) {
-    assert.equal(config.linux.icon, "build/icons");
+    assert.equal(config.linux.icon, "client/desktop/build/icons");
     assert.deepEqual(config.linux.desktop, {
       StartupWMClass: startupWMClass,
       Keywords: keywords,
@@ -68,7 +68,7 @@ test("electron-builder resolves all standard Linux icons", async (t) => {
     const helper = new LinuxTargetHelper({
       platformSpecificBuildOptions: config.linux,
       config: { ...config, directories: { ...config.directories, output } },
-      buildResourcesDir: path.join(root, "build"),
+      buildResourcesDir: path.join(root, "client/desktop/build"),
       projectDir: root,
       getDefaultFrameworkIcon: () => [],
       expandMacro: (value) => value,
@@ -92,7 +92,7 @@ async function extractedPackage(t, variant = variants[0]) {
   for (const size of iconSizes) {
     const target = path.join(directory, "usr/share/icons/hicolor", `${size}x${size}`, "apps/glean.png");
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.copyFileSync(path.join(root, "build/icons", `${size}x${size}.png`), target);
+    fs.copyFileSync(path.join(root, "client/desktop/build/icons", `${size}x${size}.png`), target);
   }
   return { directory, desktopPath };
 }
@@ -115,7 +115,7 @@ test("package validator rejects the reported 1024px-only icon installation", asy
   const icons = path.join(directory, "usr/share/icons/hicolor");
   fs.rmSync(icons, { recursive: true });
   fs.mkdirSync(path.join(icons, "1024x1024/apps"), { recursive: true });
-  fs.copyFileSync(path.join(root, "electron/icon.png"), path.join(icons, "1024x1024/apps/glean.png"));
+  fs.copyFileSync(path.join(root, "client/desktop/icon.png"), path.join(icons, "1024x1024/apps/glean.png"));
   assert.throws(() => verifyExtractedDesktopPackage(directory), /16x16/);
 });
 
@@ -127,7 +127,7 @@ test("package validator rejects icons installed under a different theme name", a
 
 test("package validator rejects incorrect PNG dimensions", async (t) => {
   const { directory } = await extractedPackage(t);
-  fs.copyFileSync(path.join(root, "build/icons/32x32.png"), path.join(directory, "usr/share/icons/hicolor/16x16/apps/glean.png"));
+  fs.copyFileSync(path.join(root, "client/desktop/build/icons/32x32.png"), path.join(directory, "usr/share/icons/hicolor/16x16/apps/glean.png"));
   assert.throws(() => verifyExtractedDesktopPackage(directory), /Expected a 16x16 PNG/);
 });
 
@@ -153,7 +153,7 @@ test("icon build creates the standard Linux icon sizes", () => {
   assert.equal(result.status, 0, result.stderr || result.stdout);
 
   for (const size of iconSizes) {
-    const iconPath = path.join(root, "build/icons", `${size}x${size}.png`);
+    const iconPath = path.join(root, "client/desktop/build/icons", `${size}x${size}.png`);
     assert.deepEqual(readPngSize(iconPath), { width: size, height: size });
   }
 });

@@ -10,11 +10,11 @@ execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-b'], {
 execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--mode', 'harmony'], {
   cwd: path.join(root, 'frontend'), stdio: 'inherit',
 });
-const target = path.join(root, 'glean-harmony/entry/src/main/resources/rawfile/web');
+const target = path.join(root, 'client/harmony/entry/src/main/resources/rawfile/web');
 await rm(target, { recursive: true, force: true });
 await mkdir(target, { recursive: true });
 await cp(path.join(root, 'client/web/dist'), target, { recursive: true });
-await cp(path.join(root, 'glean-harmony/runtime/harmony-runtime.js'), path.join(target, 'harmony-runtime.js'));
+await cp(path.join(root, 'client/harmony/runtime/harmony-runtime.js'), path.join(target, 'harmony-runtime.js'));
 const index = path.join(target, 'index.html');
 await writeFile(index, (await readFile(index, 'utf8')).replace('<head>',
   '<head>\n<script src="/harmony-runtime.js"></script>'));

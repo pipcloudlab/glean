@@ -1926,7 +1926,7 @@ if [ "$HAS_PC" = "1" ] && [ "$DESKTOP_BUILD" = "local" ]; then
             info "rebuild:native for ${_target_plat}-${_target_arch} (host=${HOST_PLATFORM})"
             if [ "$DRY_RUN" = "1" ]; then
                 echo "  (dry-run) npm run rebuild:native -- --target-platform=${_target_plat} --target-arch=${_target_arch}"
-                echo "  (dry-run) npx electron-builder --config electron/builder.config.js --publish never ${_eb_args[*]}"
+                echo "  (dry-run) npx electron-builder --config client/desktop/builder.config.js --publish never ${_eb_args[*]}"
                 return 0
             fi
             ( cd "$REPO_ROOT" && run_argv npm run rebuild:native -- \
@@ -1938,7 +1938,7 @@ if [ "$HAS_PC" = "1" ] && [ "$DESKTOP_BUILD" = "local" ]; then
                 TARGET_ARCH="${_target_arch}" \
                 npm_config_target_arch="${_target_arch}" \
                 npx electron-builder \
-                --config electron/builder.config.js \
+                --config client/desktop/builder.config.js \
                 --publish never \
                 "${_eb_args[@]}" )
             local _ec=$?

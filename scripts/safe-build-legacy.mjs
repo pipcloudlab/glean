@@ -90,12 +90,12 @@ const steps = [
   { cmd: "npm", args: ["run", "build:all"], filter: false },
   {
     cmd: "npx",
-    args: ["electron-builder", "--config", "electron/builder.config.js"],
+    args: ["electron-builder", "--config", "client/desktop/builder.config.js"],
     filter: true,
   },
   {
     cmd: "node",
-    args: ["build/verifyUpdateArtifactsCli.js", tmpOut],
+    args: ["client/desktop/build/verifyUpdateArtifactsCli.js", tmpOut],
     filter: false,
   },
 ];

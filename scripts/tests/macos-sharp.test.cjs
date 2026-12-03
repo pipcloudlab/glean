@@ -102,7 +102,7 @@ test("failed downloads stop preparation without overwriting existing dependencie
 });
 
 test("afterPack checks the actual app resources for both macOS architectures", async t => {
-  const config = require("../../electron/builder.config.js");
+  const config = require("../../client/desktop/builder.config.js");
   const { Arch } = require("../../node_modules/builder-util");
   for (const arch of ["x64", "arm64"]) {
     const f = fixture(t, arch);
@@ -127,7 +127,7 @@ test("afterPack checks the actual app resources for both macOS architectures", a
 test("afterPack rejects a broken host sharp entry even with complete native headers", {
   skip: process.platform !== "darwin",
 }, async t => {
-  const config = require("../../electron/builder.config.js");
+  const config = require("../../client/desktop/builder.config.js");
   const { Arch } = require("../../node_modules/builder-util");
   const f = fixture(t, process.arch);
   const resources = path.join(f.root, "Glean.app/Contents/Resources/backend/node_modules");
@@ -141,9 +141,9 @@ test("afterPack rejects a broken host sharp entry even with complete native head
 test("share banner module loads without sharp; valid image processing still reports failure", t => {
   const f = fixture(t);
   fs.writeFileSync(path.join(f.modules, "sharp/index.js"), 'throw new Error("sharp unavailable");');
-  const esbuild = require("../../backend/node_modules/esbuild");
+  const esbuild = require("../../core/node_modules/esbuild");
   const entry = path.join(f.root, "banner.cjs");
-  esbuild.buildSync({ entryPoints: [path.join(__dirname, "../../backend/src/lib/share-banner.ts")],
+  esbuild.buildSync({ entryPoints: [path.join(__dirname, "../../core/src/lib/share-banner.ts")],
     outfile: entry, bundle: true, platform: "node", format: "cjs", external: ["sharp"] });
   execFileSync(process.execPath, ["-e", `
     const assert = require('node:assert/strict');

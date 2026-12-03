@@ -63,6 +63,6 @@ test("没有公钥的提交：期望的锚点是空公钥，核对仍要求安�
 });
 
 test("打包配置写进安装包的锚点，正是核对脚本按源码算出的期望值", () => {
-  const config = require(path.join(repoRoot, "electron", "builder.base.config.js"));
+  const config = require(path.join(repoRoot, "client", "desktop", "builder.base.config.js"));
   assert.deepEqual(config.extraMetadata.gleanHotUpdate, expectedDesktopAnchors(gitTreeReader(repoRoot)));
 });

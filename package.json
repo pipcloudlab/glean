@@ -5,7 +5,7 @@
   "homepage": "https://glean.pipcloud.cn",
   "author": "Glean",
   "private": true,
-  "main": "electron/main-bootstrap.js",
+  "main": "client/desktop/main-bootstrap.js",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:backend": "ELECTRON_RUN_AS_NODE=1 ./node_modules/.bin/electron ./core/node_modules/tsx/dist/cli.mjs watch ./core/src/index.hardened.ts",
@@ -29,7 +29,7 @@
     "build:icon": "node scripts/build-icon.mjs",
     "build:mobile-icons": "node scripts/sync-mobile-icons.mjs",
     "electron:dev": "npm run rebuild:native && npm run build:all && GLEAN_DEV_BACKEND_URL=http://127.0.0.1:3001 electron .",
-    "electron:build": "npm run rebuild:native && npm run build:all && electron-builder --config electron/builder.config.js && node build/verifyUpdateArtifactsCli.js dist-electron",
+    "electron:build": "npm run rebuild:native && npm run build:all && electron-builder --config client/desktop/builder.config.js && node client/desktop/build/verifyUpdateArtifactsCli.js dist-electron",
     "electron:build:safe": "node scripts/safe-build.mjs",
     "build:frontend": "cd client/web && npm run build",
     "build:web": "cd client/web && npm run build:web",
@@ -52,9 +52,9 @@
     "zip:jszip": "node scripts/export-zip-jszip.mjs",
     "fpk": "node scripts/fpk/build-fpk.mjs",
     "build:upk": "node scripts/upk/build-upk.mjs",
-    "test:hot-update": "node --test scripts/tests/hot-update-zip.test.mjs scripts/tests/hot-update-signing.test.mjs scripts/tests/hot-update-fingerprint.test.mjs scripts/tests/hot-update-pipeline.test.mjs scripts/tests/hot-update-workflows.test.mjs scripts/tests/hot-update-desktop-updater.test.cjs electron/__tests__/hotUpdateRuntime.test.mjs electron/__tests__/hotUpdateDatabaseGuard.test.js scripts/tests/hot-update-update-mode.test.mjs scripts/tests/hot-update-desktop-anchors.test.mjs",
+    "test:hot-update": "node --test scripts/tests/hot-update-zip.test.mjs scripts/tests/hot-update-signing.test.mjs scripts/tests/hot-update-fingerprint.test.mjs scripts/tests/hot-update-pipeline.test.mjs scripts/tests/hot-update-workflows.test.mjs scripts/tests/hot-update-desktop-updater.test.cjs client/desktop/__tests__/hotUpdateRuntime.test.mjs client/desktop/__tests__/hotUpdateDatabaseGuard.test.js scripts/tests/hot-update-update-mode.test.mjs scripts/tests/hot-update-desktop-anchors.test.mjs",
     "test:microsoft-store": "node --test scripts/tests/microsoft-store-config.test.cjs scripts/tests/microsoft-store-updater.test.cjs scripts/tests/update-builder-config.test.cjs scripts/tests/updater-manual-download-policy.test.cjs",
-    "electron:build:store": "npm run fetch:node && npm run build:all && npm run rebuild:native && electron-builder --config electron/builder.store.config.js --win appx --publish never"
+    "electron:build:store": "npm run fetch:node && npm run build:all && npm run rebuild:native && electron-builder --config client/desktop/builder.store.config.js --win appx --publish never"
   },
   "devDependencies": {
     "@capacitor/android": "8.4.3",

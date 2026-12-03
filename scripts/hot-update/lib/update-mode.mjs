@@ -16,7 +16,7 @@ export function hasActiveKey(reader) {
 function fileReason(target, file) {
   if (file === KEYS_FILE) return "热更新签名公钥有变化";
   if (target === "desktop") {
-    return /^electron\/clipper-(native-)?host\.js$/.test(file) ? "剪藏插件的本机组件有更新" : "桌面启动器和热更新加载器有更新";
+    return /^client\/desktop\/clipper-(native-)?host\.js$/.test(file) ? "剪藏插件的本机组件有更新" : "桌面启动器和热更新加载器有更新";
   }
   return file === "client/web/capacitor.config.ts" ? "安卓应用配置有更新" : "安卓原生代码有更新";
 }

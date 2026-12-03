@@ -111,10 +111,10 @@ npm run build:all
 
 echo '=== electron-builder --win ==='
 rm -rf dist-electron
-npx electron-builder --config electron/builder.config.js --win --publish never
+npx electron-builder --config client/desktop/builder.config.js --win --publish never
 
 echo '=== 整包元数据校验 ==='
-node build/verifyUpdateArtifactsCli.js dist-electron
+node client/desktop/build/verifyUpdateArtifactsCli.js dist-electron
 
 echo '=== 热更新包（build-bundles → sign → verify） ==='
 rm -rf release-hot

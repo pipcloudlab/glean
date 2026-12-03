@@ -84,7 +84,7 @@ test("桌面候选构建：每个平台打包后核对安装包里的热更新�
   const verify = index(/^node scripts\/hot-update\/verify-desktop-anchors\.mjs$/);
   assert.ok(verify > 0, "缺少热更新锚点核对");
   assert.equal(steps[verify].if, undefined, "三个平台都要核对");
-  const lastPackage = steps.reduce((last, step, position) => (/electron-builder --config electron\/builder\.config\.js/.test(step.run || "") ? position : last), -1);
+  const lastPackage = steps.reduce((last, step, position) => (/electron-builder --config client\/desktop\/builder\.config\.js/.test(step.run || "") ? position : last), -1);
   assert.ok(lastPackage >= 0 && verify > lastPackage, "核对要在所有 electron-builder 打包之后");
   assert.ok(verify < index(/release-center-stage-candidate\.mjs/), "核对要在整理候选产物之前");
 });

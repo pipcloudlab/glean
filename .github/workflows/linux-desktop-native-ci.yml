@@ -64,7 +64,7 @@ jobs:
         env:
           TARGET_ARCH: x64
           npm_config_target_arch: x64
-        run: npx electron-builder --config electron/builder.config.js --linux deb --publish never
+        run: npx electron-builder --config client/desktop/builder.config.js --linux deb --publish never
 
       - name: Verify installed desktop metadata and icon resources
         run: npm run verify:linux-desktop

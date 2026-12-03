@@ -4,7 +4,7 @@ import { GitHub } from "../server/github.ts";
 import { AppError } from "../server/errors.ts";
 
 const require = createRequire(import.meta.url);
-export const { STORE_IDENTITY } = require("../../../electron/storeIdentity.js");
+export const { STORE_IDENTITY } = require("../../../client/desktop/storeIdentity.js");
 export const channelSha = "c".repeat(40);
 export const channelDigest = `sha256:${"d".repeat(64)}`;
 export const storeToken = "fixture-partner-center-credential";

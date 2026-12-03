@@ -5,8 +5,8 @@ const test = require("node:test");
 const path = require("node:path");
 
 const repoRoot = path.resolve(__dirname, "../..");
-const full = require(path.join(repoRoot, "electron", "builder.config.js"));
-const base = require(path.join(repoRoot, "electron", "builder.base.config.js"));
+const full = require(path.join(repoRoot, "client", "desktop", "builder.config.js"));
+const base = require(path.join(repoRoot, "client", "desktop", "builder.base.config.js"));
 
 test("full desktop updater uses stable no-space artifact names", () => {
   assert.equal(full.nsis?.artifactName, "Glean-${version}-setup.${ext}");
@@ -16,7 +16,7 @@ test("full desktop updater uses stable no-space artifact names", () => {
   assert.equal(full.afterAllArtifactBuild, undefined);
   assert.match(
     require(path.join(repoRoot, "package.json")).scripts["electron:build"],
-    /node build\/verifyUpdateArtifactsCli\.js/,
+    /node client\/desktop\/build\/verifyUpdateArtifactsCli\.js/,
   );
   assert.match(
     fs.readFileSync(path.join(repoRoot, "scripts", "safe-build-legacy.mjs"), "utf8"),
@@ -32,7 +32,7 @@ test("desktop updater feed points at the public pipcloudlab repository", () => {
 });
 
 test("Lite installers are no longer packaged or published", () => {
-  for (const file of ["electron/builder.lite.config.js", "electron/builder.lite.base.config.js",
+  for (const file of ["client/desktop/builder.lite.config.js", "client/desktop/builder.lite.base.config.js",
     "scripts/build-lite.mjs", "scripts/build-lite-legacy.mjs"]) {
     assert.equal(fs.existsSync(path.join(repoRoot, file)), false, file);
   }

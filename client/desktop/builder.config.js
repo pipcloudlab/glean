@@ -7,12 +7,12 @@
 const path = require("path");
 const base = require("./builder.base.config.js");
 const { Arch } = require("builder-util");
-const { verifySharpRuntime } = require("../scripts/lib/sharp-runtime.cjs");
-const { verifyMacSqliteVec } = require("../scripts/lib/macos-sqlite-vec.cjs");
+const { verifySharpRuntime } = require("../../scripts/lib/sharp-runtime.cjs");
+const { verifyMacSqliteVec } = require("../../scripts/lib/macos-sqlite-vec.cjs");
 const {
   assertLinuxNativeBinaryCompatible,
   formatCompatibilityReport,
-} = require("../scripts/lib/linux-native-compat.cjs");
+} = require("../../scripts/lib/linux-native-compat.cjs");
 
 function resolveTargetPlatform(context) {
   if (context?.electronPlatformName) return context.electronPlatformName;
@@ -34,6 +34,7 @@ async function beforeBuild(context) {
   const nodeFile = path.resolve(
     __dirname,
     "..",
+    "..",
     "core",
     "node_modules",
     "better-sqlite3",
@@ -50,16 +51,16 @@ async function beforeBuild(context) {
 
 module.exports = {
   ...base,
-  artifactBuildCompleted: require("../scripts/lib/macos-update-runtime.cjs"),
+  artifactBuildCompleted: require("../../scripts/lib/macos-update-runtime.cjs"),
   beforeBuild,
   async beforePack(context) {
     if (typeof base.beforePack === "function") await base.beforePack(context);
-    verifySharpRuntime(path.resolve(__dirname, "../core"), {
+    verifySharpRuntime(path.resolve(__dirname, "../../core"), {
       platform: context.electronPlatformName,
       arch: Arch[context.arch],
     });
     if (context.electronPlatformName === "darwin") {
-      verifyMacSqliteVec(path.resolve(__dirname, "../core"), Arch[context.arch]);
+      verifyMacSqliteVec(path.resolve(__dirname, "../../core"), Arch[context.arch]);
     }
   },
   async afterPack(context) {
@@ -77,7 +78,7 @@ module.exports = {
   },
   files: [
     ...(Array.isArray(base.files) ? base.files : []),
-    "!electron/builder.base.config.js",
+    "!client/desktop/builder.base.config.js",
   ],
   win: {
     ...(base.win || {}),
@@ -93,7 +94,7 @@ module.exports = {
     // 以少量体积增长换取 Windows 端更短的双击等待时间。
     useZip: true,
     // NSIS 在 Electron 进程启动前显示该图，避免大型 portable 包解压时毫无反馈。
-    splashImage: "build/portable-splash.bmp",
+    splashImage: "client/desktop/build/portable-splash.bmp",
   },
   mac: {
     ...(base.mac || {}),

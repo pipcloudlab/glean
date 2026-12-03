@@ -25,7 +25,7 @@ Phase 3 增加“渠道分发”页、Store / Docker Hub / NAS 状态观察、�
 需要 Node.js 24+（使用内置 `node:sqlite`），安装本工具自己的依赖，不需要切换应用的 `better-sqlite3` ABI。
 
 ```sh
-cd tools/release-center
+cd scripts/release-center
 npm ci
 npm run build
 npm start
@@ -103,7 +103,7 @@ npm audit
 ## Phase 3 渠道追踪与交接
 
 - 输入明确的 `X.Y.Z` 版本，点击“查询渠道”才调用外部只读 API；切换页面和 SSE 只读取本机已保存记录。相同版本并发查询合并，一分钟内复用观察结果。失败也保存为失败观察，历史成功结果仍在历史中，不能用旧成功伪装新状态。
-- **Microsoft Store**：复用 `electron/storeIdentity.js` 的保留 Store ID、identityName 和 Publisher。可选 Token 只用于 Partner Center 的 GET 应用及提交查询，逐次核对请求与响应提交 ID，按 `X.Y.Z.0` 包版本关联，其他版本和未知状态不会显示为本版本已发布。同版本已发布记录优先于待审修订并阻止覆盖。Token 过期后在服务端轮换并重启；未实现自动换取/刷新凭据。
+- **Microsoft Store**：复用 `client/desktop/storeIdentity.js` 的保留 Store ID、identityName 和 Publisher。可选 Token 只用于 Partner Center 的 GET 应用及提交查询，逐次核对请求与响应提交 ID，按 `X.Y.Z.0` 包版本关联，其他版本和未知状态不会显示为本版本已发布。同版本已发布记录优先于待审修订并阻止覆盖。Token 过期后在服务端轮换并重启；未实现自动换取/刷新凭据。
 - **Docker Hub**：固定公开仓库 `pipcloud/glean`，查询明确的 `vX.Y.Z` Tag、manifest digest、架构和大小；不查询 `latest` 替代版本，不登录、不推送、不覆盖 Tag。平台 digest 只是元数据，未下载镜像或验证内容/签名。
 - **NAS**：观察同版本已正式发布 GitHub Release 的 FPK / UPK；区分“包库存”和“商店上架”。交接数据包含 Docker digest 固定引用，但包内 manifest、镜像引用和固件兼容仍待核验，不假设飞牛/绿联有通用商店上传 API。
 - **交接计划**：只接收已发布 stable Release，解析轻量/annotated Tag 到完整 Commit SHA；排除 Draft、调试包和未发布版本。Store 只关联同 SHA 的独立 AppX 工作流，不将 EXE 或 NAS 包作为 Store 包。计划绑定来源与观察时间，持久化幂等、只读导出 JSON，始终 `executable:false`、`approval:not_connected`。

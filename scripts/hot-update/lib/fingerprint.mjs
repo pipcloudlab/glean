@@ -5,7 +5,7 @@
 //   桌面：Electron 版本、app.asar 里的生产依赖、后端原生 external 依赖、bootstrap/加载器等壳文件。
 // 所有输入都从 git 提交（默认 HEAD）读取，同一个提交在任何机器上算出同一个值，和工作区脏不脏无关。
 //
-// 有意不纳入的：electron-builder 配置（electron/builder*.js、build/）。它们大多是构建期校验，
+// 有意不纳入的：electron-builder 配置（client/desktop/builder*.js、client/desktop/build/）。它们大多是构建期校验，
 // 纳入会让很多版本白白失去热更新。打包结构的改动如果让新代码依赖了新的资源或过滤规则，
 // 必须手动把 configs/hot-update/config.json 里对应的 runtimeEpoch 加一。
 import { execFileSync } from "node:child_process";
@@ -25,8 +25,8 @@ const ANDROID_EXCLUDED = [
 const ANDROID_APP_GRADLE = "client/web/android/app/build.gradle";
 const SHARED_SHELL_FILES = ["configs/hot-update/public-keys.json"];
 const ANDROID_SHELL_FILES = ["client/web/capacitor.config.ts"];
-const DESKTOP_SHELL_FILES = ["electron/main-bootstrap.js", "electron/clipper-host.js", "electron/clipper-native-host.js"];
-const DESKTOP_SHELL_DIRS = ["electron/hot-update"];
+const DESKTOP_SHELL_FILES = ["client/desktop/main-bootstrap.js", "client/desktop/clipper-host.js", "client/desktop/clipper-native-host.js"];
+const DESKTOP_SHELL_DIRS = ["client/desktop/hot-update"];
 
 function sha256Hex(data) {
   return createHash("sha256").update(data).digest("hex");

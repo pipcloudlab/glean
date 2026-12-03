@@ -10,9 +10,9 @@ data/
 release/
 release2/
 release-*/
-!tools/release-center/
+!scripts/release-center/
 dist-electron/
-electron/node/
+client/desktop/node/
 $null
 *.apk
 generate-icons.js
@@ -45,19 +45,19 @@ vs-list.json
 *.err
 
 # 鸿蒙构建产物
-glean-harmony/.hvigor/
-glean-harmony/.idea/
-glean-harmony/build/
-glean-harmony/oh_modules/
-glean-harmony/*.har
-glean-harmony/*.hap
-glean-harmony/local.properties
-glean-harmony/.cxx/
-glean-harmony/cache/
-glean-harmony/outputs/
-glean-harmony/report/
-glean-harmony/.deveco/
-glean-harmony/entry/build/
+client/harmony/.hvigor/
+client/harmony/.idea/
+client/harmony/build/
+client/harmony/oh_modules/
+client/harmony/*.har
+client/harmony/*.hap
+client/harmony/local.properties
+client/harmony/.cxx/
+client/harmony/cache/
+client/harmony/outputs/
+client/harmony/report/
+client/harmony/.deveco/
+client/harmony/entry/build/
 dist-electron-lite/win-unpacked/resources
 dist-electron-lite/win-unpacked
 dist-electron-lite/.icon-ico

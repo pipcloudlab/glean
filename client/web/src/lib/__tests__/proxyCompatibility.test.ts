@@ -12,7 +12,7 @@ const loginSource = fs.readFileSync(path.resolve(__dirname, "../../components/Lo
 const loginRequestSource = fs.readFileSync(path.resolve(__dirname, "../loginRequest.ts"), "utf8");
 const backendSource = fs.readFileSync(path.resolve(__dirname, "../../../../../core/src/index.ts"), "utf8");
 const realtimeServerSource = fs.readFileSync(path.resolve(__dirname, "../../../../../core/src/services/realtime.ts"), "utf8");
-const electronSetupSource = fs.readFileSync(path.resolve(__dirname, "../../../../electron/setupWindow.js"), "utf8");
+const electronSetupSource = fs.readFileSync(path.resolve(__dirname, "../../../../client/desktop/setupWindow.js"), "utf8");
 
 describe("#771 reverse proxy compatibility candidates", () => {
   it("probes standard, /public/api and /publicapi without changing origin", () => {

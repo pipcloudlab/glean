@@ -23,7 +23,7 @@ if (full) {
   process.env.BACKUP_DIR = path.join(directory, "backups");
   process.env.NODE_OPTIONS = `--require=${JSON.stringify(path.join(app.isPackaged ? process.resourcesPath : __dirname, "encrypted-notes-backend-fixture.cjs"))}`;
   // Clipper registration is outside encryption acceptance and writes browser profiles.
-  require(app.isPackaged ? path.join(resources, "clipper/clipper-host.js") : "../electron/clipper-host.js").ensureNativeHostRegistered = () => ({ installed: [], failed: [], registry: { registered: [], failed: [] } });
+  require(app.isPackaged ? path.join(resources, "clipper/clipper-host.js") : "../client/desktop/clipper-host.js").ensureNativeHostRegistered = () => ({ installed: [], failed: [], registry: { registered: [], failed: [] } });
 }
 globalThis.encryptedAppRequests = [];
 globalThis.encryptedAppHeaders = [];
@@ -55,4 +55,4 @@ app.whenReady().then(() => {
     callback({ cancel: url.origin !== allowedOrigin });
   });
 });
-require("../electron/main-bootstrap.js");
+require("../client/desktop/main-bootstrap.js");

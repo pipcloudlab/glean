@@ -6,7 +6,7 @@ const test = require("node:test");
 const {
   createRendererRecoveryGate,
   isRendererExitRecoverable,
-} = require("../../electron/renderer-recovery");
+} = require("../../client/desktop/renderer-recovery");
 
 test("clean renderer exits and transient failures are recoverable", () => {
   assert.equal(isRendererExitRecoverable({ reason: "clean-exit", exitCode: 0 }), true);
@@ -51,7 +51,7 @@ test("renderer recovery is rate limited to prevent an infinite reload loop", () 
 });
 
 test("diagnostic reload returns to the application instead of reloading the error page", () => {
-  const mainPath = path.resolve(__dirname, "../../electron/main.js");
+  const mainPath = path.resolve(__dirname, "../../client/desktop/main.js");
   const mainSource = fs.readFileSync(mainPath, "utf8");
 
   assert.match(mainSource, /MAIN_WINDOW_RELOAD_URL = "glean-reload:\/\/main"/);

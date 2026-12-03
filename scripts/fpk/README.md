@@ -98,7 +98,7 @@ scripts/fpk/
         │   └── docker-compose.yaml   # image: {{DOCKERHUB_REPO}}:{{IMAGE_TAG}}
         └── ui/
             ├── config      # 桌面入口配置（在浏览器打开）
-            └── images/     # 桌面图标（打包时从 electron/icon.png 自动生成）
+            └── images/     # 桌面图标（打包时从 client/desktop/icon.png 自动生成）
 ```
 
 打包时根目录还会自动生成 `ICON.PNG`(64×64) 和 `ICON_256.PNG`(256×256)。
