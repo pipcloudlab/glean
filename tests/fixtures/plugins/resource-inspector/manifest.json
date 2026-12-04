@@ -49,7 +49,7 @@
       }
     ],
     "uiAssets": {
-      "ui/app.js": "sha256:a823ab4426e730cb941e75825cefead1cead315d6099bb279d6c80be641229b1",
+      "ui/app.js": "sha256:efd188c114e970cf4a334b07941ad7a56f11eb44fb3c014e43e51d0bbbdea29d",
       "ui/index.html": "sha256:4425061ba4b72ae2ce90dfc66ead7bd8e6dc06636cca466881c1edace412db19",
       "ui/style.css": "sha256:bca8829b2b941ae4009e2d7e576ca47be0570c4405633f7739dbe1cacc0b6be4"
     }
