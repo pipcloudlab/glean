@@ -20,8 +20,8 @@
   ],
   "contributes": {
     "uiAssets": {
-      "ui/index.html": "sha256:75a4e2af2ae5f1c49ebb65dbb695a5d1853349fb58d4f0054906bc84799b0a1a",
-      "ui/app.js": "sha256:b45afdca834daa72c6e1579df67734d1a34f0e319fcb7bbf6619006ce71774b0",
+      "ui/index.html": "sha256:f09c715df85b704e2ca1cc9bd2a9149436ea3d7d7717249975af9b0a2190d00e",
+      "ui/app.js": "sha256:1ca63cc56af684af4418712129710ec3bbbde7c73efa20db2dc710b83d844876",
       "ui/style.css": "sha256:046bdeaf42dd1dd18f43dd6e76a4554db61b1d7503fea531efb27ed2648bc4cc"
     },
     "appPages": [
