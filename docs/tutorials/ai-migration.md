@@ -36,7 +36,7 @@ stdio 的 launcher 路径必须属于运行 AI 客户端的设备，目标笔记
 
 运行只读接入检查后，按结果修正当前 Glean 服务或配置问题。该检查校验配置，并以当前登录身份查询 Glean 迁移能力（8 秒超时）；不替客户端启动 Node，不验证占位 Token、所选目标写权限或 MCP 握手，也不向用户填写的任意 gateway 地址发送登录凭据。最后在实际客户端确认能列出迁移工具，并查询能力，再用小样本准备预览。后端可访问不等于 MCP 客户端已连通；预览可用也不等于已批准导入。
 
-实例的适配器目录说明当前可处理的导出格式及边界，不会扫描平台账号或自动获得来源访问权。没有对应适配器时，让 AI 将已授权资料转换成通用格式或标准 NMF 包。扩展开发见 [Source Adapter 规范](../architecture/migration-source-adapters.md) 与 [离线 JSON → NMF 示例](../examples/migration-adapter/custom-json-to-nmf.ts)，客户端操作与验收记录方式见 [客户端指南](../../.agents/skills/glean-migration/references/clients.md)。
+实例的适配器目录说明当前可处理的导出格式及边界，不会扫描平台账号或自动获得来源访问权。没有对应适配器时，让 AI 将已授权资料转换成通用格式或标准 NMF 包。扩展开发见 [Source Adapter 规范](../architecture/migration-source-adapters.md) 与 [离线 JSON → NMF 示例](../examples/migration-adapter/custom-json-to-nmf.ts)，客户端操作与验收记录方式见 [客户端指南](https://github.com/pipcloudlab/glean/blob/9772bc3491ca1ef0c72f443fb435eb3a7ba2b9b3/.agents/skills/glean-migration/references/clients.md)。
 
 ## 支持边界
 
