@@ -3,7 +3,7 @@ const {
   discoverMetadataFiles,
   isUpdateMetadataName,
   validateLocalMetadataFiles,
-} = require("../../scripts/lib/update-metadata-validator.cjs");
+} = require("../../../scripts/lib/update-metadata-validator.cjs");
 
 /**
  * electron-builder afterAllArtifactBuild hook.
@@ -13,10 +13,10 @@ const {
  */
 module.exports = async function verifyUpdateArtifacts(context) {
   const artifactPaths = Array.isArray(context?.artifactPaths) ? context.artifactPaths : [];
-  const version = String(context?.packager?.appInfo?.version || require("../../package.json").version || "");
+  const version = String(context?.packager?.appInfo?.version || require("../../../package.json").version || "");
   const outDir = path.resolve(
     context?.outDir ||
-      (artifactPaths[0] ? path.dirname(artifactPaths[0]) : path.join(__dirname, "..", "..", "dist-electron")),
+      (artifactPaths[0] ? path.dirname(artifactPaths[0]) : path.join(__dirname, "..", "..", "..", "dist-electron")),
   );
 
   const metadataPaths = Array.from(new Set([
