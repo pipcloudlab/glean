@@ -39,7 +39,7 @@ describe("updateAssetFailure", () => {
       currentVersion: "1.4.1",
       version: "1.4.2",
     });
-    expect(message).toContain("v1.4.2");
-    expect(message).toContain("v1.4.1");
+    expect(message).toContain("v01.04.02");
+    expect(message).toContain("v01.04.01");
   });
 });

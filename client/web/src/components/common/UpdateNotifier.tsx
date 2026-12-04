@@ -42,6 +42,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { RefreshCw, X, AlertTriangle, ExternalLink } from "lucide-react";
+import { formatDisplayVersion } from "@/lib/versionDisplay";
 
 // 编译期常量兜底：开发态走 HMR / 旧构建可能没注入，统一给"取不到"的哨兵值。
 const CLIENT_VERSION: string = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.0.0";
@@ -369,8 +370,8 @@ export default function UpdateNotifier() {
             </h2>
           </div>
           <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-            当前安装包 <span className="font-mono">v{nativeVersion}</span> 已不兼容服务端
-            （需 <span className="font-mono">v{state.serverDisplay}</span> 或更高）。请
+            当前安装包 <span className="font-mono">v{formatDisplayVersion(nativeVersion)}</span> 已不兼容服务端
+            （需 <span className="font-mono">v{formatDisplayVersion(state.serverDisplay)}</span> 或更高）。请
             下载并安装新版本 APK 后继续使用。
           </p>
           <button
@@ -398,8 +399,8 @@ export default function UpdateNotifier() {
       <div className="pointer-events-auto max-w-md w-[min(92vw,28rem)] mx-auto flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-600/95 text-white text-sm shadow-lg backdrop-blur-sm">
         <RefreshCw className="w-4 h-4 flex-shrink-0" />
         <span className="flex-1 min-w-0 truncate">
-          有新版本 <span className="font-mono font-semibold">v{state.serverDisplay}</span>
-          ，当前 <span className="font-mono opacity-80">v{CLIENT_VERSION}</span>
+          有新版本 <span className="font-mono font-semibold">v{formatDisplayVersion(state.serverDisplay)}</span>
+          ，当前 <span className="font-mono opacity-80">v{formatDisplayVersion(CLIENT_VERSION)}</span>
         </span>
         <button
           onClick={canCheckHotUpdate ? handleCheckHotUpdate : handleReload}

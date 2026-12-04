@@ -4,6 +4,7 @@
 // 真实环境见 ./environment.ts。只有安卓启用，iOS、桌面、网页都不会调用插件。
 import { openHotUpdateEnvelope } from "./envelope";
 import { decideHotUpdate, describeSkip, isCurrentBundleRevoked } from "./policy";
+import { formatDisplayVersion } from "@/lib/versionDisplay";
 
 export interface HotUpdateRuntimeInfo {
   runtimeVersion: string;
@@ -213,7 +214,7 @@ export function createHotUpdateController(env: HotUpdateEnvironment) {
         }
         return set({ phase: "up-to-date", message: describeSkip(decision.reason) });
       }
-      set({ phase: "downloading", message: `正在下载 v${manifest.version}…` });
+      set({ phase: "downloading", message: `正在下载 v${formatDisplayVersion(manifest.version)}…` });
       const { bundleIds } = await liveUpdate.getBundles();
       if (!bundleIds.includes(manifest.bundleId)) {
         let downloadError: unknown = null;
@@ -233,7 +234,7 @@ export function createHotUpdateController(env: HotUpdateEnvironment) {
       await liveUpdate.setNextBundle({ bundleId: manifest.bundleId });
       const pending = { bundleId: manifest.bundleId, version: manifest.version };
       writeState({ pending });
-      return set({ phase: "ready", pending, message: `新版本 v${manifest.version} 已下载，重启应用后生效` });
+      return set({ phase: "ready", pending, message: `新版本 v${formatDisplayVersion(manifest.version)} 已下载，重启应用后生效` });
     } catch (error) {
       return set({ phase: "error", message: `检查更新失败：${describeError(error)}` });
     }
@@ -271,7 +272,7 @@ export function createHotUpdateController(env: HotUpdateEnvironment) {
         currentBundleId: result.currentBundleId,
         pending,
         phase: pending ? "ready" : snapshot.phase,
-        message: pending ? `新版本 v${pending.version} 已下载，重启应用后生效` : snapshot.message,
+        message: pending ? `新版本 v${formatDisplayVersion(pending.version)} 已下载，重启应用后生效` : snapshot.message,
       });
       void loadRuntime();
     },

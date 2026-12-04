@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { getBaseUrl } from "@/lib/api.impl";
+import { formatDisplayVersion } from "@/lib/versionDisplay";
 
 interface SystemUpdateStatus {
   current: {
@@ -445,7 +446,7 @@ export default function DockerUpdateCenter() {
             <Container size={14} className="shrink-0 text-zinc-500" />
             <span className="min-w-0 flex-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200">Docker 服务端在线升级</span>
             <span className="max-w-[45%] text-right text-[11px] text-zinc-400 dark:text-zinc-500">
-              {job ? phaseText(job.phase) : !status ? "读取状态…" : !status.deployment.onlineUpdateEligible ? "当前部署不支持" : status.canPreflight ? `可升级至 v${latestVersion}` : "查看升级状态"}
+              {job ? phaseText(job.phase) : !status ? "读取状态…" : !status.deployment.onlineUpdateEligible ? "当前部署不支持" : status.canPreflight ? `可升级至 v${formatDisplayVersion(latestVersion)}` : "查看升级状态"}
             </span>
             <ChevronDown size={14} className={`shrink-0 text-zinc-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
           </button>
@@ -473,7 +474,7 @@ export default function DockerUpdateCenter() {
                 {status.canPreflight && !preflight && !active && (
                   <button type="button" onClick={beginPreflight} disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent-primary px-3 py-2 text-xs font-medium text-white disabled:opacity-50">
                     {loading ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
-                    预检并备份，准备升级到 v{latestVersion}
+                    预检并备份，准备升级到 v{formatDisplayVersion(latestVersion)}
                   </button>
                 )}
 
@@ -499,7 +500,7 @@ export default function DockerUpdateCenter() {
                       <div>
                         <p className="text-xs font-semibold text-amber-800 dark:text-amber-200">预检通过，等待最终确认</p>
                         <p className="mt-1 text-[11px] leading-relaxed text-amber-700/90 dark:text-amber-300/80">
-                          将从 v{preflight.currentVersion} 升级到 v{preflight.targetVersion}。失败时自动恢复旧镜像，但不会自动覆盖数据库；完整备份会保留。
+                          将从 v{formatDisplayVersion(preflight.currentVersion ?? "")} 升级到 v{formatDisplayVersion(preflight.targetVersion ?? "")}。失败时自动恢复旧镜像，但不会自动覆盖数据库；完整备份会保留。
                         </p>
                       </div>
                     </div>

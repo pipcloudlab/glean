@@ -41,6 +41,7 @@ import { isDesktop, checkForUpdates, onUpdaterStatus, getReleaseChannel, isPorta
 import { CustomFont } from "@/types";
 import { cn } from "@/lib/utils";
 import { detectShortcutSurface } from "@/lib/shortcutRegistry";
+import { formatDisplayVersion } from "@/lib/versionDisplay";
 import HotUpdateStatusCard from "./settings/HotUpdateStatusCard";
 
 type TabId = "appearance" | "preferences" | "shortcuts" | "ai" | "automations" | "security" | "tokens" | "data" | "sync" | "folderSync" | "users" | "workspaces" | "extensions" | "download" | "about";
@@ -182,12 +183,16 @@ function VersionCompareCard() {
   };
 
   // 比较结果：outdated = 客户端 < 服务端
+  // release.version 来自 Release tag（零填充 01.00.03），client/server 来自
+  // package.json（1.0.3）——直接比较永远不等，"可升级"徽标会常亮。
+  // 统一归一化到展示格式后再比等值。
   const isOutdated =
-    !!serverVersion && serverVersion !== "0.0.0" && serverVersion !== clientVersion;
+    !!serverVersion && serverVersion !== "0.0.0" &&
+    formatDisplayVersion(serverVersion) !== formatDisplayVersion(clientVersion);
   const hasNewerRelease =
     release?.available &&
-    release.version !== clientVersion &&
-    release.version !== serverVersion;
+    formatDisplayVersion(release.version) !== formatDisplayVersion(clientVersion) &&
+    formatDisplayVersion(release.version) !== formatDisplayVersion(serverVersion ?? "");
 
   return (
     <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 p-4 space-y-3">
@@ -208,7 +213,7 @@ function VersionCompareCard() {
       <div className="grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-2 text-xs">
         {/* 客户端 */}
         <span className="text-zinc-500 dark:text-zinc-400">当前客户端</span>
-        <span className="font-mono text-zinc-900 dark:text-zinc-100">v{clientVersion}</span>
+        <span className="font-mono text-zinc-900 dark:text-zinc-100">v{formatDisplayVersion(clientVersion)}</span>
         <span className="text-zinc-400 dark:text-zinc-600">
           {typeof navigator !== "undefined" && navigator.userAgent.includes("Electron")
             ? "Desktop"
@@ -223,7 +228,7 @@ function VersionCompareCard() {
           {serverError ? (
             <span className="text-amber-500">unknown</span>
           ) : serverVersion ? (
-            <>v{serverVersion}</>
+            <>v{formatDisplayVersion(serverVersion)}</>
           ) : (
             <span className="text-zinc-400">—</span>
           )}
@@ -249,7 +254,7 @@ function VersionCompareCard() {
               className="text-accent-primary hover:underline"
               title={release.name || release.tag}
             >
-              v{release.version}
+              v{formatDisplayVersion(release.version)}
             </a>
           ) : release && !release.available ? (
             <span className="text-zinc-400">不可用</span>
@@ -333,13 +338,13 @@ function renderUpdaterStatus(p: UpdaterPayload): string {
     case "not-available":
       return "已是最新版本";
     case "available":
-      return `发现新版本 v${p.version ?? "?"}，准备下载`;
+      return `发现新版本 v${formatDisplayVersion(p.version ?? "?")}，准备下载`;
     case "downloading": {
       const pct = typeof p.percent === "number" ? ` ${p.percent.toFixed(1)}%` : "";
       return `正在下载${pct}`;
     }
     case "downloaded":
-      return `新版本 v${p.version ?? "?"} 已下载，将在下次重启时安装`;
+      return `新版本 v${formatDisplayVersion(p.version ?? "?")} 已下载，将在下次重启时安装`;
     case "error":
       return `更新失败：${p.message || "未知错误"}`;
     default:
@@ -364,7 +369,7 @@ function AboutPanel() {
         <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{t('about.slogan')}</p>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
           <span className="inline-block px-3 py-0.5 rounded-full bg-accent-primary/10 text-accent-primary text-xs font-medium">
-            {t('about.version')} {__APP_VERSION__}
+            {t('about.version')} {formatDisplayVersion(__APP_VERSION__)}
           </span>
           <a
             href="https://glean.pipcloud.cn/"
@@ -1402,7 +1407,7 @@ const SettingsModal = React.forwardRef<HTMLDivElement, SettingsModalProps>(
 
           {/* 底部版本信息：版本号由 vite.config.ts 从根 package.json 注入 */}
           <div className="mt-auto pt-4 border-t border-zinc-200 dark:border-zinc-800 px-2">
-            <p className="text-xs text-zinc-400 dark:text-zinc-600">{siteConfig.title} v{__APP_VERSION__}</p>
+            <p className="text-xs text-zinc-400 dark:text-zinc-600">{siteConfig.title} v{formatDisplayVersion(__APP_VERSION__)}</p>
           </div>
         </div>
 

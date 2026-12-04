@@ -41,6 +41,7 @@ import {
 } from "@/lib/updateExperience";
 import { DesktopHotUpdateSection } from "@/components/DesktopHotUpdate";
 import { runEditorSafetyFlush } from "@/lib/editorSafetyFlush";
+import { formatDisplayVersion } from "@/lib/versionDisplay";
 
 const FALLBACK_RELEASE_NOTES = "本次更新包含功能优化和问题修复。";
 
@@ -442,8 +443,9 @@ export default function DesktopUpdateCenter() {
   const phase = resolveUpdatePhase(snapshot);
   const percent = clampUpdatePercent(snapshot?.percent);
   const releaseNotes = compactReleaseNotes(snapshot?.releaseNotes) || FALLBACK_RELEASE_NOTES;
-  const displayedCurrentVersion = snapshot?.currentVersion || currentVersion || "?";
-  const latestVersion = snapshot?.version || "?";
+  // 展示用零填充（01.00.03）；dismiss/比较仍走 snapshot 原始 semver。
+  const displayedCurrentVersion = formatDisplayVersion(snapshot?.currentVersion || currentVersion || "?");
+  const latestVersion = formatDisplayVersion(snapshot?.version || "?");
 
   const settingsPortal = settingsHost ? createPortal(
     <UpdateSettingsAddon

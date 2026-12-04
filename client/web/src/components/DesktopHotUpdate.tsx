@@ -7,6 +7,7 @@ import {
 } from "@/lib/desktopBridge";
 import { runEditorSafetyFlush } from "@/lib/editorSafetyFlush";
 import { toast } from "@/lib/toast";
+import { formatDisplayVersion } from "@/lib/versionDisplay";
 
 const ROLLBACK_SEEN_KEY = "glean-hot-update-rollback-seen";
 // 与整包安装（electron/updater.js 的 preparing-install）相同的保存时间。
@@ -81,11 +82,11 @@ export function DesktopHotUpdateSection() {
       <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-zinc-400 dark:text-zinc-500">
         <span>正在运行</span>
         <span className="text-right font-mono text-zinc-700 dark:text-zinc-300">
-          v{status.effectiveVersion}
+          v{formatDisplayVersion(status.effectiveVersion)}
           <span className="ml-1.5 font-sans text-zinc-400">{status.bundleId ? "热更新" : "安装包自带"}</span>
         </span>
         <span>安装包</span>
-        <span className="text-right font-mono">v{status.shellVersion}</span>
+        <span className="text-right font-mono">v{formatDisplayVersion(status.shellVersion)}</span>
         <span>壳版本号</span>
         <span className="truncate text-right font-mono" title={status.runtimeVersion || ""}>{status.runtimeVersion || "—"}</span>
         <span>当前状态</span>
@@ -93,7 +94,7 @@ export function DesktopHotUpdateSection() {
       </div>
       {status.lastRollback && (
         <p className="mt-1.5 leading-5 text-amber-600 dark:text-amber-400">
-          v{status.lastRollback.version} 未能正常启动（{status.lastRollback.reason}），已自动退回并跳过这个版本。
+          v{formatDisplayVersion(status.lastRollback.version)} 未能正常启动（{status.lastRollback.reason}），已自动退回并跳过这个版本。
         </p>
       )}
       {status.enabled && (
@@ -138,7 +139,7 @@ export function DesktopHotUpdateBanner() {
     } catch {
       /* 存储不可用时最多重复提示一次 */
     }
-    toast.error(`更新 v${rollback.version} 未能正常启动，已自动退回之前的版本`, 8000);
+    toast.error(`更新 v${formatDisplayVersion(rollback.version)} 未能正常启动，已自动退回之前的版本`, 8000);
   }, [status?.lastRollback]);
 
   if (!needsRestart(status)) return null;

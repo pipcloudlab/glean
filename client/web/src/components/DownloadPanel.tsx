@@ -21,6 +21,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { formatDisplayVersion } from "@/lib/versionDisplay";
 
 /** Optional third-party proxy sources; GitHub and verified R2 have dedicated choices. */
 type MirrorSource = { id: string; label: string; prefix: string };
@@ -336,7 +337,7 @@ export default function DownloadPanel() {
             {t("download.latestVersion", { defaultValue: "最新版本" })}
           </div>
           <div className="font-mono text-sm text-zinc-900 dark:text-zinc-100">
-            {loading ? "…" : version ? `v${version}` : "—"}
+            {loading ? "…" : version ? `v${formatDisplayVersion(version)}` : "—"}
           </div>
         </div>
         <div className="flex items-center gap-2">

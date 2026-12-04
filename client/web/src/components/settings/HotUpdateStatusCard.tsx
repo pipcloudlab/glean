@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { getHotUpdateController, useHotUpdateSnapshot } from "@/lib/hotUpdate";
+import { formatDisplayVersion } from "@/lib/versionDisplay";
 import { SwitchRow } from "./preferences/PreferenceControls";
 
 /**
@@ -40,12 +41,12 @@ export default function HotUpdateStatusCard() {
       <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-xs">
         <span className="text-zinc-500 dark:text-zinc-400">正在运行</span>
         <span className="font-mono text-zinc-900 dark:text-zinc-100">
-          v{snapshot.currentVersion}
+          v{formatDisplayVersion(snapshot.currentVersion)}
           <span className="ml-2 font-sans text-zinc-400">{runningLabel}</span>
         </span>
         <span className="text-zinc-500 dark:text-zinc-400">安装包</span>
         <span className="font-mono text-zinc-900 dark:text-zinc-100">
-          {snapshot.runtime?.versionName ? `v${snapshot.runtime.versionName}` : "—"}
+          {snapshot.runtime?.versionName ? `v${formatDisplayVersion(snapshot.runtime.versionName)}` : "—"}
         </span>
         <span className="text-zinc-500 dark:text-zinc-400">壳版本号</span>
         <span className="font-mono text-zinc-900 dark:text-zinc-100 break-all">{snapshot.runtime?.runtimeVersion || "—"}</span>

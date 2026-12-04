@@ -1,4 +1,5 @@
 import type { DesktopUpdateSnapshot } from "@/lib/updateExperience";
+import { formatDisplayVersion } from "@/lib/versionDisplay";
 
 export const DESKTOP_RELEASES_URL = "https://github.com/pipcloudlab/glean/releases";
 
@@ -10,7 +11,7 @@ export function isMissingUpdateAssetFailure(snapshot: DesktopUpdateSnapshot | nu
 }
 
 export function describeMissingUpdateAsset(snapshot: DesktopUpdateSnapshot | null | undefined): string {
-  const current = snapshot?.currentVersion ? `v${snapshot.currentVersion}` : "当前版本";
-  const target = snapshot?.version ? `v${snapshot.version}` : "目标版本";
+  const current = snapshot?.currentVersion ? `v${formatDisplayVersion(snapshot.currentVersion)}` : "当前版本";
+  const target = snapshot?.version ? `v${formatDisplayVersion(snapshot.version)}` : "目标版本";
   return `已检测到 ${target}，但 Release 中缺少更新元数据引用的安装包。${current} 可继续安全使用，请前往下载页手动安装。`;
 }

@@ -1,3 +1,5 @@
+import { formatDisplayVersion } from "@/lib/versionDisplay";
+
 export type DesktopUpdatePhase =
   | "idle"
   | "checking"
@@ -100,7 +102,7 @@ export function updateStatusText(snapshot: DesktopUpdateSnapshot | null): string
   const phase = resolveUpdatePhase(snapshot);
   switch (phase) {
     case "checking": return "正在检查新版本…";
-    case "update-available": return `发现新版本 v${snapshot?.version || "?"}`;
+    case "update-available": return `发现新版本 v${formatDisplayVersion(snapshot?.version || "?")}`;
     case "downloading": return `正在下载 ${clampUpdatePercent(snapshot?.percent).toFixed(1)}%`;
     case "downloaded": return snapshot?.installOnQuit ? "已下载，退出应用时安装" : "更新已下载完成";
     case "installing": return snapshot?.message || "正在准备安装…";

@@ -1047,6 +1047,11 @@ function loadMainWindowErrorPage(win, payload) {
 }
 
 // ---------- 关于窗口 ----------
+// 展示用零填充（1.0.3 → 01.00.03），与 Release tag 格式一致；日志/比较仍用原始版本。
+function formatDisplayVersion(version) {
+  return String(version || "").split(".").map((seg) => seg.replace(/^(\d+)/, (d) => d.padStart(2, "0"))).join(".");
+}
+
 function openAboutWindow() {
   const about = new BrowserWindow({
     width: 360,
@@ -1079,7 +1084,7 @@ function openAboutWindow() {
       .desc{font-size:12px;color:#8b949e;line-height:1.6}
     </style></head><body><div class="box">
       <div class="title">Glean</div>
-      <div class="ver">v${app.getVersion()}</div>
+      <div class="ver">v${formatDisplayVersion(app.getVersion())}</div>
       <div class="desc">一款现代化的笔记应用<br/>© Glean</div>
     </div></body></html>`;
   about.setMenuBarVisibility(false);

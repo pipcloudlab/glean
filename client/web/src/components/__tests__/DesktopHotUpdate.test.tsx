@@ -18,7 +18,7 @@ const downloaded: DesktopHotUpdateStatus = {
   pending: { bundleId: "1.6.1-aaaaaaaa", version: "1.6.1" },
   restartRequired: true,
   phase: "ready",
-  message: "新版本 v1.6.1 已下载，重启应用后生效",
+  message: "新版本 v01.06.01 已下载，重启应用后生效",
   lastCheckAt: null,
   autoDownload: true,
   lastRollback: null,

@@ -5,6 +5,7 @@ import { X, Sparkles, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { formatDisplayVersion } from "@/lib/versionDisplay";
 
 /**
  * 更新日志结构（与 scripts/generate-changelog.mjs 的 --emit-json 输出保持一致）
@@ -133,7 +134,7 @@ export default function WhatsNewModal({ open, onClose, highlightVersion }: Whats
                   {t("whatsNew.title", "更新日志")}
                 </h2>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  {t("whatsNew.currentVersion", "当前版本")}: v{__APP_VERSION__}
+                  {t("whatsNew.currentVersion", "当前版本")}: v{formatDisplayVersion(__APP_VERSION__)}
                 </p>
               </div>
             </div>
@@ -208,7 +209,7 @@ export default function WhatsNewModal({ open, onClose, highlightVersion }: Whats
                               : "text-zinc-900 dark:text-zinc-100")
                           }
                         >
-                          v{entry.version}
+                          v{formatDisplayVersion(entry.version)}
                         </span>
                         {entry.date && (
                           <span className="text-xs text-zinc-500 dark:text-zinc-400">
