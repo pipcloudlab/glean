@@ -72,7 +72,7 @@ try {
     if (!returnedCatalog) { res.writeHead(400); return res.end('{"error":{"type":"invalid_request_error","message":"Migration capability result absent"}}'); }
     sse(res, body.model, "Synthetic migration capability check complete.");
   });
-  const config = buildMigrationClientConfig({ client: "claude-code", transport: "stdio", apiUrl: backend.url, launcherPath: path.join(root, "packages/glean-mcp/bin/glean-mcp.mjs"), notebookId: "synthetic-root" });
+  const config = buildMigrationClientConfig({ client: "claude-code", transport: "stdio", apiUrl: backend.url, launcherPath: path.join(root, "core/glean-mcp/bin/glean-mcp.mjs"), notebookId: "synthetic-root" });
   const configFile = path.join(work, "mcp.json"); fs.writeFileSync(configFile, config.content, { mode: 0o600 });
   const env = { PATH: process.env.PATH || "/usr/bin:/bin", LANG: "en_US.UTF-8", TMPDIR: work,
     CLAUDE_CONFIG_DIR: path.join(work, "claude-config"), ANTHROPIC_API_KEY: "synthetic-local-fixture-key", ANTHROPIC_BASE_URL: provider.url,
@@ -94,7 +94,7 @@ try {
   const gatewayToken = crypto.randomBytes(24).toString("hex");
   const gatewayEnv = { PATH: env.PATH, GLEAN_URL: backend.url, GLEAN_API_TOKEN: pat, MCP_ACCESS_MODE: "read-only",
     ALLOWED_NOTEBOOK_IDS: "synthetic-root", MCP_INCLUDE_DESCENDANTS: "true", GLEAN_MCP_HTTP_TOKEN: gatewayToken, GLEAN_MCP_HTTP_PORT: "0" };
-  gateway = spawn(process.execPath, [path.join(root, "packages/glean-mcp/dist/http-entry.js")], { cwd: work, env: gatewayEnv, stdio: ["ignore", "ignore", "pipe"] });
+  gateway = spawn(process.execPath, [path.join(root, "core/glean-mcp/dist/http-entry.js")], { cwd: work, env: gatewayEnv, stdio: ["ignore", "ignore", "pipe"] });
   const endpoint = await new Promise((resolve, reject) => {
     let log = ""; const timer = setTimeout(() => reject(new Error("Gateway startup timeout")), 5000);
     gateway.on("error", reject); gateway.stderr.on("data", (chunk) => { log += chunk; const match = /HTTP MCP listening on (http:\/\/)?127\.0\.0\.1:(\d+)\/mcp/.exec(log); if (match) { clearTimeout(timer); resolve(`http://127.0.0.1:${match[2]}/mcp`); } });

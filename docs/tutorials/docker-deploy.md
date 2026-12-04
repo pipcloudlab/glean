@@ -74,7 +74,7 @@ AI 客户端完成配置后可能需要确认或重载；请让它列出笔记�
 ```bash
 git clone https://github.com/pipcloudlab/glean.git
 cd glean
-cp .env.example .env
+cp configs/.env.example .env
 ```
 
 ### 启动稳定版本
@@ -82,7 +82,7 @@ cp .env.example .env
 推荐固定版本 Tag，便于审计与回滚：
 
 ```bash
-GLEAN_IMAGE_TAG=v1.4.1 docker compose up -d
+GLEAN_IMAGE_TAG=v1.4.1 docker compose -f installer/docker/docker-compose.yml --project-directory . up -d
 ```
 
 未设置 `GLEAN_IMAGE_TAG` 时默认使用 `latest`。
@@ -116,13 +116,13 @@ GLEAN_IMAGE_TAG=v1.4.1 docker compose up -d
 ## 常用操作
 
 ```bash
-docker compose logs -f glean
-docker compose restart glean
-docker compose down
+docker compose -f installer/docker/docker-compose.yml --project-directory . logs -f glean
+docker compose -f installer/docker/docker-compose.yml --project-directory . restart glean
+docker compose -f installer/docker/docker-compose.yml --project-directory . down
 
 # 手动升级到确定版本
-GLEAN_IMAGE_TAG=v1.4.2 docker compose pull glean
-GLEAN_IMAGE_TAG=v1.4.2 docker compose up -d --no-deps glean
+GLEAN_IMAGE_TAG=v1.4.2 docker compose -f installer/docker/docker-compose.yml --project-directory . pull glean
+GLEAN_IMAGE_TAG=v1.4.2 docker compose -f installer/docker/docker-compose.yml --project-directory . up -d --no-deps glean
 ```
 
 ### 本地源码构建
@@ -144,7 +144,7 @@ docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker
 ```bash
 openssl rand -hex 32
 # 把输出写入 .env：GLEAN_UPDATER_TOKEN=<随机值>
-docker compose --profile updater up -d
+docker compose -f installer/docker/docker-compose.yml --project-directory . --profile updater up -d
 ```
 
 启用后，管理员可在「设置 → 关于 → 版本信息」中执行预检、完整备份、升级和失败镜像回滚。详细安全边界见 [Docker 在线升级](../docker-online-update.md)。
@@ -220,7 +220,7 @@ WebSocket Upgrade。自动兼容用于承接已有的 `/public` 重写配置；�
 ### Q：启动后白屏？
 
 ```bash
-docker compose logs --tail=200 glean
+docker compose -f installer/docker/docker-compose.yml --project-directory . logs --tail=200 glean
 ```
 
 ### Q：Embedding 已生成，但问答一直使用 BM25？
@@ -228,7 +228,7 @@ docker compose logs --tail=200 glean
 先在容器内检查向量扩展（使用内存数据库，不修改笔记数据）：
 
 ```bash
-docker compose exec glean node backend/scripts/smoke-sqlite-vec.cjs
+docker compose -f installer/docker/docker-compose.yml --project-directory . exec glean node core/scripts/smoke-sqlite-vec.cjs
 ```
 
 成功时输出 `extension load, vec0 and KNN passed`，表示扩展加载、向量建表和近邻查询都通过。新版 Docker 构建会编译适配 Alpine musl 的扩展，并执行同一检查；检查失败会阻止镜像构建完成。

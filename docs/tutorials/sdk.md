@@ -13,7 +13,7 @@ npm install glean-sdk
 在仓库内开发时：
 
 ```bash
-cd packages/glean-sdk
+cd core/glean-sdk
 npm ci
 npm run build
 ```

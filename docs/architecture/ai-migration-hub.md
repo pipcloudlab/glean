@@ -6,7 +6,7 @@
 
 | 能力 | 当前实现位置 | 可复用部分 | 缺口 | 改造风险 |
 |---|---|---|---|---|
-| MCP | `packages/glean-mcp/src/index.ts`、`api-client.ts`、`scoped-fetch.ts`、`http-entry.ts` | 现有 Server、Zod、PAT、工具注册、stdio/Streamable HTTP | 新任务工具和轻量摘要；审批不能由模型完成 | 本地路径工具不可暴露给远程 HTTP；客户端白名单不能代替服务端 ACL |
+| MCP | `core/glean-mcp/src/index.ts`、`api-client.ts`、`scoped-fetch.ts`、`http-entry.ts` | 现有 Server、Zod、PAT、工具注册、stdio/Streamable HTTP | 新任务工具和轻量摘要；审批不能由模型完成 | 本地路径工具不可暴露给远程 HTTP；客户端白名单不能代替服务端 ACL |
 | 导入任务 | `backend/src/routes/import-batches.ts`、`services/roundTripImportBatches.ts`、`siyuanImportJobs.ts` | 旧导入报告、安全撤销思路、后台通知 | 旧任务状态不足以承载逐 Item 恢复与预览审批 | 思源重启把 stale running 标为失败，不能直接把重跑等同于恢复 |
 | 包解析 | `services/gleanPackageImport.ts`、`gleanRoundTripSync.ts`、`gleanPackageImportV2.ts` | 无损包兼容规则保留；新适配器只做 Source → NMF | 旧路径以 Buffer/JSZip 读取整包，`SourceAttachment.buffer` 持有附件 | 新中心不能调用此高内存路径处理大型包，也不重写旧接口 |
 | 通用/Office/手机导入 | `frontend/src/components/DataManager.tsx`、`backend/src/routes/notes.ts`、`services/siyuanPackageImport*` | 现有导入入口、格式语义与回归 | 尚未全部成为 NMF 适配器 | 保留“其他导入方式”，分阶段迁移，避免改变旧行为 |
@@ -16,7 +16,7 @@
 | 同步/Yjs | `routes/sync-v2.ts`、`db/syncChangesV2Migration.ts`、`syncV2LocalStateMigration.ts`、`services/yjs.ts` | 事务触发器、Outbox、变更 feed、通知 | 新任务需要证明完整正文/附件进入同一同步链路 | 中间快照、自回声版本、附件元数据顺序，参见 #820；HTTP 200 不能证明第二端完整 |
 | 权限/身份 | `backend/src/index.ts`、`middleware/api-token-resource-scope.ts`、`lib/api-tokens.ts`、`middleware/acl.ts` | 已验证用户会话、PAT scopes、资源白名单、ACL | 后台每批复验原授权；审批须使用验证后的会话上下文 | 不能相信客户端传入的 X-* 内部头；知道 jobId 不代表拥有任务 |
 | 前端 | `components/DataManager.tsx`、`dataManagement/DataTransferCenter.tsx`、`settings/McpConnectionPanel.tsx` | 设置壳、工作区选择、Token 指引、主题语义 Token | 统一预览/审批/历史/报告 | 本机 Native 模式无服务端任务接口，必须明确服务器前提 |
-| 数据演进/API | `backend/src/db/migrations.ts`、`services/openapi.ts`、`packages/glean-sdk/src/` | 版本登记、OpenAPI 生成、SDK 认证 | 新增可加性任务表、NMF 与任务 API | 旧用户数据不能被迁移覆盖；新 API 与类型必须一致 |
+| 数据演进/API | `backend/src/db/migrations.ts`、`services/openapi.ts`、`core/glean-sdk/src/` | 版本登记、OpenAPI 生成、SDK 认证 | 新增可加性任务表、NMF 与任务 API | 旧用户数据不能被迁移覆盖；新 API 与类型必须一致 |
 
 ## 最终链路与依赖
 

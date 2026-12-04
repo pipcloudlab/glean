@@ -23,6 +23,7 @@ dist-fpk/
 dist-upk/
 fnpack-1.2.1-*
 ugcli.exe
+/tools/
 ug-*.html
 ug-*.js
 ug-*.lean.js

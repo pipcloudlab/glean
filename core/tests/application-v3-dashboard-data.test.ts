@@ -92,7 +92,7 @@ test("V3 collections isolate scopes, reject stale writes and restore migrations 
 });
 
 test("V3 widget declarations reject foreign page references and undeclared storage access", () => {
-  const manifest = JSON.parse(require("node:fs").readFileSync(require("node:path").resolve("../examples/plugins/hello-glean-app/manifest.json"), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(new URL("../../tests/fixtures/plugins/hello-glean-app/manifest.json", import.meta.url), "utf8"));
   manifest.contributes.widgets = [{ id: "summary", title: "Summary", type: "statistic", pageId: "home", collection: "items", defaultSize: "small" }];
   assert.equal((parsePluginManifest(manifest) as any).contributes.widgets[0].id, "summary");
   manifest.contributes.widgets[0].pageId = "foreign"; assert.throws(() => parsePluginManifest(manifest));

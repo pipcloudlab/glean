@@ -26,7 +26,7 @@ Glean MCP Server，让支持 Model Context Protocol 的 AI 客户端在授权范
 
 ```bash
 git clone https://github.com/pipcloudlab/glean.git
-cd glean/packages/glean-mcp
+cd glean/core/glean-mcp
 npm install
 npm run build
 ```
@@ -81,7 +81,7 @@ GLEAN_MCP_HEARTBEAT_MS=300000
     "glean": {
       "command": "node",
       "args": [
-        "/absolute/path/to/glean/packages/glean-mcp/bin/glean-mcp.mjs"
+        "/absolute/path/to/glean/core/glean-mcp/bin/glean-mcp.mjs"
       ],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
@@ -101,10 +101,10 @@ GLEAN_MCP_HEARTBEAT_MS=300000
 Windows JSON 路径示例：
 
 ```json
-"C:\\Users\\YourName\\glean\\packages\\glean-mcp\\bin\\glean-mcp.mjs"
+"C:\\Users\\YourName\\glean\\core\\glean-mcp\\bin\\glean-mcp.mjs"
 ```
 
-Linux、macOS 和 WSL 必须填写以 `/` 开头的真实绝对路径，例如 `/home/user/glean/packages/glean-mcp/bin/glean-mcp.mjs`，不能省略开头的 `/`。
+Linux、macOS 和 WSL 必须填写以 `/` 开头的真实绝对路径，例如 `/home/user/glean/core/glean-mcp/bin/glean-mcp.mjs`，不能省略开头的 `/`。
 
 VS Code 的 `.vscode/mcp.json` 使用顶层 `servers` 字段：
 
@@ -115,7 +115,7 @@ VS Code 的 `.vscode/mcp.json` 使用顶层 `servers` 字段：
       "type": "stdio",
       "command": "node",
       "args": [
-        "/absolute/path/to/glean/packages/glean-mcp/bin/glean-mcp.mjs"
+        "/absolute/path/to/glean/core/glean-mcp/bin/glean-mcp.mjs"
       ],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
@@ -132,7 +132,7 @@ VS Code 的 `.vscode/mcp.json` 使用顶层 `servers` 字段：
 claude mcp add glean --scope user \
   --env GLEAN_URL=http://192.168.1.20:3001 \
   --env GLEAN_API_TOKEN=nkn_xxx \
-  -- node /home/user/glean/packages/glean-mcp/bin/glean-mcp.mjs
+  -- node /home/user/glean/core/glean-mcp/bin/glean-mcp.mjs
 ```
 
 验证：
@@ -179,7 +179,7 @@ npm test
 
 ```bash
 git pull
-cd packages/glean-mcp
+cd core/glean-mcp
 npm install
 npm run build
 ```
@@ -221,7 +221,7 @@ npm run build
 ### 开发验证
 
 ```bash
-cd packages/glean-mcp
+cd core/glean-mcp
 npm ci
 npm test
 ```
@@ -311,7 +311,7 @@ P0 支持**本人个人空间**，以及（v1.6.0 起）restricted PAT **显式�
 `npm run start:http` 只有在提供单独网关密钥及 Glean PAT 时才会启动。
 
 ```bash
-cd packages/glean-mcp
+cd core/glean-mcp
 npm ci
 npm run build
 export GLEAN_URL="http://127.0.0.1:3001"

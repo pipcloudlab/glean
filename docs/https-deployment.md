@@ -21,7 +21,7 @@ Glean 服务端提供 HTTP，默认端口为 `3001`。HTTPS 由反向代理处�
 
 ### 首次部署
 
-在仓库根目录复制 `.env.example` 为 `.env`（已有 `.env` 请直接编辑），加入：
+在仓库根目录执行 `cp configs/.env.example .env`（已有 `.env` 请直接编辑；真实 `.env` 仍放仓库根），加入：
 
 ```dotenv
 GLEAN_DOMAIN=note.example.com
@@ -32,9 +32,9 @@ GLEAN_IMAGE_TAG=v1.5.1
 `GLEAN_DOMAIN` 只填写域名，不包含 `https://`、端口或路径。模板会将 `PUBLIC_WEB_ORIGIN` 设置为 `https://<GLEAN_DOMAIN>`；该变量用于生成公开链接，并不负责开启 TLS。
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.https.yml config --quiet
-docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
-docker compose -f docker-compose.yml -f docker-compose.https.yml logs --tail=100 caddy
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . config --quiet
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . up -d
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . logs --tail=100 caddy
 ```
 
 证书就绪后，浏览器及桌面 / Android 客户端填写 `https://note.example.com`，无需追加 `/api`。首次登录后修改默认管理员密码。
@@ -58,26 +58,26 @@ docker compose -f docker-compose.yml -f docker-compose.https.yml logs --tail=100
 
 ```bash
 # 查看状态和日志
-docker compose -f docker-compose.yml -f docker-compose.https.yml ps
-docker compose -f docker-compose.yml -f docker-compose.https.yml logs --tail=100 caddy glean
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . ps
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . logs --tail=100 caddy glean
 
 # 先备份并在 .env 中确定目标镜像版本，再升级应用
-docker compose -f docker-compose.yml -f docker-compose.https.yml pull glean
-docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --no-deps glean
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . pull glean
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . up -d --no-deps glean
 
 # 停止服务，保留数据和证书卷
-docker compose -f docker-compose.yml -f docker-compose.https.yml down
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . down
 ```
 
 需要管理界面在线升级时，按 [Docker 在线升级](./docker-online-update.md) 设置 `GLEAN_UPDATER_TOKEN`，并使用：
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.https.yml --profile updater up -d
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . --profile updater up -d
 ```
 
 Caddy 不连接 updater 的内部网络，也不挂载 Docker Socket。不要为 updater 配置公网入口。
 
-如需恢复原 HTTP 部署，可在原项目中执行 `docker compose -f docker-compose.yml -f docker-compose.https.yml stop caddy`，然后 `docker compose -f docker-compose.yml up -d`；再同步调整客户端及公开地址。
+如需恢复原 HTTP 部署，可在原项目中执行 `docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . stop caddy`，然后 `docker compose -f installer/docker/docker-compose.yml --project-directory . up -d`；再同步调整客户端及公开地址。
 
 ## 使用现有反向代理
 

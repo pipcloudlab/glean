@@ -3,7 +3,7 @@ import { buildMigrationClientConfig, MIGRATION_CLIENTS, validateMigrationClientS
 
 const local: MigrationClientSetupOptions = {
   client: "codex", transport: "stdio", apiUrl: "https://notes.example.test/api/",
-  launcherPath: "/Applications/Glean/packages/glean-mcp/bin/glean-mcp.mjs", notebookId: "target-book",
+  launcherPath: "/Applications/Glean/core/glean-mcp/bin/glean-mcp.mjs", notebookId: "target-book",
 };
 const issueCodes = (options: MigrationClientSetupOptions) => validateMigrationClientSetup(options).map((issue) => issue.code);
 

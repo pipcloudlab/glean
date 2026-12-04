@@ -112,11 +112,11 @@ RUN node -e "require('node:fs').copyFileSync('/tmp/vec0.so', require('sqlite-vec
 
 # ---------- MCP: optional embedded HTTP transport ----------
 FROM --platform=$BUILDPLATFORM node:24.22.1-alpine3.23 AS mcp-build
-WORKDIR /app/packages/glean-mcp
-COPY packages/glean-mcp/package.json packages/glean-mcp/package-lock.json ./
+WORKDIR /app/core/glean-mcp
+COPY core/glean-mcp/package.json core/glean-mcp/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY packages/glean-mcp/src ./src
-COPY packages/glean-mcp/tsconfig.json ./
+COPY core/glean-mcp/src ./src
+COPY core/glean-mcp/tsconfig.json ./
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
 # ---------- Stage 3: 运行时镜像 ----------
@@ -134,9 +134,9 @@ COPY package.json ./package.json
 COPY core/package.json core/package-lock.json ./core/
 COPY --from=backend-deps /app/core/node_modules ./core/node_modules
 COPY --from=backend-build /app/core/dist ./core/dist
-COPY --from=mcp-build /app/packages/glean-mcp/package.json ./packages/glean-mcp/package.json
-COPY --from=mcp-build /app/packages/glean-mcp/dist ./packages/glean-mcp/dist
-COPY --from=mcp-build /app/packages/glean-mcp/node_modules ./packages/glean-mcp/node_modules
+COPY --from=mcp-build /app/core/glean-mcp/package.json ./core/glean-mcp/package.json
+COPY --from=mcp-build /app/core/glean-mcp/dist ./core/glean-mcp/dist
+COPY --from=mcp-build /app/core/glean-mcp/node_modules ./core/glean-mcp/node_modules
 COPY core/templates ./core/templates
 COPY --from=frontend-build /app/client/web/dist ./client/web/dist
 COPY core/scripts/smoke-plugin-artifacts.cjs core/scripts/smoke-sqlite-vec.cjs ./core/scripts/
@@ -151,7 +151,7 @@ RUN mkdir -p /app/data /var/lib/glean-updater \
     && chmod 700 /var/lib/glean-updater
 VOLUME ["/app/data"]
 
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+COPY installer/docker/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 ARG BUILD_DATE=""

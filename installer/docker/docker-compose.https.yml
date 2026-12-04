@@ -1,6 +1,6 @@
 # 可选 HTTPS 覆盖文件，需要 Docker Compose 2.24.4+。
 # 在 .env 中设置 GLEAN_DOMAIN，然后始终同时使用两个 Compose 文件：
-# docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+# docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . up -d
 services:
   glean:
     # 普通列表合并不会删除原来的 3001 映射，必须显式重置。
@@ -22,7 +22,7 @@ services:
       GLEAN_DOMAIN: ${GLEAN_DOMAIN:?Set GLEAN_DOMAIN to your public hostname in .env}
     volumes:
       - type: bind
-        source: ./deploy/caddy/Caddyfile
+        source: ./installer/deploy/caddy/Caddyfile
         target: /etc/caddy/Caddyfile
         read_only: true
         bind:

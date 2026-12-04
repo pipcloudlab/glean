@@ -5,8 +5,8 @@ Glean 1.5.3 的独立应用示例：个人事项、分组、状态、分页、�
 Standalone Glean 1.5.3 app: personal items, groups, status, pagination, links to existing notes/tasks, and five dashboard widget types. Persists through `window.GleanApp` data APIs; links reuse the existing Glean task system. No remote dependencies or build step.
 
 ```sh
-node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs doctor
-node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack
+node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs doctor
+node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
 管理员在应用→应用管理安装 `dist/gleanlab.personal-dashboard-0.1.0.glean-plugin`，确认存储读写、笔记读取、任务读取权限。到“应用”启动，或在“工作台→编辑布局”添加卡片。事项数据按插件/用户/工作区隔离；布局仅保存本机。修改 UI 后更新 Manifest SHA-256，并保留 LF 换行。
@@ -17,4 +17,4 @@ An administrator installs the package from `dist/` in Apps → Manage apps and g
 
 Writes require the server. After a conflict or lost response, refresh and read before retrying. Item deletion requires a second confirmation click. Apps provides scoped export and explicit file restore; uninstall can retain data or explicitly delete it.
 
-容量、迁移、恢复和安全边界见 [Phase 2 文档](../../../docs/plugin-platform/extension-platform-v3-dashboard-data.md)。See the Phase 2 document for quotas, migration, recovery and security limits.
+容量、迁移、恢复和安全边界见 [Phase 2 文档](../../../../docs/plugin-platform/extension-platform-v3-dashboard-data.md)。See the Phase 2 document for quotas, migration, recovery and security limits.

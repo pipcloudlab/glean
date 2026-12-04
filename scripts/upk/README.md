@@ -4,17 +4,17 @@
 
 ## 前置条件
 
-1. 项目根目录有 `ugcli.exe`（绿联开发者工具，从 https://developer.ugnas.com 下载）。
+1. 本机已有 `ugcli`（绿联开发者工具，从 https://developer.ugnas.com 下载）。该二进制不入库，可用 `UGCLI_BIN=/path/to/ugcli` 指定，或放入 PATH、仓库根；OPC 固定放在 `/root/glean-keep/ugcli`。
 2. 本机已构建好 `glean:<version>` 镜像（可同时含 amd64 / arm64）。
    - 单机一次性构建两架构推荐用 `docker buildx`：
      ```
      docker buildx build --platform linux/amd64,linux/arm64 \
-       -t glean:1.1.5 --load .
+       -f installer/docker/Dockerfile -t glean:1.1.5 --load .
      ```
      注意 `buildx --load` 一次只能加载一个架构，多架构请分两次：
      ```
-     docker buildx build --platform linux/amd64 -t glean:1.1.5      --load .
-     docker buildx build --platform linux/arm64 -t glean:1.1.5-arm64 --load .
+     docker buildx build --platform linux/amd64 -f installer/docker/Dockerfile -t glean:1.1.5      --load .
+     docker buildx build --platform linux/arm64 -f installer/docker/Dockerfile -t glean:1.1.5-arm64 --load .
      ```
 3. Node.js 已装 `sharp`（项目根 `package.json` 已声明）。
 

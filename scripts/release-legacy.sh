@@ -187,7 +187,7 @@ usage() {
       --target TARGETS     逗号分隔：docker / pc / linux-app / android / fpk / upk / clipper / all
                            默认 docker；示例：--target pc,android,fpk,upk,clipper
                            - linux-app: 等价于 --target pc --pc-platform linux，输出 AppImage + deb
-                           - clipper  : 调 packages/glean-clipper 出浏览器扩展 zip
+                           - clipper  : 调 client/clipper 出浏览器扩展 zip
                            - upk      : 调 scripts/upk/build-upk.mjs 出绿联 NAS .upk 安装包
       --fpk-dockerhub-repo USER/REPO
                            飞牛 .fpk 引用的 dockerhub 镜像（默认取 pipcloudlab/glean）
@@ -1018,22 +1018,24 @@ if [ "$HAS_UPK" = "1" ]; then
     command -v docker >/dev/null 2>&1 || die "未安装 docker（upk 必须 docker save 镜像 tar 进包）"
     docker info >/dev/null 2>&1       || die "docker daemon 不可用（请启动 docker）"
 
-    # ugcli 二进制：build-upk.mjs 内部会找 ugcli / ugcli.exe / UGCLI_BIN
+    # ugcli 是本机二进制，不入 git；build-upk.mjs 支持 UGCLI_BIN、PATH、仓库根和 /root/glean-keep。
     if [ -z "${UGCLI_BIN:-}" ] && \
        [ ! -x "${REPO_ROOT:-.}/ugcli" ] && \
        [ ! -f "${REPO_ROOT:-.}/ugcli.exe" ] && \
+       [ ! -x /root/glean-keep/ugcli ] && \
        ! command -v ugcli >/dev/null 2>&1; then
         if [ "${_ONE_SHOT:-0}" = "1" ] || [ "$ATOMIC_RELEASE" = "1" ]; then
             die "未找到 ugcli 二进制（原子/一键全量发布要求 upk 必须能打包）
 
-请放置 ugcli 可执行文件，三选一：
-  1) 放到项目根目录：${REPO_ROOT:-.}/ugcli（Linux）或 ugcli.exe（Windows）
+请放置 ugcli 可执行文件，任选一种：
+  1) 通过环境变量指定：export UGCLI_BIN=/path/to/ugcli
   2) 放到 PATH：sudo cp ugcli /usr/local/bin/ && sudo chmod +x /usr/local/bin/ugcli
-  3) 通过环境变量指定：export UGCLI_BIN=/path/to/ugcli
+  3) 放到项目根目录：${REPO_ROOT:-.}/ugcli（Linux）或 ugcli.exe（Windows）
+  4) OPC 固定工具目录：/root/glean-keep/ugcli（不入库）
 
 下载地址（绿联开发者）：https://developer.ugnas.com → 开发者工具 → ugcli"
         fi
-        warn "未找到 ugcli 二进制（项目根目录的 ugcli / PATH 中的 ugcli / 环境变量 UGCLI_BIN）"
+        warn "未找到 ugcli 二进制（UGCLI_BIN / PATH / 仓库根 / /root/glean-keep/ugcli）"
         warn "upk 打包阶段会失败，请先放置 ugcli 可执行文件"
     fi
 
@@ -1043,12 +1045,12 @@ if [ "$HAS_UPK" = "1" ]; then
 fi
 
 # clipper target 前置检查
-# 浏览器扩展打包独立于主仓库的 npm workspace，需要 packages/glean-clipper 自身
+# 浏览器扩展打包独立于主仓库的 npm workspace，需要 client/clipper 自身
 # 装好依赖（首跑会自动 npm install）。
 if [ "$HAS_CLIPPER" = "1" ]; then
-    [ -d "packages/glean-clipper" ]                  || die "未找到 packages/glean-clipper 目录"
-    [ -f "packages/glean-clipper/package.json" ]     || die "未找到 packages/glean-clipper/package.json"
-    [ -f "packages/glean-clipper/scripts/pack.mjs" ] || die "未找到 packages/glean-clipper/scripts/pack.mjs"
+    [ -d "client/clipper" ]                  || die "未找到 client/clipper 目录"
+    [ -f "client/clipper/package.json" ]     || die "未找到 client/clipper/package.json"
+    [ -f "client/clipper/scripts/pack.mjs" ] || die "未找到 client/clipper/scripts/pack.mjs"
     command -v node >/dev/null 2>&1                  || die "未安装 node（clipper 打包需要）"
     command -v npm  >/dev/null 2>&1                  || die "未安装 npm（clipper 打包需要）"
 fi
@@ -1538,7 +1540,7 @@ else
         fi
     fi
     if [ "$HAS_CLIPPER" = "1" ]; then
-        echo "  浏览器扩展    : packages/glean-clipper -> glean-clipper-<ver>.zip"
+        echo "  浏览器扩展    : client/clipper -> glean-clipper-<ver>.zip"
     fi
     echo "  同步 git tag  : $([ "$DO_GIT_TAG" = "1" ] && echo yes || echo no)"
     echo "  GitHub Release: $([ "$DO_GITHUB_RELEASE" = "1" ] && echo yes || echo no)"
@@ -2178,7 +2180,7 @@ if [ "$HAS_ANDROID" = "1" ]; then
     ANDROID_START=$(date +%s)
 
     if [ "$ANDROID_USE_DOCKER" = "1" ] && [ "$ANDROID_DOCKER_IMAGE" = "glean-android:node24.22.1" ]; then
-        run_argv docker build -f "$REPO_ROOT/scripts/Dockerfile.android" -t "$ANDROID_DOCKER_IMAGE" "$REPO_ROOT"
+        run_argv docker build -f "$REPO_ROOT/installer/docker/Dockerfile.android" -t "$ANDROID_DOCKER_IMAGE" "$REPO_ROOT"
     fi
 
     # 0. 先从环境变量还原 keystore（如有）
@@ -2476,28 +2478,28 @@ if [ "$HAS_UPK" = "1" ]; then
 fi
 
 # -------------------- 浏览器扩展（glean-clipper）打包 --------------------
-# 输出 packages/glean-clipper/releases/glean-clipper-<extVer>.zip
-# 注意：扩展自身的 version 来自 packages/glean-clipper/package.json，与主仓库 VERSION
+# 输出 client/clipper/releases/glean-clipper-<extVer>.zip
+# 注意：扩展自身的 version 来自 client/clipper/package.json，与主仓库 VERSION
 # 解耦（Chrome/Firefox 商店上传必须递增扩展自身版本号；和主版本号绑定反而难维护）。
-# 这里尊重 packages/glean-clipper/package.json 已经写好的版本号，不做改写。
+# 这里尊重 client/clipper/package.json 已经写好的版本号，不做改写。
 CLIPPER_ARTIFACTS=()
 CLIPPER_BUILD_DURATION=0
 if [ "$HAS_CLIPPER" = "1" ]; then
-    step "浏览器扩展打包（packages/glean-clipper）"
+    step "浏览器扩展打包（client/clipper）"
     CLIPPER_START=$(date +%s)
 
-    CLIPPER_DIR="${REPO_ROOT}/packages/glean-clipper"
+    CLIPPER_DIR="${REPO_ROOT}/client/clipper"
 
     # 1) 依赖体检：缺 node_modules 自动 npm install
     if [ "$DRY_RUN" != "1" ] && [ ! -d "${CLIPPER_DIR}/node_modules" ]; then
-        info "packages/glean-clipper/node_modules 不存在，自动 npm install"
+        info "client/clipper/node_modules 不存在，自动 npm install"
         ( cd "$CLIPPER_DIR" && run_argv npm install )
     fi
 
     # 2) 跑 npm run pack：内部串了 build + flatten-html + copy-public + pack.mjs
-    info "npm run pack（packages/glean-clipper）"
+    info "npm run pack（client/clipper）"
     if [ "$DRY_RUN" = "1" ]; then
-        echo "  (dry-run) cd packages/glean-clipper && npm run pack"
+        echo "  (dry-run) cd client/clipper && npm run pack"
     else
         ( cd "$CLIPPER_DIR" && run_argv npm run pack )
     fi
@@ -2506,7 +2508,7 @@ if [ "$HAS_CLIPPER" = "1" ]; then
     CLIPPER_OUT="${CLIPPER_DIR}/releases"
     if [ "$DRY_RUN" != "1" ] && [ -d "$CLIPPER_OUT" ]; then
         # 只收"本次打的那一个"，避免把历史 zip 一并上传：
-        # 读 packages/glean-clipper/package.json 的 version 字段
+        # 读 client/clipper/package.json 的 version 字段
         CLIPPER_VER="$(grep -oE '"version"[[:space:]]*:[[:space:]]*"[^"]+"' "${CLIPPER_DIR}/package.json" | head -1 | sed -E 's/.*"([^"]+)"$/\1/')"
         TARGET_ZIP="${CLIPPER_OUT}/glean-clipper-${CLIPPER_VER}.zip"
         if [ -f "$TARGET_ZIP" ]; then

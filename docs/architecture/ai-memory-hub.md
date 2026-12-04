@@ -17,15 +17,15 @@
 
 | 能力 | 已核查位置 | 复用与边界 |
 |---|---|---|
-| 扩展 | `packages/glean-clipper/src/{background,content,popup,options}`、`lib/{api,storage,protocol,content-script-bridge,localChannel}.ts` | 保留普通网页剪藏、刷新登录、消息桥和笔记本选择；Adapter 仅解析 DOM，背景服务负责授权和上传 |
-| 扩展权限 | `packages/glean-clipper/public/manifest.json` | 原有 `<all_urls>` 及 content script 是既有普通剪藏架构；聊天正文只在用户点击页面上的「存到 Glean」按钮（扩展自建的封闭 Shadow DOM，只认真实点击）或扩展弹窗按钮时读取，或在点过按钮的会话里自动保存，不能把安装权限当作聊天采集同意。权限全面收窄需独立兼容验证 |
+| 扩展 | `client/clipper/src/{background,content,popup,options}`、`lib/{api,storage,protocol,content-script-bridge,localChannel}.ts` | 保留普通网页剪藏、刷新登录、消息桥和笔记本选择；Adapter 仅解析 DOM，背景服务负责授权和上传 |
+| 扩展权限 | `client/clipper/public/manifest.json` | 原有 `<all_urls>` 及 content script 是既有普通剪藏架构；聊天正文只在用户点击页面上的「存到 Glean」按钮（扩展自建的封闭 Shadow DOM，只认真实点击）或扩展弹窗按钮时读取，或在点过按钮的会话里自动保存，不能把安装权限当作聊天采集同意。权限全面收窄需独立兼容验证 |
 | 认证 | `backend/src/index.ts`、`lib/api-tokens.ts`、`middleware/api-token-resource-scope.ts` | JWT/PAT 现有链路；服务端清除伪造内部身份头，校验 Token、用户、scope 和笔记本资源；新路由不得绕过 |
 | 笔记写入 | `services/{knowledgeTree,knowledgeCapabilities,migrationService}.ts`、笔记块/索引服务 | 通过既有知识树与正文协调服务生成可搜索 Markdown 投影；不能只 INSERT notes 并遗漏树、块或同步意图 |
 | 历史导入 | `services/{migrationSourceAdapter,migrationService,migrationUploads}.ts`、`routes/{migrations,migration-uploads}.ts` | 复用受限流式安全解包；外部对话来源/消息/任务状态属于独立领域，通过同一个归档接收服务落库，不复制笔记写入引擎 |
 | 存储 | `db/{schema,migrations}.ts`、`db/postgres/` | SQLite 是当前同步运行时；PostgreSQL 为既有试验性结构路径，提供结构对齐不能宣称产品运行时已支持 |
 | 同步 | `routes/sync-v2.ts`、既有 Outbox/changes 触发器 | 笔记投影沿用既有同步链路；新增原始归档和任务表不会自动参与 Sync V2，不能宣称第二设备拥有完整原始归档 |
 | 前端 | `components/{DataManager,Sidebar}.tsx`、`dataManagement/`、既有 API 层 | 新增 AI 记忆入口与导入入口；沿用 React、语义 surface/text/border/accent token、现有加载/错误/键盘交互 |
-| 检索/MCP | `packages/glean-mcp/src/{index,scoped-fetch,scope-policy}.ts`、既有全文/Embedding 服务 | 普通笔记投影可沿用已有检索；原始会话专用 MCP、记忆提取与 Context Builder 留待后续阶段，不伪装为已实现 |
+| 检索/MCP | `core/glean-mcp/src/{index,scoped-fetch,scope-policy}.ts`、既有全文/Embedding 服务 | 普通笔记投影可沿用已有检索；原始会话专用 MCP、记忆提取与 Context Builder 留待后续阶段，不伪装为已实现 |
 
 扩展 Desktop 配对通道目前只支持普通剪藏，没有外部会话 API 或已验证用户身份。首轮使用已登录的 Glean HTTP 实例；纯本机配对模式必须给出清楚的不支持提示，不能降级为普通笔记后声称结构化归档成功。
 

@@ -64,9 +64,9 @@ The Glean MCP Server connects to Claude Code, Cursor, VS Code, and other compati
 
 - [MCP Server installation guide](./docs/tutorials/mcp.en.md)
 - [中文安装教程](./docs/tutorials/mcp.md)
-- [Standalone glean-mcp package README](./packages/glean-mcp/README.md)
+- [Standalone glean-mcp package README](./core/glean-mcp/README.md)
 
-The supported source-build launcher uses Node.js 24.22.1+ (24.x LTS) and `packages/glean-mcp/bin/glean-mcp.mjs`. Do not point clients directly to the internal `dist/scoped-entry.js`. The normal transport is stdio; v1.5.2 also introduces **explicitly enabled, authenticated, loopback-only Streamable HTTP**. Create a separate least-privilege token for each client; never embed administrator passwords in MCP configurations.
+The supported source-build launcher uses Node.js 24.22.1+ (24.x LTS) and `core/glean-mcp/bin/glean-mcp.mjs`. Do not point clients directly to the internal `dist/scoped-entry.js`. The normal transport is stdio; v1.5.2 also introduces **explicitly enabled, authenticated, loopback-only Streamable HTTP**. Create a separate least-privilege token for each client; never embed administrator passwords in MCP configurations.
 
 ## Why Glean
 
@@ -223,9 +223,9 @@ GLEAN_IMAGE_TAG=v1.5.1 docker compose up -d
 Managed updates only support the official [`docker-compose.yml`](./installer/docker/docker-compose.yml) and are disabled by default. The main application container does not mount the Docker socket; a separate restricted updater container performs the update.
 
 ```bash
-cp .env.example .env
+cp configs/.env.example .env
 printf '\nGLEAN_UPDATER_TOKEN=%s\n' "$(openssl rand -hex 32)" >> .env
-GLEAN_IMAGE_TAG=v1.5.1 docker compose --profile updater up -d
+GLEAN_IMAGE_TAG=v1.5.1 docker compose -f installer/docker/docker-compose.yml --project-directory . --profile updater up -d
 ```
 
 Administrators can then run preflight checks, create a full backup, update, verify health, and roll back the image from Settings → About → Version.
@@ -270,7 +270,7 @@ The persistent directory inside the container is **`/app/data`**, not `/data`. T
 
 ### Common environment variables
 
-See [`.env.example`](./.env.example) for the complete template.
+See [`configs/.env.example`](./configs/.env.example) for the complete template.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -375,9 +375,9 @@ npm run cap:open:ios
 ```text
 glean/
 ├── client/web/       # React web app and Capacitor clients
-├── core/        # Hono APIs, database, sync, and background tasks
+├── core/        # Hono APIs, database, sync, background tasks, and SDK/CLI/MCP packages
 ├── client/desktop/       # Electron main process and packaging
-├── packages/       # SDK, CLI, MCP, and developer packages
+├── client/clipper/       # Browser extension
 ├── client/harmony/  # HarmonyOS ArkTS / ArkWeb client
 ├── docs/           # Deployment, tutorials, and design documents
 └── scripts/        # Build, migration, packaging, and release scripts

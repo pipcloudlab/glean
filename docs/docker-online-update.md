@@ -25,7 +25,7 @@ Glean 的 Docker 在线升级只面向官方 `docker-compose.yml` 部署。该�
 2. 使用稳定版本 Tag 启动主服务与更新代理：
 
    ```bash
-   GLEAN_IMAGE_TAG=v1.4.1 docker compose --profile updater up -d
+   GLEAN_IMAGE_TAG=v1.4.1 docker compose -f installer/docker/docker-compose.yml --project-directory . --profile updater up -d
    ```
 
 3. 登录管理员账号，打开「设置 → 关于 → 版本信息」。Docker 在线升级区域会显示部署类型、镜像 Tag、Digest、更新代理和数据库 Schema 状态。
@@ -60,7 +60,7 @@ Glean 的 Docker 在线升级只面向官方 `docker-compose.yml` 部署。该�
 查看更新代理任务：
 
 ```bash
-docker compose --profile updater logs --tail=200 glean-updater
+docker compose -f installer/docker/docker-compose.yml --project-directory . --profile updater logs --tail=200 glean-updater
 docker ps -a --filter label=com.glean.project=glean
 ```
 
@@ -89,7 +89,7 @@ docker ps -a --filter label=com.glean.project=glean
 源码构建继续使用覆盖文件，不启用在线升级：
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.build.yml --project-directory . up -d --build
 ```
 
 `.fpk`、`.upk`、桌面端本地服务和其他非托管部署不会显示不可执行的“立即升级”按钮，而是展示对应的应用中心或手动升级指引。

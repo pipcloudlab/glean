@@ -15,10 +15,10 @@
 从仓库根目录运行以下命令。
 
 ```sh
-npm ci --prefix packages/glean-plugin-cli
-cd examples/plugins/clipper-deep-reading
-node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs doctor
-node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack
+npm ci --prefix core/glean-plugin-cli
+cd tests/fixtures/plugins/clipper-deep-reading
+node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs doctor
+node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
 生成的插件包位于当前目录下的 `dist/`。

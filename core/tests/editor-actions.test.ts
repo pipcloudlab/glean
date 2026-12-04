@@ -19,7 +19,7 @@ const OWNER = "ea-owner", VIEWER = "ea-viewer", OUTSIDER = "ea-outsider";
 const TOOLS = "community-sample.text-tools", AI = "gleanlab.ai-text-assistant", PROBE = "probe-sample.editor-probe";
 const CLIPPER = "community-sample.clipper-deep-reading";
 const SECRET = "SELECTION-SECRET-7f3a";
-const example = (name: string) => JSON.parse(fs.readFileSync(path.join(root, "examples/plugins", name, "manifest.json"), "utf8"));
+const example = (name: string) => JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/plugins", name, "manifest.json"), "utf8"));
 
 // Fixture plugin for contract edges that the proof plugins must not demonstrate.
 const probeManifest = {
@@ -87,9 +87,9 @@ test.before(async () => {
   note.run("ea-encrypted", OWNER, "ea-book", null, "Encrypted", JSON.stringify(envelope), "", "encrypted-note-v1", 0, 0);
   note.run("ea-secret", OWNER, "ea-secret-book", null, "Password", "body", "body", "markdown", 0, 0);
   note.run("ea-trashed", OWNER, "ea-book", null, "Trashed", "body", "body", "markdown", 0, 1);
-  await install(example("text-tools"), fs.readFileSync(path.join(root, "examples/plugins/text-tools/index.js"), "utf8"));
-  await install(example("ai-text-assistant"), fs.readFileSync(path.join(root, "examples/plugins/ai-text-assistant/index.js"), "utf8"));
-  await install(example("clipper-deep-reading"), fs.readFileSync(path.join(root, "examples/plugins/clipper-deep-reading/index.js"), "utf8"));
+  await install(example("text-tools"), fs.readFileSync(path.join(root, "tests/fixtures/plugins/text-tools/index.js"), "utf8"));
+  await install(example("ai-text-assistant"), fs.readFileSync(path.join(root, "tests/fixtures/plugins/ai-text-assistant/index.js"), "utf8"));
+  await install(example("clipper-deep-reading"), fs.readFileSync(path.join(root, "tests/fixtures/plugins/clipper-deep-reading/index.js"), "utf8"));
   await install(probeManifest, probeSource);
   await install(grantManifest, probeSource);
   app = new Hono();

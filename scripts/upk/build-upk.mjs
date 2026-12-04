@@ -11,7 +11,7 @@
  *   - 默认两个架构都打：amd64、arm64
  *   - 镜像优先从本机 docker daemon 中查找 glean:<version> / glean:v<version> / glean:latest
  *     的 amd64 / arm64 manifest，docker save 出 tar；找不到则**跳过**该架构并提示
- *   - 调用项目根目录的 ugcli.exe 执行 pack
+ *   - 按 UGCLI_BIN、仓库根、PATH、/root/glean-keep 的顺序查找 ugcli 并执行 pack
  *
  * 可选环境变量 / 参数：
  *   --version <x.y.z>   覆盖版本号（默认 package.json.version）
@@ -26,7 +26,7 @@
  *     UPK_BUILD_NO        构建号（同 --build）
  *     DOCKERHUB_REPO      DockerHub 仓库名（如 pipcloudlab/glean），
  *                          会拼成 ${DOCKERHUB_REPO}:v${VERSION} 加入候选镜像列表
- *     UGCLI_BIN           ugcli 可执行文件路径，默认根目录 ugcli.exe / ugcli
+ *     UGCLI_BIN           ugcli 可执行文件路径；未设置时依次查找仓库根、PATH、/root/glean-keep
  */
 import { execSync, spawnSync } from 'node:child_process';
 import {
@@ -39,7 +39,7 @@ import {
     readdirSync,
     statSync,
 } from 'node:fs';
-import { dirname, join, resolve, basename } from 'node:path';
+import { delimiter, dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
@@ -255,18 +255,20 @@ writeFileSync(projectYamlPath, py2);
 function findUgcli() {
     const env = process.env.UGCLI_BIN;
     if (env && existsSync(env)) return env;
+    const executableNames = process.platform === 'win32' ? ['ugcli.exe', 'ugcli.cmd', 'ugcli'] : ['ugcli'];
     const candidates = [
-        join(PROJECT_ROOT, 'tools', 'ugcli.exe'),
-        join(PROJECT_ROOT, 'tools', 'ugcli'),
-        join(PROJECT_ROOT, 'ugcli.exe'),
-        join(PROJECT_ROOT, 'ugcli'),
+        ...executableNames.map((name) => join(PROJECT_ROOT, name)),
+        '/root/glean-keep/ugcli',
     ];
+    for (const dir of (process.env.PATH || '').split(delimiter).filter(Boolean)) {
+        for (const name of executableNames) candidates.push(join(dir, name));
+    }
     for (const c of candidates) if (existsSync(c)) return c;
     return null;
 }
 const UGCLI = findUgcli();
 if (!UGCLI) {
-    console.error('[upk] 错误：找不到 ugcli 可执行文件，请放到 tools/ 或设置 UGCLI_BIN');
+    console.error('[upk] 错误：找不到 ugcli 可执行文件，请设置 UGCLI_BIN、加入 PATH，或放到 /root/glean-keep/ugcli');
     process.exit(1);
 }
 console.log(`[upk] 使用 ugcli: ${UGCLI}`);

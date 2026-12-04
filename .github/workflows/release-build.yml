@@ -239,13 +239,13 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: '${{ inputs.commit_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v4
-        with: { node-version: '24.22.1', cache: npm, cache-dependency-path: packages/glean-clipper/package-lock.json }
+        with: { node-version: '24.22.1', cache: npm, cache-dependency-path: client/clipper/package-lock.json }
       - run: |
           rm -f releases/*.zip
           npm ci && npm run pack:all
-        working-directory: packages/glean-clipper
+        working-directory: client/clipper
       - uses: actions/upload-artifact@v4
-        with: { name: release-clipper, path: 'packages/glean-clipper/releases/*.zip', if-no-files-found: error, retention-days: 7 }
+        with: { name: release-clipper, path: 'client/clipper/releases/*.zip', if-no-files-found: error, retention-days: 7 }
   hot:
     # 热更新包：与桌面、安卓安装包同一提交、同样的构建命令；签名后用入库公钥和源码壳指纹复核。
     needs: plan

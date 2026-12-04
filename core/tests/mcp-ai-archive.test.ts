@@ -9,7 +9,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "glean-mcp-archive-"));
 process.env.DB_PATH = path.join(dir, "test.db");
 process.env.ELECTRON_USER_DATA = dir;
 
-// The real embedded MCP (built packages/glean-mcp) against the real archive service and token checks.
+// The real embedded MCP (built core/glean-mcp) against the real archive service and token checks.
 test("AI conversation archive over embedded MCP", async (t) => {
   await import("../src/runtime/knowledge-tree-migration-bootstrap");
   const { getDb, closeDb } = await import("../src/db/schema");

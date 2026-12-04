@@ -5,8 +5,8 @@
 Experimental V3 app using packaged HTML/JS/CSS and injected `window.GleanApp`: read/save a private message, follow theme/visibility events, and return to notes. No remote dependencies or build tools.
 
 ```sh
-node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs doctor
-node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack
+node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs doctor
+node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
 产物在 `dist/`。修改 `ui/` 文件后，必须更新 `manifest.json` 的 SHA-256；请保留 LF 换行。Glean 1.5.3 默认开放 V3 应用，1.5.2 及更早版本不支持。由管理员在应用→应用管理上传包，确认 storage 读写权限并启用，再从应用目录固定到侧栏。
@@ -17,6 +17,6 @@ Output is under `dist/`. After editing `ui/`, update manifest SHA-256 values and
 
 Personal data is isolated by plugin/user; workspace data by plugin/workspace. Disable and restart retain data. Storage requires the server; this is not an offline or cross-device sync example. If a save times out, reopen and read before retrying. Uninstall deletes the app data of all users/workspaces; cancel and disable to retain it.
 
-安全边界、真实 1.5.3 宿主测试与未验收平台见 [运行文档](../../../docs/plugin-platform/extension-platform-v3-app-runtime.md)。See the runtime document for security limits, real 1.5.3 host tests and unverified platforms.
+安全边界、真实 1.5.3 宿主测试与未验收平台见 [运行文档](../../../../docs/plugin-platform/extension-platform-v3-app-runtime.md)。See the runtime document for security limits, real 1.5.3 host tests and unverified platforms.
 
 Phase 2 新增快捷卡片和手动启动的交互卡片，可在“工作台→编辑布局”添加。Phase 2 adds a shortcut widget and a manually activated app widget, available in Dashboard → Edit layout.

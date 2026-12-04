@@ -103,9 +103,9 @@ Glean 的 MCP Server 可连接 Claude Code、Cursor、VS Code 等客户端。在
 
 - [MCP Server 中文安装教程](./docs/tutorials/mcp.md)
 - [MCP Server English guide](./docs/tutorials/mcp.en.md)
-- [glean-mcp 包说明](./packages/glean-mcp/README.md)
+- [glean-mcp 包说明](./core/glean-mcp/README.md)
 
-目前可通过源码构建 `packages/glean-mcp` 并使用 `bin/glean-mcp.mjs` 作为客户端入口（Node.js 24.22.1+（24.x LTS））；`dist/scoped-entry.js` 仅供启动器内部加载。标准接入以 stdio 为主；v1.5.2 另提供**需要明确开启、仅限本机回环地址且要求认证**的 Streamable HTTP 接入。请为不同客户端创建独立、最小权限的 Token，勿在配置中写入管理员密码。
+目前可通过源码构建 `core/glean-mcp` 并使用 `bin/glean-mcp.mjs` 作为客户端入口（Node.js 24.22.1+（24.x LTS））；`dist/scoped-entry.js` 仅供启动器内部加载。标准接入以 stdio 为主；v1.5.2 另提供**需要明确开启、仅限本机回环地址且要求认证**的 Streamable HTTP 接入。请为不同客户端创建独立、最小权限的 Token，勿在配置中写入管理员密码。
 
 ## 更早版本
 
@@ -232,9 +232,9 @@ GLEAN_IMAGE_TAG=v1.5.1 docker compose up -d
 在线升级仅支持仓库内的官方 [`docker-compose.yml`](./installer/docker/docker-compose.yml)，且默认关闭。主应用容器不会挂载 Docker Socket；只有独立、内网隔离并受限运行的 updater 容器拥有 Docker Engine 权限。
 
 ```bash
-cp .env.example .env
+cp configs/.env.example .env
 printf '\nGLEAN_UPDATER_TOKEN=%s\n' "$(openssl rand -hex 32)" >> .env
-GLEAN_IMAGE_TAG=v1.5.1 docker compose --profile updater up -d
+GLEAN_IMAGE_TAG=v1.5.1 docker compose -f installer/docker/docker-compose.yml --project-directory . --profile updater up -d
 ```
 
 启用后，管理员可在「设置 → 关于 → 版本信息」执行升级前检查、完整备份、升级、健康验证和失败回滚。
@@ -276,7 +276,7 @@ docker run -d \
 
 ### 常用环境变量
 
-完整模板见 [`.env.example`](./.env.example)。
+完整模板见 [`configs/.env.example`](./configs/.env.example)。
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
@@ -377,9 +377,9 @@ npm run cap:open:ios
 ```text
 glean/
 ├── client/web/       # React Web 与 Capacitor 客户端
-├── core/        # Hono API、数据库、同步与后台任务
+├── core/        # Hono API、数据库、同步、后台任务与 SDK/CLI/MCP 等子包
 ├── client/desktop/       # Electron 主进程与打包配置
-├── packages/       # SDK、CLI、MCP 等开发者包
+├── client/clipper/       # 浏览器扩展
 ├── client/harmony/  # HarmonyOS ArkTS / ArkWeb 客户端
 ├── docs/           # 部署、教程与设计文档
 └── scripts/        # 构建、迁移、打包与发布脚本

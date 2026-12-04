@@ -31,4 +31,4 @@ Action 返回 `{status, contentType, body}`。只允许 `text/plain`、`text/xml
 - `secrets.digest({connection, algorithm: "sha1" | "sha256", parts, sort?})`：将密钥加入字符串 parts，可按插件要求排序后摘要，返回十六进制。
 - `secrets.crypt({connection, operation: "encrypt" | "decrypt", data})`：32-byte Base64 连接密钥的 AES-256-CBC 基元，IV 使用密钥前 16 字节，不自动填充；输入/输出是 Base64，输入必须是非空 16-byte 整数倍。协议报文封装、填充验证和签名均由插件完成。该兼容基元用于既有协议，新协议应使用认证加密。
 
-示例及配置步骤见 [微信公众号采集](../../examples/plugins/wechat-capture/README.md)。
+示例及配置步骤见 [微信公众号采集](../../tests/fixtures/plugins/wechat-capture/README.md)。

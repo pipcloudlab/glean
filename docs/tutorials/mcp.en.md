@@ -2,11 +2,11 @@
 
 > Connect Claude Code, Cursor, VS Code, and other MCP clients to Glean so they can search, read, and maintain notes within the permissions you grant.
 
-[Back to tutorials](./README.md) · [简体中文](./mcp.md) · [Package README](../../packages/glean-mcp/README.md)
+[Back to tutorials](./README.md) · [简体中文](./mcp.md) · [Package README](../../core/glean-mcp/README.md)
 
 ## What you need to know
 
-- MCP support is still available under `packages/glean-mcp/`.
+- MCP support is still available under `core/glean-mcp/`.
 - New Docker images containing the embedded MCP runtime can expose `/mcp` after an administrator enables it in Settings. No host Node.js/npm installation or separate container is needed. Older images must be upgraded. See [Docker deployment](./docker-deploy.md).
 - The **standalone source installation** below remains available and requires Node.js 24.22.1+ (24.x LTS), Git, and npm.
 - Replace every `/absolute/path/...` placeholder with the real absolute path on your computer.
@@ -53,7 +53,7 @@ The final command must return `True`. This file is the launcher's internal build
 
 ```bash
 git clone https://github.com/pipcloudlab/glean.git
-cd glean/packages/glean-mcp
+cd glean/core/glean-mcp
 npm install
 npm run build
 test -f ./dist/scoped-entry.js && echo "MCP build OK"
@@ -97,7 +97,7 @@ realpath ./bin/glean-mcp.mjs
 Windows paths must be escaped in JSON:
 
 ```json
-"C:\\Users\\YourName\\glean\\packages\\glean-mcp\\bin\\glean-mcp.mjs"
+"C:\\Users\\YourName\\glean\\core\\glean-mcp\\bin\\glean-mcp.mjs"
 ```
 
 On macOS, Linux, and WSL, the launcher path must start with `/`. A value such as `home/user/...` is relative, so the client may append it to its own working directory before Node can execute the launcher.
@@ -110,7 +110,7 @@ macOS / Linux / WSL:
 claude mcp add glean --scope user \
   --env GLEAN_URL=http://192.168.1.20:3001 \
   --env GLEAN_API_TOKEN=nkn_xxx \
-  -- node /home/yourname/glean/packages/glean-mcp/bin/glean-mcp.mjs
+  -- node /home/yourname/glean/core/glean-mcp/bin/glean-mcp.mjs
 ```
 
 Windows PowerShell:
@@ -143,7 +143,7 @@ Use `.cursor/mcp.json` for a project configuration or `~/.cursor/mcp.json` for a
     "glean": {
       "command": "node",
       "args": [
-        "/home/yourname/glean/packages/glean-mcp/bin/glean-mcp.mjs"
+        "/home/yourname/glean/core/glean-mcp/bin/glean-mcp.mjs"
       ],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
@@ -169,7 +169,7 @@ Run `MCP: Add Server` from the Command Palette, or create `.vscode/mcp.json`:
       "type": "stdio",
       "command": "node",
       "args": [
-        "/home/yourname/glean/packages/glean-mcp/bin/glean-mcp.mjs"
+        "/home/yourname/glean/core/glean-mcp/bin/glean-mcp.mjs"
       ],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
@@ -196,7 +196,7 @@ Most clients that accept local stdio MCP servers use this structure:
     "glean": {
       "command": "node",
       "args": [
-        "/absolute/path/to/glean/packages/glean-mcp/bin/glean-mcp.mjs"
+        "/absolute/path/to/glean/core/glean-mcp/bin/glean-mcp.mjs"
       ],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
@@ -251,7 +251,7 @@ Only after read operations work should you test creating or updating a note.
 
 ```bash
 git pull
-cd packages/glean-mcp
+cd core/glean-mcp
 npm install
 npm run build
 ```
@@ -293,7 +293,7 @@ You can add an MCP-side allowlist as a second layer:
   "mcpServers": {
     "glean": {
       "command": "node",
-      "args": ["/absolute/path/to/glean/packages/glean-mcp/bin/glean-mcp.mjs"],
+      "args": ["/absolute/path/to/glean/core/glean-mcp/bin/glean-mcp.mjs"],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
         "GLEAN_API_TOKEN": "nkn_xxx",
@@ -389,7 +389,7 @@ which node
 ### `bin/glean-mcp.mjs` is missing
 
 ```bash
-cd packages/glean-mcp
+cd core/glean-mcp
 npm install
 npm run build
 ```
@@ -433,7 +433,7 @@ All of the following must allow writing:
 A stdio MCP server normally waits for client input and can remain silent:
 
 ```bash
-node /absolute/path/to/glean/packages/glean-mcp/bin/glean-mcp.mjs
+node /absolute/path/to/glean/core/glean-mcp/bin/glean-mcp.mjs
 ```
 
 If it stays running without crashing, the script can start. Press `Ctrl+C` to stop it.

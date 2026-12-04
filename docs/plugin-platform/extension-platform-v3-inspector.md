@@ -64,6 +64,6 @@ Broker 源合同版本为 6，增加 API V3 / sandbox-js 的 `notes.inspect`、`
 
 ## 示例和验证
 
-[Resource Inspector](../../examples/plugins/resource-inspector/README.md) 可用既有 CLI 独立打包安装，无需修改核心业务页面。对接其他检查器只需实现相同 Manifest 与 Bridge 合同。
+[Resource Inspector](../../tests/fixtures/plugins/resource-inspector/README.md) 可用既有 CLI 独立打包安装，无需修改核心业务页面。对接其他检查器只需实现相同 Manifest 与 Bridge 合同。
 
 本地验证使用临时数据库和目录，未触碰用户数据。验收记录见 [Phase 3A 本地验收](../qa/v1.5.3/extension-v3-inspector.md)。远端 CI、Electron 成品、Docker/NAS 和真实移动设备须另行验证。

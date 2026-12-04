@@ -7,7 +7,7 @@
 
 动作只拿到用户明确选中的文字；结果由宿主在编辑器事务中写入，再走原有的保存与同步链路。同一份声明在两种编辑器中行为一致。
 
-这是 Contribution 合同 v5 新增的 `editorActions` 类型（合同源文件：`packages/glean-plugin-sdk/contribution-contract.json`）。设计依据见 [Phase 0 文档](./extension-experience-v16-phase0.md) ADR-05～07。
+这是 Contribution 合同 v5 新增的 `editorActions` 类型（合同源文件：`core/glean-plugin-sdk/contribution-contract.json`）。设计依据见 [Phase 0 文档](./extension-experience-v16-phase0.md) ADR-05～07。
 
 ## 开关与兼容
 
@@ -144,15 +144,15 @@ globalThis.__gleanPluginModule = {
 
 ## 示例插件
 
-- [`examples/plugins/text-tools`](../../examples/plugins/text-tools/README.md)（第三方风格，无权限、不联网）：用引号包围、转为大写、行转列表（先预览）、统计字数（只显示提示）、会议纪要模板（斜杠菜单与工具栏）。
-- [`examples/plugins/ai-text-assistant`](../../examples/plugins/ai-text-assistant/README.md)（官方）：AI 润色、AI 翻译为英文（预览后替换或插入）、AI 总结要点（确认后插入），以及一个本地的「整理空白」动作。
+- [`tests/fixtures/plugins/text-tools`](../../tests/fixtures/plugins/text-tools/README.md)（第三方风格，无权限、不联网）：用引号包围、转为大写、行转列表（先预览）、统计字数（只显示提示）、会议纪要模板（斜杠菜单与工具栏）。
+- [`tests/fixtures/plugins/ai-text-assistant`](../../tests/fixtures/plugins/ai-text-assistant/README.md)（官方）：AI 润色、AI 翻译为英文（预览后替换或插入）、AI 总结要点（确认后插入），以及一个本地的「整理空白」动作。
 
 ```bash
-cd examples/plugins/text-tools && node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd tests/fixtures/plugins/text-tools && node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
 ```bash
-cd examples/plugins/ai-text-assistant && node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd tests/fixtures/plugins/ai-text-assistant && node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
 ## 测试

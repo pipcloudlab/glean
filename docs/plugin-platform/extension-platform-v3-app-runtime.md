@@ -89,9 +89,9 @@ KV 复用 `plugin_storage`，不修改核心笔记、任务、Outbox 或 Sync V2
 浏览器测试 `frontend/e2e/plugin-apps.spec.ts` 使用 CLI 产物、真实登录/插件管理 UI 安装授权、应用入口、保存读取、DOM/Token 拒绝、CSP、主题事件、服务器重启、禁用恢复及意外导航回收。运行方式：
 
 ```sh
-cd examples/plugins/hello-glean-app
-node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack
-cd ../../../frontend
+cd tests/fixtures/plugins/hello-glean-app
+node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd ../../../../frontend
 npm run build
 npx playwright install chromium
 npx playwright test --config playwright.plugin-apps.config.ts --reporter=line

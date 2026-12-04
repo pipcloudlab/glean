@@ -8,7 +8,7 @@ import { looksLikeApiToken, resolveApiToken } from "./lib/api-tokens";
 import { isSystemAdmin } from "./middleware/acl";
 import { systemSettingsRepository } from "./repositories";
 
-const entry = path.resolve(__dirname, "../../packages/glean-mcp/dist/embedded-http.js");
+const entry = path.resolve(__dirname, "../glean-mcp/dist/embedded-http.js");
 const settingKey = "mcp_server_config";
 interface McpSettings { enabled: boolean; allowWrite: boolean; publicUrl: string }
 const defaults: McpSettings = { enabled: false, allowWrite: false, publicUrl: "" };

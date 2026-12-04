@@ -35,7 +35,7 @@ API：认证的 `GET /api/plugins/widgets?platform=web|desktop&workspaceId=perso
 
 ## 结构化数据 API
 
-源合同为 `packages/glean-plugin-sdk/host-api-contract.json`，Host API 合同版本升为 5，新增方法要求 API V3；通过 `scripts/generate-plugin-host-api.mjs` 生成后端合同、SDK、Mock 和开发者文档。V1/V2 不能调用 V3 data 方法。
+源合同为 `core/glean-plugin-sdk/host-api-contract.json`，Host API 合同版本升为 5，新增方法要求 API V3；通过 `scripts/generate-plugin-host-api.mjs` 生成后端合同、SDK、Mock 和开发者文档。V1/V2 不能调用 V3 data 方法。
 
 | 方法 | 行为 |
 | --- | --- |
@@ -79,16 +79,16 @@ UI 同时增加 `notes.list`、`tasks.list` 的受限只读适配，只返回当
 
 ## 示例与复测
 
-`examples/plugins/personal-dashboard` 提供独立的 UI 与 Manifest，无需修改 Glean 笔记或任务业务页面即可安装使用；Hello 示例也新增快捷与交互卡片声明。
+`tests/fixtures/plugins/personal-dashboard` 提供独立的 UI 与 Manifest，无需修改 Glean 笔记或任务业务页面即可安装使用；Hello 示例也新增快捷与交互卡片声明。
 
 示例使用脚本按钮处理保存、删除和二次确认，不依赖沙箱未开放的原生表单提交或 `window.confirm`。较大的界面应预构建为独立包内脚本，继续遵守入口文档的资源合同。
 
 ```sh
-cd examples/plugins/hello-glean-app
-node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd tests/fixtures/plugins/hello-glean-app
+node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
 cd ../personal-dashboard
-node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack
-cd ../../../frontend
+node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd ../../../../frontend
 npm run build
 npx playwright test --config playwright.plugin-apps.config.ts --reporter=line
 ```

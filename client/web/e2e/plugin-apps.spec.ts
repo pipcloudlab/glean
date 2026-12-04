@@ -31,7 +31,7 @@ test("1.5.3 host installs CLI package and runs an isolated, persistent app throu
     expect(features.currentGleanVersion).toBe("1.5.3");
     expect(features.applicationV3).toEqual({ core: true, appPages: true, dashboardWidgets: true, pluginData: true, inspectors: false });
     expect(features.extensionsV21).toBe(false);
-    const artifact = path.join(root, "examples/plugins/hello-glean-app/dist/gleanlab.hello-app-0.1.0.glean-plugin");
+    const artifact = path.join(root, "tests/fixtures/plugins/hello-glean-app/dist/gleanlab.hello-app-0.1.0.glean-plugin");
     expect(fs.existsSync(artifact), "Pack Hello Glean App with the existing CLI before running this test").toBe(true);
     const uiVersion = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
     await page.goto(url); await page.evaluate(version => { localStorage.setItem("i18nextLng", "en"); localStorage.setItem("glean-seen-version", version); }, uiVersion); await page.reload();
@@ -154,7 +154,7 @@ test("1.5.3 host installs CLI package and runs an isolated, persistent app throu
     await page.getByRole("button", { name: "Reopen", exact: true }).click();
     await expect(iframe.getByLabel("Message", { exact: true })).toHaveValue("kept across app restarts");
     await iframe.getByRole("button", { name: "Back to notes", exact: true }).click();
-    const personalArtifact = path.join(root, "examples/plugins/personal-dashboard/dist/gleanlab.personal-dashboard-0.1.0.glean-plugin");
+    const personalArtifact = path.join(root, "tests/fixtures/plugins/personal-dashboard/dist/gleanlab.personal-dashboard-0.1.0.glean-plugin");
     expect(fs.existsSync(personalArtifact)).toBe(true);
     const existingTaskResponse = await page.request.post(`${url}/api/tasks`, { headers, data: { title: "Existing Glean task" } });
     expect(existingTaskResponse.ok()).toBe(true);

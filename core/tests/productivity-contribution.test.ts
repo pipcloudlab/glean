@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parsePluginManifest } from "../src/plugins/manifest.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const sample = JSON.parse(fs.readFileSync(path.join(root, "examples/plugins/productivity-pack/manifest.json"), "utf8"));
+const sample = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/plugins/productivity-pack/manifest.json"), "utf8"));
 const options = { extensionsV21: true, currentVersion: "1.6.0" } as const;
 
 test("official Productivity Pack is zero-code and zero-permission", () => {

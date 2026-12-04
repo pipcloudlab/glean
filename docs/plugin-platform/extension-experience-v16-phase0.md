@@ -70,7 +70,7 @@
 
 - `scripts/generate-plugin-host-api.mjs` 由三份 JSON 合同生成 9 个文件（后端合同与能力目录、SDK 的 hostApi/contributions/errors/mock、能力目录 JSON、两份文档），`--check` 用于 CI 校验。
 - Host API 没有 `ai.*` 方法，执行型插件无法复用用户的 AI 配置（见 D2）。
-- 示例：`examples/plugins/task-digest`（sandbox-js 执行型）可作为第三方风格示例的模板；`productivity-pack` 是声明式 noteTemplates/promptPacks（`engines >=1.6.0`）。
+- 示例：`tests/fixtures/plugins/task-digest`（sandbox-js 执行型）可作为第三方风格示例的模板；`productivity-pack` 是声明式 noteTemplates/promptPacks（`engines >=1.6.0`）。
 
 ## 4. 功能差异矩阵
 
@@ -283,7 +283,7 @@
 | 后端全量（419 文件） | `ELECTRON_RUN_AS_NODE=1 <Electron> scripts/run-tests-serial.mjs`，TMPDIR 设为真实路径 | 415 通过、4 失败（F1、F3、F4、F5），用时 310 秒 |
 | 后端 TypeScript | `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json` | 通过 |
 | SDK 生成物 | `node scripts/generate-plugin-host-api.mjs --check` | 通过（9 个文件，digest `7177e571…`） |
-| SDK 构建与合同测试 | `tsc -p packages/glean-plugin-sdk/tsconfig.json`；`node packages/glean-plugin-sdk/tests/generated-contract.test.mjs` | 通过；1/1 |
+| SDK 构建与合同测试 | `tsc -p core/glean-plugin-sdk/tsconfig.json`；`node core/glean-plugin-sdk/tests/generated-contract.test.mjs` | 通过；1/1 |
 | DCC 映射 | `node scripts/data-consistency-contract.mjs --verify` | 通过（12 条不变量、289 条测试引用、50 个后端文件、46 个前端文件） |
 | 前端全量 vitest | `TZ=Asia/Shanghai npx vitest run` | 759 文件 / 4449 项全部通过（53.5 秒） |
 | 前端 lint 基线 | `npm run lint:baseline` | 失败（既有）：1436 条历史错误 + 103 条“新增”。其中 96 条来自被忽略的构建产物（`frontend/ios/App/App/public/assets` 48 条、本地 `frontend/dist.bak` 48 条），7 条在受控文件：`e2e/three-end-sync.spec.ts:285`、`EditorPane.tsx:3`、`EditorPane.tsx:2390`、`TiptapEditor.tsx:3`、`UserManagement.tsx:963`、`NoteWorkspaceLayoutController.test.tsx:161`、`api.impl.ts:2`。后续阶段以“改动文件不新增 lint 错误”为门槛 |
@@ -356,7 +356,7 @@ cd frontend && TZ=Asia/Shanghai npx vitest run
 ```
 
 ```bash
-for d in hello-glean-app personal-dashboard resource-inspector; do (cd examples/plugins/$d && node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack); done
+for d in hello-glean-app personal-dashboard resource-inspector; do (cd tests/fixtures/plugins/$d && node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack); done
 ```
 
 ```bash

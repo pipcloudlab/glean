@@ -2,11 +2,11 @@
 
 > 通过 Model Context Protocol（MCP），让 Claude Code、Cursor、VS Code 等 AI 客户端在授权范围内搜索、读取和维护你的 Glean 笔记。
 
-[返回教程中心](./README.md) · [English](./mcp.en.md) · [MCP 包说明](../../packages/glean-mcp/README.md)
+[返回教程中心](./README.md) · [English](./mcp.en.md) · [MCP 包说明](../../core/glean-mcp/README.md)
 
 ## 先看结论
 
-- MCP 功能仍然受支持，服务端代码位于 `packages/glean-mcp/`。
+- MCP 功能仍然受支持，服务端代码位于 `core/glean-mcp/`。
 - 包含内置 MCP 的新 Docker 镜像可在设置页开启固定 `/mcp` 地址，无需宿主机安装 Node.js 或 npm，参见 [Docker 内置 MCP](./docker-deploy.md#docker-内置-mcp包含此功能的新镜像)。旧镜像需升级。
 - 以下**独立源码安装方式**需要 Node.js 24.22.1+（24.x LTS）、Git 和 npm，仍可继续使用。
 - 不要直接照抄 `/path/to/...`。客户端配置中的脚本路径必须替换为你电脑上的**绝对路径**。
@@ -80,7 +80,7 @@ Test-Path .\dist\scoped-entry.js
 
 ```bash
 git clone https://github.com/pipcloudlab/glean.git
-cd glean/packages/glean-mcp
+cd glean/core/glean-mcp
 npm install
 npm run build
 ```
@@ -122,7 +122,7 @@ Token 通常只展示一次，请妥善保存。
 
 #### Windows PowerShell
 
-在 `packages/glean-mcp` 目录执行：
+在 `core/glean-mcp` 目录执行：
 
 ```powershell
 (Resolve-Path .\bin\glean-mcp.mjs).Path
@@ -137,7 +137,7 @@ C:\Users\YourName\glean\packages\glean-mcp\bin\glean-mcp.mjs
 写进 JSON 时，Windows 反斜杠需要写成双反斜杠：
 
 ```json
-"C:\\Users\\YourName\\glean\\packages\\glean-mcp\\bin\\glean-mcp.mjs"
+"C:\\Users\\YourName\\glean\\core\\glean-mcp\\bin\\glean-mcp.mjs"
 ```
 
 #### macOS / Linux / WSL
@@ -149,7 +149,7 @@ realpath ./bin/glean-mcp.mjs
 示例结果：
 
 ```text
-/home/yourname/glean/packages/glean-mcp/bin/glean-mcp.mjs
+/home/yourname/glean/core/glean-mcp/bin/glean-mcp.mjs
 ```
 
 Linux、macOS 和 WSL 路径必须以 `/` 开头。`home/yourname/...` 是相对路径，客户端可能会把它拼接到自身工作目录，导致 Node 在 launcher 执行前就报找不到模块。
@@ -168,7 +168,7 @@ Claude Code 可以直接通过命令添加 stdio MCP Server。
 claude mcp add glean --scope user \
   --env GLEAN_URL=http://192.168.1.20:3001 \
   --env GLEAN_API_TOKEN=nkn_xxx \
-  -- node /home/yourname/glean/packages/glean-mcp/bin/glean-mcp.mjs
+  -- node /home/yourname/glean/core/glean-mcp/bin/glean-mcp.mjs
 ```
 
 ### Windows PowerShell
@@ -208,7 +208,7 @@ Cursor 支持项目级和全局 MCP 配置：
     "glean": {
       "command": "node",
       "args": [
-        "/home/yourname/glean/packages/glean-mcp/bin/glean-mcp.mjs"
+        "/home/yourname/glean/core/glean-mcp/bin/glean-mcp.mjs"
       ],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
@@ -227,7 +227,7 @@ Cursor 支持项目级和全局 MCP 配置：
     "glean": {
       "command": "node",
       "args": [
-        "C:\\Users\\YourName\\glean\\packages\\glean-mcp\\bin\\glean-mcp.mjs"
+        "C:\\Users\\YourName\\glean\\core\\glean-mcp\\bin\\glean-mcp.mjs"
       ],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
@@ -269,7 +269,7 @@ VS Code 的顶层字段是 `servers`，不是 Cursor 的 `mcpServers`。
       "type": "stdio",
       "command": "node",
       "args": [
-        "/home/yourname/glean/packages/glean-mcp/bin/glean-mcp.mjs"
+        "/home/yourname/glean/core/glean-mcp/bin/glean-mcp.mjs"
       ],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
@@ -289,7 +289,7 @@ VS Code 的顶层字段是 `servers`，不是 Cursor 的 `mcpServers`。
       "type": "stdio",
       "command": "node",
       "args": [
-        "C:\\Users\\YourName\\glean\\packages\\glean-mcp\\bin\\glean-mcp.mjs"
+        "C:\\Users\\YourName\\glean\\core\\glean-mcp\\bin\\glean-mcp.mjs"
       ],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
@@ -324,7 +324,7 @@ MCP: List Servers
     "glean": {
       "command": "node",
       "args": [
-        "/absolute/path/to/glean/packages/glean-mcp/bin/glean-mcp.mjs"
+        "/absolute/path/to/glean/core/glean-mcp/bin/glean-mcp.mjs"
       ],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
@@ -397,7 +397,7 @@ glean_search
 
 ```bash
 git pull
-cd packages/glean-mcp
+cd core/glean-mcp
 npm install
 npm run build
 ```
@@ -447,7 +447,7 @@ restricted Token 即使被绕过 MCP 直接调用 REST API，也不能访问未�
   "mcpServers": {
     "glean": {
       "command": "node",
-      "args": ["/absolute/path/to/glean/packages/glean-mcp/bin/glean-mcp.mjs"],
+      "args": ["/absolute/path/to/glean/core/glean-mcp/bin/glean-mcp.mjs"],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
         "GLEAN_API_TOKEN": "nkn_xxx"
@@ -464,7 +464,7 @@ restricted Token 即使被绕过 MCP 直接调用 REST API，也不能访问未�
   "mcpServers": {
     "glean": {
       "command": "node",
-      "args": ["/absolute/path/to/glean/packages/glean-mcp/bin/glean-mcp.mjs"],
+      "args": ["/absolute/path/to/glean/core/glean-mcp/bin/glean-mcp.mjs"],
       "env": {
         "GLEAN_URL": "http://192.168.1.20:3001",
         "GLEAN_API_TOKEN": "nkn_xxx",
@@ -628,7 +628,7 @@ which node
 重新构建：
 
 ```bash
-cd packages/glean-mcp
+cd core/glean-mcp
 npm install
 npm run build
 ```
@@ -689,7 +689,7 @@ MCP_INCLUDE_DESCENDANTS=true
 直接执行：
 
 ```bash
-node /absolute/path/to/glean/packages/glean-mcp/bin/glean-mcp.mjs
+node /absolute/path/to/glean/core/glean-mcp/bin/glean-mcp.mjs
 ```
 
 stdio MCP Server 正常情况下会等待客户端输入，可能没有任何提示并保持运行。这说明脚本至少能够启动；按 `Ctrl+C` 退出即可。
@@ -734,5 +734,5 @@ stdio MCP Server 正常情况下会等待客户端输入，可能没有任何提
 
 预览之后任务被修改、多了子任务或循环生成了新的一次，服务端返回 409 `TASK_DELETION_CONFLICT`，一条都不删，需要重新预览。直接调用 REST 时，令牌同样必须先请求 `GET /api/tasks/{id}/deletion-preview`，再在 `DELETE /api/tasks/{id}` 的请求体里提交 `expectedRevision` 与 `confirmation: "DELETE_TASK"`。已完成的顶层任务也可以改用 `glean_archive_task` 归档，之后仍可恢复；只改标题、日期、优先级、描述或状态时用 `glean_update_task`，它不会改动空间、项目或父子关系。
 
-早晚计划 / 任务到点 Webhook：在「设置 → 自动化 → 每日任务简报」配置时间、时区并绑定 HTTPS URL，具体参见 [Task Digest 示例插件](../../examples/plugins/task-digest/README.md)。
+早晚计划 / 任务到点 Webhook：在「设置 → 自动化 → 每日任务简报」配置时间、时区并绑定 HTTPS URL，具体参见 [Task Digest 示例插件](../../tests/fixtures/plugins/task-digest/README.md)。
 

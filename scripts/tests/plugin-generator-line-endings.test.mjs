@@ -8,10 +8,10 @@ import test from "node:test";
 test("generator check accepts Windows CRLF but still rejects stale content and missing output", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "glean-generator-crlf-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const dir of ["scripts", "packages/glean-plugin-sdk"]) await mkdir(path.join(root, dir), { recursive: true });
+  for (const dir of ["scripts", "core/glean-plugin-sdk"]) await mkdir(path.join(root, dir), { recursive: true });
   await copyFile(new URL("../generate-plugin-host-api.mjs", import.meta.url), path.join(root, "scripts/generate-plugin-host-api.mjs"));
   for (const file of ["host-api-contract.json", "contribution-contract.json", "error-code-contract.json"]) {
-    await copyFile(new URL(`../../packages/glean-plugin-sdk/${file}`, import.meta.url), path.join(root, "packages/glean-plugin-sdk", file));
+    await copyFile(new URL(`../../core/glean-plugin-sdk/${file}`, import.meta.url), path.join(root, "core/glean-plugin-sdk", file));
   }
   const run = (...args) => spawnSync(process.execPath, [path.join(root, "scripts/generate-plugin-host-api.mjs"), ...args], { encoding: "utf8" });
   const generated = run();

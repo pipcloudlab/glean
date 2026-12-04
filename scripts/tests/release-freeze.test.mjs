@@ -106,7 +106,7 @@ test('formal Clipper packaging excludes historical ZIPs from the upload director
   await mkdir(resolve(directory, 'bin'));
   await writeFile(resolve(directory, 'releases/glean-clipper-0.2.0.zip'), 'historical');
   await writeFile(resolve(directory, 'releases/README.md'), 'keep');
-  const version = (await json('packages/glean-clipper/package.json')).version;
+  const version = (await json('client/clipper/package.json')).version;
   const names = ['', '-edge', '-firefox'].map(suffix => `glean-clipper-${version}${suffix}.zip`);
   await writeFile(resolve(directory, 'bin/npm'), `#!${process.execPath}\nif(process.argv.includes('pack:all')){const fs=require('node:fs');for(const name of ${JSON.stringify(names)})fs.writeFileSync('releases/'+name,'current');}\n`, {mode:0o755});
   const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', step.run], {cwd:directory,encoding:'utf8',env:{...process.env,PATH:`${resolve(directory,'bin')}:${process.env.PATH}`}});
@@ -119,8 +119,8 @@ test('Clipper Chrome and Edge retain Chromium manifests while Firefox is derived
   t.after(() => rm(directory, {recursive:true,force:true}));
   await mkdir(resolve(directory, 'scripts'));
   await mkdir(resolve(directory, 'public'));
-  await writeFile(resolve(directory, 'scripts/copy-public.mjs'), await read('packages/glean-clipper/scripts/copy-public.mjs'));
-  const chrome = JSON.parse(await read('packages/glean-clipper/public/manifest.json'));
+  await writeFile(resolve(directory, 'scripts/copy-public.mjs'), await read('client/clipper/scripts/copy-public.mjs'));
+  const chrome = JSON.parse(await read('client/clipper/public/manifest.json'));
   await writeFile(resolve(directory, 'public/manifest.json'), JSON.stringify(chrome));
   for (const browser of ['chrome', 'edge', 'firefox']) {
     const result = spawnSync(process.execPath, [resolve(directory, 'scripts/copy-public.mjs'), `--browser=${browser}`], {encoding:'utf8'});

@@ -16,11 +16,11 @@ jobs:
         with:
           node-version: "24.22.1"
           cache: npm
-          cache-dependency-path: packages/glean-mcp/package-lock.json
+          cache-dependency-path: core/glean-mcp/package-lock.json
       - name: Install MCP package
-        run: npm ci --prefix packages/glean-mcp
+        run: npm ci --prefix core/glean-mcp
       - name: Build and test MCP
-        run: npm test --prefix packages/glean-mcp
+        run: npm test --prefix core/glean-mcp
 
   mcp-ui-typecheck:
     runs-on: ubuntu-latest
@@ -56,8 +56,8 @@ jobs:
         run: npm ci --prefix core
       - name: Build embedded MCP runtime
         run: |
-          npm ci --prefix packages/glean-mcp
-          npm run build --prefix packages/glean-mcp
+          npm ci --prefix core/glean-mcp
+          npm run build --prefix core/glean-mcp
       - name: Test embedded MCP identity and authorization
         run: node --import tsx --test tests/mcp-embedded.test.ts tests/mcp-ai-archive.test.ts
         working-directory: core

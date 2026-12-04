@@ -12,6 +12,7 @@ import { parsePluginManifest } from "../src/plugins/manifest.js";
 import { accountMetadata, collectWechatHistory, forgetWechatHistory, identifyWechatAccount, nextWechatHistoryPage, parseHistoryPage, readingCredentials, verifyWechatHistory, wechatArticleUrl } from "../src/services/wechatAccountHistory.js";
 import { WECHAT_PLUGIN_ID } from "../src/services/wechatAssistant.js";
 import { createWechatAssistantRouter } from "../src/routes/wechat-assistant.js";
+import { fileURLToPath } from "node:url";
 const biz = "MzAccount123==", otherBiz = "MzDifferent123==";
 const article = (mid: number, owner = biz) => `https://mp.weixin.qq.com/s?${new URLSearchParams({ __biz: owner, mid: String(mid), idx: "1" })}`;
 const html = `<a id="js_name">目标公众号</a><div id="js_content">公开正文</div><script>var biz="${biz}";</script>`;
@@ -21,7 +22,7 @@ const page = (more: boolean, offset: number, mids = [1, 2]) => JSON.stringify({ 
 test.before(() => {
   const db = getDb();
   for (const id of ["history-alice", "history-bob"]) db.prepare("INSERT INTO users(id,username,passwordHash,role) VALUES (?,?,?,'user')").run(id, id, "unused");
-  const directory = path.resolve("../examples/plugins/wechat-capture"), manifest = parsePluginManifest(JSON.parse(fs.readFileSync(path.join(directory, "manifest.json"), "utf8")));
+  const directory = fileURLToPath(new URL("../../tests/fixtures/plugins/wechat-capture", import.meta.url)), manifest = parsePluginManifest(JSON.parse(fs.readFileSync(path.join(directory, "manifest.json"), "utf8")));
   const service = getPluginService();
   service.registry.upsert({ manifest, source: "package", trustLevel: "community", status: "enabled", checksum: "history-fixture", installedPath: directory, installedBy: "history-alice", nodeRuntimeConfirmedBy: "history-alice" });
   db.prepare("UPDATE plugin_registry SET lifecycleState='stable' WHERE id=?").run(WECHAT_PLUGIN_ID);

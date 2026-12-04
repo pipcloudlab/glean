@@ -1,4 +1,4 @@
-// 此文件由 scripts/generate-plugin-host-api.mjs 根据 packages/glean-plugin-sdk/error-code-contract.json 生成，请勿手动修改。
+// 此文件由 scripts/generate-plugin-host-api.mjs 根据 core/glean-plugin-sdk/error-code-contract.json 生成，请勿手动修改。
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
     for (const nested of Object.values(value)) deepFreeze(nested);

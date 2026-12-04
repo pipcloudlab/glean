@@ -4,9 +4,9 @@
 
 ## 复用边界
 
-- `packages/glean-mcp/src/embedded-http.ts` 复用工具注册与 API Client，使用 SDK 的 Web Standard Streamable HTTP Transport，无会话、JSON 响应。
+- `core/glean-mcp/src/embedded-http.ts` 复用工具注册与 API Client，使用 SDK 的 Web Standard Streamable HTTP Transport，无会话、JSON 响应。
 - `backend/src/mcp.ts` 管理可选入口、请求大小、Host/Origin 校验、PAT 认证及默认只读限制。
-- `Dockerfile` 单独构建 MCP，把生产依赖与产物复制到 `/app/packages/glean-mcp`；不增加端口、子进程或后台守护服务。
+- `Dockerfile` 单独构建 MCP，把生产依赖与产物复制到 `/app/core/glean-mcp`；不增加端口、子进程或后台守护服务。
 - 后端保持 CommonJS，以原生 ESM 动态导入已打包的 MCP 入口。未包含产物的安装报告 `available=false`，不影响独立 stdio/HTTP。
 - 服务配置存入 `system_settings.mcp_server_config`；只允许管理员登录会话修改。个人授权继续使用已有 Token 管理，无新增凭据表或明文 Token 副本。
 
@@ -58,8 +58,8 @@ Cursor 与 TRAE 国内版生成官方协议的安装链接；其余助手生成�
 ## 验证命令
 
 ```bash
-npm ci --prefix packages/glean-mcp
-npm run build --prefix packages/glean-mcp
+npm ci --prefix core/glean-mcp
+npm run build --prefix core/glean-mcp
 cd backend
 node --import tsx --test tests/mcp-embedded.test.ts
 ```

@@ -20,7 +20,7 @@ fi
 
 cd "$ROOT"
 IMAGE="glean-linux-native:node24.22.1-bullseye"
-docker build -f scripts/Dockerfile.linux-native -t "$IMAGE" .
+docker build -f installer/docker/Dockerfile.linux-native -t "$IMAGE" .
 echo "[linux-native] rebuilding better-sqlite3 with Node 24.22.1 on glibc 2.31 for linux-$ARCH"
 # GCC 12 cannot combine V8's deprecation and visibility attributes. Disable only
 # those annotations; static C++ runtimes keep the existing GLIBCXX baseline.

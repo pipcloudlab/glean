@@ -7,7 +7,7 @@
 ## 安装
 
 ```bash
-cd packages/glean-cli
+cd core/glean-cli
 npm install
 npm run build
 ```

@@ -49,7 +49,7 @@ Glean 的 MV3 浏览器扩展，把 **速记、网页正文、当前选区、截
 ## 开发
 
 ```bash
-cd packages/glean-clipper
+cd client/clipper
 npm install
 npm run lint
 npm run build

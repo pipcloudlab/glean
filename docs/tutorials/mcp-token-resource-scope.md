@@ -60,7 +60,7 @@ API Token 的最终权限取以下各项的交集：
   "mcpServers": {
     "glean-investment": {
       "command": "node",
-      "args": ["/home/user/glean/packages/glean-mcp/bin/glean-mcp.mjs"],
+      "args": ["/home/user/glean/core/glean-mcp/bin/glean-mcp.mjs"],
       "env": {
         "GLEAN_URL": "http://localhost:3001",
         "GLEAN_API_TOKEN": "nkn_xxx"

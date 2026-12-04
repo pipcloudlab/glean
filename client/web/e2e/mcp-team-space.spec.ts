@@ -135,7 +135,7 @@ test("a member authorizes one team notebook and an AI reads and edits only it th
     expect((await json(page.request, "get", `/api/notes/${teamNote.id}`, admin) as { content: string }).content).toContain("AI 已补充验收标准");
 
     // The same credential in the standalone npm/stdio MCP, through the production REST stack.
-    const launcher = path.join(root, "packages/glean-mcp/bin/glean-mcp.mjs");
+    const launcher = path.join(root, "core/glean-mcp/bin/glean-mcp.mjs");
     const [stdioRead, stdioSecret] = await stdioTool(launcher, url, grant.token, [["glean_read_note", { noteId: teamNote.id }], ["glean_read_note", { noteId: secretNote.id }]]);
     expect(text(stdioRead)).toContain("AI 已补充验收标准");
     expect(stdioSecret.isError).toBe(true);

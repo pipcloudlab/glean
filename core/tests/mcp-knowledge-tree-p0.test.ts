@@ -19,7 +19,7 @@ test("MCP PAT tree CRUD enforces personal grants, previews and subtree revisions
   const { initApiTokensTable } = await import("../src/lib/api-tokens.js");
   const { enforceApiTokenAccess } = await import("../src/middleware/api-token-resource-scope.js");
   const { createKnowledgeChild } = await import("../src/services/knowledgeTree.js");
-  const { treeMutationRevision, treeMutationPreconditions } = await import("../../packages/glean-mcp/src/tree-mutation.ts");
+  const { treeMutationRevision, treeMutationPreconditions } = await import("../glean-mcp/src/tree-mutation.ts");
   const { default: treeRouter } = await import("../src/routes/knowledge-tree.js");
   const db = getDb();
   try {

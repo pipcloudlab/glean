@@ -50,7 +50,7 @@ cd ..
 node scripts/data-consistency-contract.mjs --frontend
 ```
 
-浏览器测试前分别在 `examples/plugins/hello-glean-app`、`personal-dashboard`、`resource-inspector` 运行 `node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack`，然后：
+浏览器测试前分别在 `tests/fixtures/plugins/hello-glean-app`、`tests/fixtures/plugins/personal-dashboard`、`tests/fixtures/plugins/resource-inspector` 运行 `node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack`，然后：
 
 ```sh
 cd frontend
@@ -60,7 +60,7 @@ GLEAN_QA_NODE="$PWD/../node_modules/electron/dist/Electron.app/Contents/MacOS/El
 
 CI 使用 Node 22 及 Chromium，无需 `GLEAN_QA_NODE` / Chrome 覆盖。现有 V3 工作流已加入新包打包、新后端用例、前端及浏览器用例；改动尚未推送。
 
-手动使用：`GLEAN_EXTENSION_V3_INSPECTORS=1 npm run dev`，再按[示例说明](../../../examples/plugins/resource-inspector/README.md)安装并打开检查器。
+手动使用：`GLEAN_EXTENSION_V3_INSPECTORS=1 npm run dev`，再按[示例说明](../../../tests/fixtures/plugins/resource-inspector/README.md)安装并打开检查器。
 
 ## 2026-10-18 补充：管理入口并入应用
 

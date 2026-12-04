@@ -49,7 +49,7 @@ V3 应用的 UI 是预先构建好的静态资源，`pack` 之前要先构建，
 - manifest 里的一条 `contributes.editorActions` 声明；
 - 它引用的 command，以及这个 command 对应的 action 实现。
 
-下面的声明取自 `examples/plugins/text-tools/manifest.json`：
+下面的声明取自 `tests/fixtures/plugins/text-tools/manifest.json`：
 
 ```json
 {
@@ -89,7 +89,7 @@ export default definePlugin({
 });
 ```
 
-`text-tools/index.js` 是同一组动作的纯 JavaScript 版本：没有构建步骤，直接打包。完整的 5 个动作在 `examples/plugins/text-tools`，AI 改写在 `examples/plugins/ai-text-assistant`。
+`text-tools/index.js` 是同一组动作的纯 JavaScript 版本：没有构建步骤，直接打包。完整的 5 个动作在 `tests/fixtures/plugins/text-tools`，AI 改写在 `tests/fixtures/plugins/ai-text-assistant`。
 
 选区相关规则：
 

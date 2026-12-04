@@ -5,7 +5,7 @@ import http from "node:http";
 
 /** Runs the built MV3 worker/content script against locally fulfilled site fixtures. */
 export async function acceptAIMemoryClipper({ chromium, root, temporary, backendBase, login, notebook, request, record }) {
-  const extension = path.join(root, "packages/glean-clipper/dist");
+  const extension = path.join(root, "client/clipper/dist");
   let offline = false;
   const proxy = http.createServer(async (incoming, outgoing) => {
     if (offline) { outgoing.writeHead(503, { "Content-Type": "application/json" }); outgoing.end('{"error":"Synthetic offline fixture"}'); return; }
@@ -48,7 +48,7 @@ export async function acceptAIMemoryClipper({ chromium, root, temporary, backend
     for (const provider of ["chatgpt", "doubao"]) {
       const id = `fixture-${provider}`;
       const url = provider === "chatgpt" ? `https://chatgpt.com/c/${id}` : `https://www.doubao.com/chat/${id}`;
-      let fixture = await fs.readFile(path.join(root, `packages/glean-clipper/tests/fixtures/${provider}.html`), "utf8");
+      let fixture = await fs.readFile(path.join(root, `client/clipper/tests/fixtures/${provider}.html`), "utf8");
       const site = await context.newPage();
       await site.route("**/*", route => route.fulfill({ status: 200, contentType: "text/html", body: fixture }));
       await site.goto(url);

@@ -14,7 +14,7 @@ process.env.DB_PATH = path.join(dir, "team.db");
 process.env.ELECTRON_USER_DATA = dir;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const stdioEntry = path.resolve(here, "../../packages/glean-mcp/dist/scoped-entry.js");
+const stdioEntry = path.resolve(here, "../glean-mcp/dist/scoped-entry.js");
 const WS = "ws-prod";
 const OPS = "ws-ops";
 const SECRET_BODY = "teamsecretbody launch alphaword";

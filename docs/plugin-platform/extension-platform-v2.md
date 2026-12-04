@@ -26,7 +26,7 @@ Signed metadata is fail-closed. Version coordinates are immutable; a source that
 
 ## Registry protocol
 
-The client accepts any configured HTTPS source with a pinned Registry public key. The standalone reference service lives in `packages/glean-extension-registry` and exposes:
+The client accepts any configured HTTPS source with a pinned Registry public key. The standalone reference service lives in `core/glean-extension-registry` and exposes:
 
 - `GET /v2/index.json` — signed publishers, versions and security advisories.
 - `GET /v2/extensions/:id` and `GET /v2/artifacts/:id/:version`.

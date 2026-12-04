@@ -97,4 +97,4 @@ cd frontend && npm run build && GLEAN_QA_NODE="$PWD/../node_modules/electron/dis
 - 深色主题与 390px 窄屏。
 - 普通成员账号看到的是自己的默认布局与数据。
 
-运行前需先用现有 CLI 打包 `examples/plugins/hello-glean-app`。
+运行前需先用现有 CLI 打包 `tests/fixtures/plugins/hello-glean-app`。

@@ -13,7 +13,7 @@
 同一个插件包可以在富文本和 Markdown 两种编辑器中使用，宿主代码中没有针对它的特殊分支。
 
 ```sh
-node ../../../packages/glean-plugin-cli/bin/glean-plugin.mjs pack
+node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
-服务器需要设置 `GLEAN_EDITOR_ACTIONS=1`。管理员在「我的插件」上传生成的 `.glean-plugin`，然后启用。说明见 [编辑器扩展动作](../../../docs/plugin-platform/editor-actions.md)。
+服务器需要设置 `GLEAN_EDITOR_ACTIONS=1`。管理员在「我的插件」上传生成的 `.glean-plugin`，然后启用。说明见 [编辑器扩展动作](../../../../docs/plugin-platform/editor-actions.md)。

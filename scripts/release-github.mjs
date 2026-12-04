@@ -48,7 +48,7 @@ function expectedNames(kind, source, names) {
   const v = version(source);
   if (kind === "android") return [`Glean-${v}.apk`];
   if (kind === "packages") {
-    const clipper = JSON.parse(fs.readFileSync(path.join(root, "packages/glean-clipper/package.json"))).version;
+    const clipper = JSON.parse(fs.readFileSync(path.join(root, "client/clipper/package.json"))).version;
     return [`glean-${v}.fpk`, `glean-clipper-${clipper}.zip`];
   }
   if (/^docker-(amd64|arm64)$/.test(kind)) return [`image-${kind.slice(7)}.tar`];

@@ -41,7 +41,7 @@ test("workbench cards use real data, persist layouts and keep dormant plugin car
     const login = async (username: string, password: string) => (await (await page.request.post(`${url}/api/auth/login`, { data: { username, password } })).json()).token as string;
     const headers = { Authorization: `Bearer ${await login("v3_browser", "v3-browser-test-password")}` };
     // Install the CLI-packed Hello app (which declares dashboard widgets) through the production install route.
-    const artifact = path.join(root, "examples/plugins/hello-glean-app/dist/gleanlab.hello-app-0.1.0.glean-plugin");
+    const artifact = path.join(root, "tests/fixtures/plugins/hello-glean-app/dist/gleanlab.hello-app-0.1.0.glean-plugin");
     expect(fs.existsSync(artifact), "Pack Hello Glean App with the existing CLI before running this test").toBe(true);
     const installed = await page.request.post(`${url}/api/plugins/install`, { headers, multipart: { file: { name: path.basename(artifact), mimeType: "application/zip", buffer: fs.readFileSync(artifact) } } });
     expect(installed.status(), await installed.text()).toBe(201);
