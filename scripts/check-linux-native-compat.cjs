@@ -10,7 +10,7 @@ const {
 const defaultFile = path.resolve(
   __dirname,
   '..',
-  'backend',
+  'core',
   'node_modules',
   'better-sqlite3',
   'build',
