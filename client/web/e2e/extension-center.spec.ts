@@ -43,7 +43,7 @@ test("Extension Center installs Registry and local plugin packages for admins an
     const adminHeaders = { Authorization: `Bearer ${await login("v3_browser", "v3-browser-test-password")}` };
     const pluginStatus = async (id: string) => (await page.request.get(`${url}/api/plugins/${id}`, { headers: adminHeaders })).json().then(body => body.status as string | undefined);
     const localPluginId = "gleanlab.hello-app";
-    const artifact = path.join(root, "tests/fixtures/plugins/hello-glean-app/dist", `${localPluginId}-0.1.0.glean-plugin`);
+    const artifact = path.join(root, "core/plugins/hello-glean-app/dist", `${localPluginId}-0.1.0.glean-plugin`);
     const packageFile = { name: path.basename(artifact), mimeType: "application/zip", buffer: fs.readFileSync(artifact) };
     const packageTransfer = (target: Page) => target.evaluateHandle(({ bytes, name, mimeType }) => {
       const transfer = new DataTransfer();

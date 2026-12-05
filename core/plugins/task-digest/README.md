@@ -7,8 +7,8 @@
 在仓库根目录安装插件 CLI 依赖后：
 
 ```sh
-cd tests/fixtures/plugins/task-digest
-node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd core/plugins/task-digest
+node ../../glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
 在「应用 → 应用管理」安装生成的插件包并启用，授权「读取任务」，即可从插件动作中执行 `summary`。

@@ -13,7 +13,7 @@ import { WorkflowRunner } from "../src/automation/workflowRunner.js";
 import { initAuditTables } from "../src/services/audit.js";
 import { createWechatCaptureRouter } from "../src/routes/wechat-capture.js";
 import { fileURLToPath } from "node:url";
-const directory = fileURLToPath(new URL("../../tests/fixtures/plugins/wechat-capture", import.meta.url));
+const directory = fileURLToPath(new URL("../plugins/wechat-capture", import.meta.url));
 const manifest = parsePluginManifest(JSON.parse(fs.readFileSync(path.join(directory, "manifest.json"), "utf8")));
 const app = createWechatCaptureRouter();
 const request = (url: string, method = "GET", body?: unknown, user = "simple-alice") => app.request(url, { method, headers: { "X-User-Id": user, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });

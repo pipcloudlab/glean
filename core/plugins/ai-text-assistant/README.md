@@ -16,7 +16,7 @@
 未开启或未配置 AI 时，AI 动作会提示先去设置中配置，不会改动正文。
 
 ```sh
-node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
+node ../../glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
-服务器需要设置 `GLEAN_EDITOR_ACTIONS=1`。说明见 [编辑器扩展动作](../../../../docs/plugin-platform/editor-actions.md)。
+服务器需要设置 `GLEAN_EDITOR_ACTIONS=1`。说明见 [编辑器扩展动作](../../../docs/plugin-platform/editor-actions.md)。

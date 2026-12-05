@@ -7,7 +7,7 @@
 3. 日志不包含正文、Token、Cookie、Authorization、密码或 Secret。
 4. Action 在 30 秒内完成；长流程拆成可重试的小步骤。
 5. 对输入做业务层校验，错误信息不泄露敏感数据。
-6. 用 `tests/fixtures/plugins/hello-glean` 验证最小包，再运行 `npm run pack`。
+6. 用 `core/plugins/hello-glean` 验证最小包，再运行 `npm run pack`。
 
 信任标记分为 Official、Verified 和 Community。Verified 只是审核标记，不会把 Node 子进程变成安全沙箱。
 

@@ -30,7 +30,7 @@
 }
 ```
 
-See `tests/fixtures/plugins/floating-dock` and `tests/fixtures/plugins/alternative-launcher`. Both use the same public contribution path; the Host contains no plugin-ID special cases.
+See `core/plugins/floating-dock` and `core/plugins/alternative-launcher`. Both use the same public contribution path; the Host contains no plugin-ID special cases.
 
 ## Feature flags
 

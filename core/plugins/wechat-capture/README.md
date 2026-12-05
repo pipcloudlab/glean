@@ -6,13 +6,13 @@
 
 指定公众号可粘贴该公众号的文章链接。按名称获取全部历史文章暂不支持；微信验证页会报告失败，不冒充文章保存。
 
-[使用、边界及验收说明](../../../../docs/developer/wechat-capture.md)
+[使用、边界及验收说明](../../../docs/developer/wechat-capture.md)
 
 打包（仓库根目录）：
 
 ```sh
-cd tests/fixtures/plugins/wechat-capture
-node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd core/plugins/wechat-capture
+node ../../glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
 源码包尚未等同于签名市场发布。旧采集队列与笔记保留，升级沿用原插件 ID。

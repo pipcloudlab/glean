@@ -22,7 +22,7 @@ const page = (more: boolean, offset: number, mids = [1, 2]) => JSON.stringify({ 
 test.before(() => {
   const db = getDb();
   for (const id of ["history-alice", "history-bob"]) db.prepare("INSERT INTO users(id,username,passwordHash,role) VALUES (?,?,?,'user')").run(id, id, "unused");
-  const directory = fileURLToPath(new URL("../../tests/fixtures/plugins/wechat-capture", import.meta.url)), manifest = parsePluginManifest(JSON.parse(fs.readFileSync(path.join(directory, "manifest.json"), "utf8")));
+  const directory = fileURLToPath(new URL("../plugins/wechat-capture", import.meta.url)), manifest = parsePluginManifest(JSON.parse(fs.readFileSync(path.join(directory, "manifest.json"), "utf8")));
   const service = getPluginService();
   service.registry.upsert({ manifest, source: "package", trustLevel: "community", status: "enabled", checksum: "history-fixture", installedPath: directory, installedBy: "history-alice", nodeRuntimeConfirmedBy: "history-alice" });
   db.prepare("UPDATE plugin_registry SET lifecycleState='stable' WHERE id=?").run(WECHAT_PLUGIN_ID);

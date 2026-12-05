@@ -8,7 +8,7 @@ import { parsePluginManifest } from "../src/plugins/manifest";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const sample = JSON.parse(fs.readFileSync(
-  path.join(root, "tests/fixtures/plugins/theme-pack/manifest.json"),
+  path.join(root, "core/plugins/theme-pack/manifest.json"),
   "utf8",
 ));
 const options = { extensionsV21: true, currentVersion: "1.6.0" } as const;

@@ -734,5 +734,5 @@ stdio MCP Server 正常情况下会等待客户端输入，可能没有任何提
 
 预览之后任务被修改、多了子任务或循环生成了新的一次，服务端返回 409 `TASK_DELETION_CONFLICT`，一条都不删，需要重新预览。直接调用 REST 时，令牌同样必须先请求 `GET /api/tasks/{id}/deletion-preview`，再在 `DELETE /api/tasks/{id}` 的请求体里提交 `expectedRevision` 与 `confirmation: "DELETE_TASK"`。已完成的顶层任务也可以改用 `glean_archive_task` 归档，之后仍可恢复；只改标题、日期、优先级、描述或状态时用 `glean_update_task`，它不会改动空间、项目或父子关系。
 
-早晚计划 / 任务到点 Webhook：在「设置 → 自动化 → 每日任务简报」配置时间、时区并绑定 HTTPS URL，具体参见 [Task Digest 示例插件](../../tests/fixtures/plugins/task-digest/README.md)。
+早晚计划 / 任务到点 Webhook：在「设置 → 自动化 → 每日任务简报」配置时间、时区并绑定 HTTPS URL，具体参见 [Task Digest 示例插件](../../core/plugins/task-digest/README.md)。
 

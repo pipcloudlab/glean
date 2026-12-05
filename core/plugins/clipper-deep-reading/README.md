@@ -16,9 +16,9 @@
 
 ```sh
 npm ci --prefix core/glean-plugin-cli
-cd tests/fixtures/plugins/clipper-deep-reading
-node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs doctor
-node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd core/plugins/clipper-deep-reading
+node ../../glean-plugin-cli/bin/glean-plugin.mjs doctor
+node ../../glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
 生成的插件包位于当前目录下的 `dist/`。

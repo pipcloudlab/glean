@@ -144,15 +144,15 @@ globalThis.__gleanPluginModule = {
 
 ## 示例插件
 
-- [`tests/fixtures/plugins/text-tools`](../../tests/fixtures/plugins/text-tools/README.md)（第三方风格，无权限、不联网）：用引号包围、转为大写、行转列表（先预览）、统计字数（只显示提示）、会议纪要模板（斜杠菜单与工具栏）。
-- [`tests/fixtures/plugins/ai-text-assistant`](../../tests/fixtures/plugins/ai-text-assistant/README.md)（官方）：AI 润色、AI 翻译为英文（预览后替换或插入）、AI 总结要点（确认后插入），以及一个本地的「整理空白」动作。
+- [`core/plugins/text-tools`](../../core/plugins/text-tools/README.md)（第三方风格，无权限、不联网）：用引号包围、转为大写、行转列表（先预览）、统计字数（只显示提示）、会议纪要模板（斜杠菜单与工具栏）。
+- [`core/plugins/ai-text-assistant`](../../core/plugins/ai-text-assistant/README.md)（官方）：AI 润色、AI 翻译为英文（预览后替换或插入）、AI 总结要点（确认后插入），以及一个本地的「整理空白」动作。
 
 ```bash
-cd tests/fixtures/plugins/text-tools && node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd core/plugins/text-tools && node ../../glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
 ```bash
-cd tests/fixtures/plugins/ai-text-assistant && node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd core/plugins/ai-text-assistant && node ../../glean-plugin-cli/bin/glean-plugin.mjs pack
 ```
 
 ## 测试

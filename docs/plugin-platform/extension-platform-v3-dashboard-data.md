@@ -79,16 +79,16 @@ UI 同时增加 `notes.list`、`tasks.list` 的受限只读适配，只返回当
 
 ## 示例与复测
 
-`tests/fixtures/plugins/personal-dashboard` 提供独立的 UI 与 Manifest，无需修改 Glean 笔记或任务业务页面即可安装使用；Hello 示例也新增快捷与交互卡片声明。
+`core/plugins/personal-dashboard` 提供独立的 UI 与 Manifest，无需修改 Glean 笔记或任务业务页面即可安装使用；Hello 示例也新增快捷与交互卡片声明。
 
 示例使用脚本按钮处理保存、删除和二次确认，不依赖沙箱未开放的原生表单提交或 `window.confirm`。较大的界面应预构建为独立包内脚本，继续遵守入口文档的资源合同。
 
 ```sh
-cd tests/fixtures/plugins/hello-glean-app
-node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
+cd core/plugins/hello-glean-app
+node ../../glean-plugin-cli/bin/glean-plugin.mjs pack
 cd ../personal-dashboard
-node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack
-cd ../../../../frontend
+node ../../glean-plugin-cli/bin/glean-plugin.mjs pack
+cd ../../../client/web
 npm run build
 npx playwright test --config playwright.plugin-apps.config.ts --reporter=line
 ```

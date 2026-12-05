@@ -70,7 +70,7 @@
 
 - `scripts/generate-plugin-host-api.mjs` 由三份 JSON 合同生成 9 个文件（后端合同与能力目录、SDK 的 hostApi/contributions/errors/mock、能力目录 JSON、两份文档），`--check` 用于 CI 校验。
 - Host API 没有 `ai.*` 方法，执行型插件无法复用用户的 AI 配置（见 D2）。
-- 示例：`tests/fixtures/plugins/task-digest`（sandbox-js 执行型）可作为第三方风格示例的模板；`productivity-pack` 是声明式 noteTemplates/promptPacks（`engines >=1.6.0`）。
+- 示例：`core/plugins/task-digest`（sandbox-js 执行型）可作为第三方风格示例的模板；`productivity-pack` 是声明式 noteTemplates/promptPacks（`engines >=1.6.0`）。
 
 ## 4. 功能差异矩阵
 
@@ -356,7 +356,7 @@ cd frontend && TZ=Asia/Shanghai npx vitest run
 ```
 
 ```bash
-for d in hello-glean-app personal-dashboard resource-inspector; do (cd tests/fixtures/plugins/$d && node ../../../../core/glean-plugin-cli/bin/glean-plugin.mjs pack); done
+for d in hello-glean-app personal-dashboard resource-inspector; do (cd core/plugins/$d && node ../../glean-plugin-cli/bin/glean-plugin.mjs pack); done
 ```
 
 ```bash

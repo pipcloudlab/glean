@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import { parsePluginManifest } from "../src/plugins/manifest.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const sample = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/plugins/floating-dock/manifest.json"), "utf8"));
-const alternative = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/plugins/alternative-launcher/manifest.json"), "utf8"));
+const sample = JSON.parse(fs.readFileSync(path.join(root, "core/plugins/floating-dock/manifest.json"), "utf8"));
+const alternative = JSON.parse(fs.readFileSync(path.join(root, "core/plugins/alternative-launcher/manifest.json"), "utf8"));
 const options = { extensionsV21: true, uiExtensions: true, currentVersion: "1.6.0" } as const;
 
 test("official Floating Dock is a declarative zero-permission UI contribution", () => {

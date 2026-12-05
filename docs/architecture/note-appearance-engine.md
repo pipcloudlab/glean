@@ -36,7 +36,7 @@ contributes.noteThemes
 
 ## 插件开发与打包
 
-官方示例位于 `tests/fixtures/plugins/theme-pack`。这类插件只需要编写 `manifest.json`，AI 或人工开发者
+官方示例位于 `core/plugins/theme-pack`。这类插件只需要编写 `manifest.json`，AI 或人工开发者
 都可以使用同一套 CLI 完成验证和打包：
 
 ```bash

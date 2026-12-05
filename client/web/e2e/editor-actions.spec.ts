@@ -31,7 +31,7 @@ test("editor actions run in both editors, save, undo and refuse stale results", 
       ["ai-text-assistant", "gleanlab.ai-text-assistant"],
       ["clipper-deep-reading", "community-sample.clipper-deep-reading"],
     ]) {
-      const artifact = path.join(root, `tests/fixtures/plugins/${folder}/dist/${id}-1.0.0.glean-plugin`);
+      const artifact = path.join(root, `core/plugins/${folder}/dist/${id}-1.0.0.glean-plugin`);
       expect(fs.existsSync(artifact), `Pack ${folder} with the existing CLI before running this test`).toBe(true);
       const installed = await page.request.post(`${url}/api/plugins/install`, { headers, multipart: { file: { name: path.basename(artifact), mimeType: "application/zip", buffer: fs.readFileSync(artifact) } } });
       expect(installed.status(), await installed.text()).toBe(201);

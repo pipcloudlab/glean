@@ -26,7 +26,7 @@ test("installed V3 inspector follows resource selection and retires old credenti
     await expect(page.getByRole("button", { name: "Plugin inspector", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Apps", exact: true }).filter({ visible: true }).click();
     await page.getByRole("button", { name: "Mine", exact: true }).click();
-    await page.locator('input[type="file"][accept=".glean-plugin"]').setInputFiles(path.join(root, "tests/fixtures/plugins/resource-inspector/dist/gleanlab.resource-inspector-0.1.0.glean-plugin"));
+    await page.locator('input[type="file"][accept=".glean-plugin"]').setInputFiles(path.join(root, "core/plugins/resource-inspector/dist/gleanlab.resource-inspector-0.1.0.glean-plugin"));
     await page.getByRole("button", { name: /继续安装|Continue install/, exact: true }).click();
     await page.getByRole("button", { name: "Review and enable", exact: true }).click();
     await page.getByRole("button", { name: /确认权限并启用|Confirm permissions and enable/, exact: true }).click();
