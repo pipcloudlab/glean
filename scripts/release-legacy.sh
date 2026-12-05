@@ -1828,7 +1828,7 @@ if [ "$HAS_PC" = "1" ] && [ "$DESKTOP_BUILD" = "local" ]; then
         fi
         if [ "$_BACKEND_DEPS_OK" = "0" ]; then
             info "backend 依赖不完整，自动执行 ${C_GREEN}npm install${C_RESET}（避免 tsc TS2307 报错）"
-            ( cd "${REPO_ROOT}/backend" && run_argv npm install )
+            ( cd "${REPO_ROOT}/core" && run_argv npm install )
         else
             info "backend 依赖检查通过"
         fi
@@ -1888,7 +1888,7 @@ if [ "$HAS_PC" = "1" ] && [ "$DESKTOP_BUILD" = "local" ]; then
         fi
         if [ "$_FRONTEND_DEPS_OK" = "0" ]; then
             info "frontend 依赖不完整，自动执行 ${C_GREEN}npm install${C_RESET}（避免 tsc TS2307 报错）"
-            ( cd "${REPO_ROOT}/frontend" && run_argv npm install )
+            ( cd "${REPO_ROOT}/client/web" && run_argv npm install )
         else
             info "frontend 依赖检查通过"
         fi

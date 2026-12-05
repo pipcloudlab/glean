@@ -118,6 +118,13 @@ test("application, lockfile and Android version labels stay aligned without bump
   assert.equal(android.match(/versionName\s+["']([^"']+)/)?.[1], version);
 });
 
+test("legacy desktop dependency installs use the relocated core and web directories", async () => {
+  const release = await readFile(new URL("../release-legacy.sh", import.meta.url), "utf8");
+  assert.match(release, /cd "\$\{REPO_ROOT\}\/core" && run_argv npm install/);
+  assert.match(release, /cd "\$\{REPO_ROOT\}\/client\/web" && run_argv npm install/);
+  assert.doesNotMatch(release, /cd "\$\{REPO_ROOT\}\/(?:backend|frontend)" && run_argv npm install/);
+});
+
 test("desktop build lockfiles fetch npm tarballs from the official registry", async () => {
   const root = new URL("../../", import.meta.url);
   for (const file of ["package-lock.json", "core/package-lock.json", "client/web/package-lock.json"]) {
