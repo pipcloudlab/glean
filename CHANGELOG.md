@@ -12,6 +12,21 @@
 
 <!-- ADD_NEW_HERE -->
 
+## v1.0.6 - 2026-12-05
+
+### ♻️ 重构
+
+- **plugins**: 插件源码从 `tests/fixtures/plugins` 迁至 `core/plugins`，同步更新测试、E2E、脚本与文档引用 (2f4e031)
+
+### 🐛 修复
+
+- **plugin-cli**: 将 `uiComponents` 纳入声明式插件静态贡献校验，修复 alternative-launcher 与 floating-dock 的误报 (38f670d)
+- **release**: 修正 Linux 打包依赖安装的旧目录，改用 `core` 与 `client/web` (35ce0ad)
+
+### 🔧 其他
+
+- **release**: 升级版本号至 1.0.6 并更新应用内更新日志 (ea6661c)
+
 ## v1.0.5 - 2026-12-05
 
 ### 🐛 修复
