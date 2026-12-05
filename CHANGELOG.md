@@ -12,6 +12,13 @@
 
 <!-- ADD_NEW_HERE -->
 
+## v1.0.5 - 2026-12-05
+
+### 🐛 修复
+
+- **release**: 修正 better-sqlite3 冒烟测试的旧 backend 路径 (83bd58d)
+- **release**: 修正 Linux 原生模块检查的旧 backend 路径 (07edea0)
+
 ## v1.0.3 - 2026-12-03
 
 ### ✨ 新增
