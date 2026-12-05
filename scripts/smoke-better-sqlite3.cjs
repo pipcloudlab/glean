@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const moduleRoot = process.argv[2]
   ? path.resolve(process.argv[2])
-  : path.resolve(__dirname, '..', 'backend', 'node_modules', 'better-sqlite3');
+  : path.resolve(__dirname, '..', 'core', 'node_modules', 'better-sqlite3');
 
 try {
   const Database = require(moduleRoot);
