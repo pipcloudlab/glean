@@ -52,6 +52,7 @@ function readManifest() {
       contributions.noteThemes,
       contributions.noteTemplates,
       contributions.promptPacks,
+      contributions.uiComponents,
     ]
       .some((items) => Array.isArray(items) && items.length > 0)) fail("declarative plugin requires a static contribution");
   } else {
