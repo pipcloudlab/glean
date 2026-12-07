@@ -1,12 +1,13 @@
 import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Blocks, Compass, LayoutDashboard, Plus, Upload } from "lucide-react";
+import { Blocks, Compass, FileType2, LayoutDashboard, Plus, Settings2, Upload } from "lucide-react";
+import { useCurrentUserRole } from "@/hooks/useCurrentUserRole";
 import { Button } from "@/components/ui/button";
 import { pushAppPathState } from "@/lib/appPathNavigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-export type ExtensionCenterSection = "discover" | "mine" | "dashboard" | "create";
+export type ExtensionCenterSection = "discover" | "mine" | "dashboard" | "create" | "advanced" | "office";
 
 interface PackageUpload {
   busy: boolean;
@@ -18,6 +19,8 @@ export function ExtensionCenterLayout({ section, dashboardEnabled, packageUpload
   section: ExtensionCenterSection; dashboardEnabled: boolean; packageUpload?: PackageUpload; children: React.ReactNode;
 }) {
   const { t } = useTranslation();
+  const { role } = useCurrentUserRole();
+  const isAdmin = role.status === "ready" && role.isAdmin;
   const fileInput = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const [dragging, setDragging] = useState(false);
@@ -33,6 +36,10 @@ export function ExtensionCenterLayout({ section, dashboardEnabled, packageUpload
     { id: "discover", route: "/apps/discover", label: t("extensionCenter.nav.discover"), Icon: Compass },
     { id: "mine", route: "/apps", label: t("extensionCenter.nav.mine"), Icon: Blocks },
     ...(dashboardEnabled ? [{ id: "dashboard", route: "/apps/dashboard", label: t("extensionCenter.nav.dashboard"), Icon: LayoutDashboard }] : []),
+  ...(isAdmin ? [
+    { id: "office", route: "/apps/office", label: "Office 集成", Icon: FileType2 },
+    { id: "advanced", route: "/apps/manage", label: t("extensionCenter.advanced.tab"), Icon: Settings2 },
+  ] : []),
   ];
   return <div className="relative flex min-h-0 min-w-0 flex-1 flex-col"
     onDragEnter={(event) => {

@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BrainCircuit, Copy, FileArchive, FileCode, FileSpreadsheet, FileText, FileType2, Folder, LayoutTemplate, Link2, Table2 } from "lucide-react";
+import { BrainCircuit, Copy, FileArchive, FileCode, FileSpreadsheet, FileText, FileType2, Folder, LayoutTemplate, Link2, Presentation, Table2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { KnowledgeTreeInlineCreateKind } from "@/lib/knowledgeTreeInlineCreate";
+import type { KnowledgeTreeImportKind } from "@/components/knowledgeTreeImport";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { duplicateKnowledgeTreeNoteAsChild, resolveDuplicableKnowledgeTreeNote } from "@/lib/knowledgeTreeDuplicateAsChild";
 import { revealCreatedKnowledgeTreeNote } from "@/lib/knowledgeTreeCreateVisibility";
@@ -20,6 +21,7 @@ const CREATE_ITEMS = [
   { kind: "sheet", label: "轻量表格", icon: Table2 },
   { kind: "office-word", label: "Word 文档（在线）", icon: FileType2 },
   { kind: "office-excel", label: "Excel 表格（在线）", icon: FileSpreadsheet },
+  { kind: "office-powerpoint", label: "PowerPoint 演示文稿（在线）", icon: Presentation },
 ] as const;
 const FOLDER_CREATE_ITEM = { kind: "folder", label: "文件夹" } as const;
 
@@ -27,6 +29,7 @@ const IMPORT_ITEMS = [
   { kind: "markdown", label: "导入 Markdown 文件", icon: FileCode },
   { kind: "markdown-zip", label: "导入 Markdown + 附件（ZIP）", icon: FileArchive },
   { kind: "word", label: "导入 Word 文档", icon: FileType2 },
+  { kind: "office", label: "导入在线 Word / Excel / PPT", icon: FileSpreadsheet },
   { kind: "wechat", label: "导入公众号文章", icon: Link2 },
 ] as const;
 
@@ -41,7 +44,7 @@ interface KnowledgeTreeCreateDropdownProps {
   onCreate: (parentId: string | null, kind: KnowledgeTreeInlineCreateKind) => void;
   onCreateFromTemplate: (parentId: string | null) => void;
   onCreateEncrypted?: (parentId: string | null) => void;
-  onImport: (parentId: string | null, kind: "markdown" | "markdown-zip" | "word" | "wechat") => void;
+  onImport: (parentId: string | null, kind: KnowledgeTreeImportKind) => void;
 }
 
 function menuPosition(anchor: DOMRect, menuHeight: number): React.CSSProperties {
@@ -70,10 +73,13 @@ export function KnowledgeTreeCreateDropdown({
 }: KnowledgeTreeCreateDropdownProps) {
   const { t } = useTranslation();
   const { siteConfig } = useSiteSettings();
-  // 服务端未配置 OnlyOffice 时隐藏在线 Word/Excel 入口，避免新建后打开报错。
+  // 未配置或管理员关闭 Office 时隐藏在线新建入口；原始文件下载不受此开关影响。
   const createItems = siteConfig.officeEnabled
     ? CREATE_ITEMS
-    : CREATE_ITEMS.filter((item) => item.kind !== "office-word" && item.kind !== "office-excel");
+    : CREATE_ITEMS.filter((item) => !item.kind.startsWith("office-"));
+  const importItems = siteConfig.officeEnabled
+    ? IMPORT_ITEMS
+    : IMPORT_ITEMS.filter((item) => item.kind !== "office");
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<React.CSSProperties | null>(null);
   const [canDuplicateAsChild, setCanDuplicateAsChild] = useState(false);
@@ -210,7 +216,7 @@ export function KnowledgeTreeCreateDropdown({
         </button>
       )}
       <div className="my-1 border-t border-app-border" />
-      {IMPORT_ITEMS.map((item) => {
+      {importItems.map((item) => {
         const Icon = item.icon;
         return (
           <button

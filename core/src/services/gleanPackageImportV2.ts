@@ -121,6 +121,7 @@ interface NoteMeta {
   notebookId: string;
   title: string;
   contentFormat: string;
+  noteType?: string;
   contentFile: string;
   contentText: string;
   isPinned: number;
@@ -572,6 +573,10 @@ export async function importGleanPackageV2(zipBuffer: Buffer, params: ImportPara
     const meta = await readJson<NoteMeta>(zip, `notes/${noteId}/meta.json`);
     if (!meta) {
       errors.push(`Invalid note metadata: ${noteId}`);
+      continue;
+    }
+    if (meta.noteType?.startsWith("office-") || meta.contentFormat === "office") {
+      errors.push(`OFFICE_NOTE_PACKAGE_UNSUPPORTED: 数据包中的 Office 文档 ${noteId} 不含主文件，请下载原文件后重新导入`);
       continue;
     }
     if (!isSafeZipPath(meta.contentFile)) {

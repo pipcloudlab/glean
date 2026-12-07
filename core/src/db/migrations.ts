@@ -2,6 +2,10 @@ import { agentP2Migration } from "./agentP2Migration.js";
 import { aiMemoryMigration } from "./aiMemoryMigration.js";
 import { diaryFileAttachmentsMigration } from "./diaryFileAttachmentsMigration.js";
 import { officeDocumentsMigration } from "./officeDocumentsMigration.js";
+import { officeDocumentsHubMigration } from "./officeDocumentsHubMigration.js";
+import { officeCallbackReceiptsMigration } from "./officeCallbackReceiptsMigration.js";
+import { syncNoteTypeMigration } from "./syncNoteTypeMigration.js";
+import { officeDocumentOwnershipMigration } from "./officeDocumentOwnershipMigration.js";
 import { migrationHubMigration, migrationHubRecoveryLedgerMigration } from "./migrationHubMigration.js";
 import { migrationDecisionsMigration } from "./migrationDecisionsMigration.js";
 import { migrationStableSourcesMigration } from "./migrationStableSourcesMigration.js";
@@ -467,6 +471,10 @@ export const MIGRATIONS: Migration[] = [
   aiMemoryMigration,
   diaryFileAttachmentsMigration,
   officeDocumentsMigration,
+  officeDocumentsHubMigration,
+  officeCallbackReceiptsMigration,
+  syncNoteTypeMigration,
+  officeDocumentOwnershipMigration,
 ].sort((a, b) => a.version - b.version);
 
 export const CURRENT_SCHEMA_VERSION: number = MIGRATIONS.reduce(

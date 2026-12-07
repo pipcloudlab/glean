@@ -11,6 +11,7 @@ import { SyncError } from "./errors";
 import type { SyncEntityType, SyncOperation } from "./types";
 import { normalizeNoteThemeId } from "../lib/noteThemeId";
 import { normalizeNoteColorMark } from "../lib/noteColorMark";
+import { isOfficeNoteType } from "../lib/officeNoteTypes.js";
 import { normalizeDiaryFileAttachments } from "../lib/diary-file-attachments";
 import { applyKnowledgeTreeStructureMutation } from "./knowledgeTreeStructure.js";
 import { SERVER_PUSH_MODE, applyNotebookUpserts, withNotebookLive } from "./notebookApply";
@@ -172,10 +173,10 @@ function applyTag(db: Database.Database, input: ApplyMutationInput): number | nu
  */
 function applyNote(db: Database.Database, input: ApplyMutationInput): number | null {
   const existing = db.prepare(`
-    SELECT version, themeId, colorMark, content, contentFormat FROM notes WHERE id = ? AND workspaceId IS ?
+    SELECT version, themeId, colorMark, content, contentFormat, note_type AS noteType FROM notes WHERE id = ? AND workspaceId IS ?
       AND (? IS NOT NULL OR userId = ?)
   `).get(input.entityId, workspaceIdOf(input), workspaceIdOf(input), input.userId) as
-    | { version: number; themeId: string | null; colorMark: string | null; content: string; contentFormat: string }
+    | { version: number; themeId: string | null; colorMark: string | null; content: string; contentFormat: string; noteType: string }
     | undefined;
 
   if (input.operation === "delete") {
@@ -219,7 +220,7 @@ function applyNote(db: Database.Database, input: ApplyMutationInput): number | n
     withEncryptedBlockWrite(db, input.entityId, effective.content, effective.contentFormat, () => db.prepare(`
       UPDATE notes SET
         notebookId = ?, title = ?, content = ?, contentText = ?, contentFormat = ?,
-        isPinned = ?, isFavorite = ?, isLocked = ?, isArchived = ?, isTrashed = ?,
+        note_type = ?, isPinned = ?, isFavorite = ?, isLocked = ?, isArchived = ?, isTrashed = ?,
         trashedAt = ?, themeId = ?, colorMark = ?, sortOrder = ?, version = ?, updatedAt = datetime('now')
       WHERE id = ? AND workspaceId IS ? AND (? IS NOT NULL OR userId = ?)
     `).run(
@@ -228,6 +229,7 @@ function applyNote(db: Database.Database, input: ApplyMutationInput): number | n
       str(p.content, "{}"),
       str(p.contentText),
       str(p.contentFormat, "richtext"),
+      isOfficeNoteType(p.noteType) ? p.noteType : existing.noteType,
       bit(p.isPinned),
       bit(p.isFavorite),
       bit(p.isLocked),
@@ -261,10 +263,10 @@ function applyNote(db: Database.Database, input: ApplyMutationInput): number | n
   // 而客户端那一侧的树父节点仍指向目录，两边的知识树基线会因此判成结构冲突。
   withNotebookLive(db, { userId: input.userId, workspaceId: workspaceIdOf(input) }, str(p.notebookId), () => db.prepare(`
     INSERT INTO notes (
-      id, userId, notebookId, workspaceId, title, content, contentText, contentFormat,
+      id, userId, notebookId, workspaceId, title, content, contentText, contentFormat, note_type,
       isPinned, isFavorite, isLocked, isArchived, isTrashed, trashedAt,
       themeId, colorMark, version, sortOrder, createdAt, updatedAt
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
               COALESCE(?, datetime('now')), datetime('now'))
   `).run(
     input.entityId,
@@ -275,6 +277,7 @@ function applyNote(db: Database.Database, input: ApplyMutationInput): number | n
     str(p.content, "{}"),
     str(p.contentText),
     str(p.contentFormat, "richtext"),
+    isOfficeNoteType(p.noteType) ? p.noteType : "normal",
     bit(p.isPinned),
     bit(p.isFavorite),
     bit(p.isLocked),

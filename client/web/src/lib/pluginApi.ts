@@ -273,7 +273,7 @@ export const pluginApi = {
   removeConnection: (id: string, name: string) => request(`/plugins/${encodeURIComponent(id)}/secrets/${encodeURIComponent(name)}`, { method: "DELETE" }),
   registrySources: () => request<RegistrySource[]>("/plugins/ecosystem/sources"),
   setRegistrySource: (source: Pick<RegistrySource, "id" | "name" | "indexUrl" | "registryKeyId" | "registryPublicKey"> & { enabled?: boolean }) => request<RegistrySource[]>("/plugins/ecosystem/sources", { method: "PUT", body: JSON.stringify(source) }),
-  registryCatalog: async (source = "official-v2") => {
+  registryCatalog: async (source = "glean-lab-v2") => {
     const index = await request<{ extensions: Array<Omit<RegistryPlugin, "latestVersion"> & { versions: Array<{ version: string; runtime?: InstalledPlugin["runtime"] }> }> }>(`/plugins/ecosystem/catalog?source=${encodeURIComponent(source)}`);
     return index.extensions.map((extension) => {
       const latest = [...extension.versions].sort((left, right) => right.version.localeCompare(left.version, undefined, { numeric: true }))[0];
@@ -287,7 +287,7 @@ export const pluginApi = {
   getDeveloperMode: () => request<{ enabled: boolean; available: boolean }>("/plugins/developer-mode"),
   setDeveloperMode: (enabled: boolean) => request<{ enabled: boolean }>("/plugins/developer-mode", { method: "PUT", body: JSON.stringify({ enabled }) }),
   loadDevelopment: (directory: string, confirmNodeRuntime = false) => contributionMutation(request("/plugins/dev/load", { method: "POST", body: JSON.stringify({ directory, confirmNodeRuntime }) })),
-  checkUpdates: (source = "official-v2") => request<PluginUpdate[]>(`/plugins/ecosystem/updates?source=${encodeURIComponent(source)}`),
+  checkUpdates: (source = "glean-lab-v2") => request<PluginUpdate[]>(`/plugins/ecosystem/updates?source=${encodeURIComponent(source)}`),
   applyUpdate: (sourceId: string, pluginId: string, version: string, confirmed = false) => contributionMutation(request("/plugins/ecosystem/update", { method: "POST", body: JSON.stringify({ sourceId, pluginId, version, confirmed }) })),
   setUpdatePolicy: (id: string, policy: "manual" | "notify" | "automatic", pinnedVersion?: string | null) => request(`/plugins/${encodeURIComponent(id)}/update-policy`, { method: "PUT", body: JSON.stringify({ policy, pinnedVersion }) }),
   settings: (id: string) => request<Record<string, unknown>>(`/plugins/${encodeURIComponent(id)}/settings`),

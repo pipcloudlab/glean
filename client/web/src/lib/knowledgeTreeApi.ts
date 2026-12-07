@@ -2,6 +2,7 @@ import { getBaseUrl, getCurrentWorkspace } from "@/lib/api";
 import { applyKnowledgeTreeSort } from "@/lib/knowledgeTreeSort";
 import type { SheetDataModel } from "@/lib/sheetModel";
 import type { NoteColorMark } from "@/types";
+import type { OfficeDocType } from "@/lib/officeApi";
 import { folderUnlockRequestHeaders } from "./knowledgeTreePassword";
 
 export type KnowledgeNodeType = "folder" | "note" | "markdown" | "word" | "mindmap" | "file";
@@ -145,7 +146,7 @@ export const knowledgeTreeApi = {
     return request<{ nodes: KnowledgeTreeNode[] }>(`/shared-with-me?${workspaceQuery()}`).then(withDisplaySort);
   },
 
-  create(input: { parentId: string | null; nodeType: "folder" | "note" | "markdown" | "word" | "mindmap" | "sheet" | "office"; title: string; contentFormat?: "plaintext"; sheetData?: SheetDataModel; docType?: "word" | "excel" }) {
+  create(input: { parentId: string | null; nodeType: "folder" | "note" | "markdown" | "word" | "mindmap" | "sheet" | "office"; title: string; contentFormat?: "plaintext"; sheetData?: SheetDataModel; docType?: OfficeDocType }) {
     return request<KnowledgeTreeNode>(`/nodes?${workspaceQuery()}`, {
       method: "POST",
       body: JSON.stringify(input),
@@ -161,7 +162,7 @@ export const knowledgeTreeApi = {
 
   createForWorkspace(
     workspaceId: string,
-    input: { parentId: string | null; nodeType: "folder" | "note" | "markdown" | "word" | "mindmap" | "sheet" | "office"; title: string; contentFormat?: "plaintext"; docType?: "word" | "excel" },
+    input: { parentId: string | null; nodeType: "folder" | "note" | "markdown" | "word" | "mindmap" | "sheet" | "office"; title: string; contentFormat?: "plaintext"; docType?: OfficeDocType },
   ) {
     return request<KnowledgeTreeNode>(`/nodes?${workspaceQuery(false, workspaceId)}`, {
       method: "POST",

@@ -1,7 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 
-import { getOfficeEditorConfig } from "@/lib/officeApi";
+import {
+  downloadOfficeDocument,
+  getOfficeEditorConfig,
+  officeFormatForDocType,
+  type OfficeDocType,
+} from "@/lib/officeApi";
 
 interface OfficeEditorProps {
   noteId: string;
@@ -53,6 +58,9 @@ export default function OfficeEditor({ noteId }: OfficeEditorProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const [downloading, setDownloading] = useState(false);
+  const [documentInfo, setDocumentInfo] = useState<{ title: string; docType: OfficeDocType } | null>(null);
+  const [canDownload, setCanDownload] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +71,8 @@ export default function OfficeEditor({ noteId }: OfficeEditorProps) {
       try {
         const data = await getOfficeEditorConfig(noteId);
         if (cancelled) return;
+        setDocumentInfo({ title: data.title, docType: data.docType });
+        setCanDownload(data.canDownload !== false);
         await loadOnlyOfficeApi(data.serverUrl);
         if (cancelled || !window.DocsAPI) return;
         editorRef.current = new window.DocsAPI.DocEditor(containerId, {
@@ -91,8 +101,38 @@ export default function OfficeEditor({ noteId }: OfficeEditorProps) {
     };
   }, [noteId, containerId, reloadTick]);
 
+  const downloadOriginal = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      await downloadOfficeDocument(
+        noteId,
+        documentInfo?.title,
+        documentInfo ? officeFormatForDocType(documentInfo.docType) : undefined,
+      );
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "原始文件下载失败");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <section className="flex min-h-0 flex-1 flex-col bg-app-bg" data-office-editor>
+      {canDownload && (
+        <div className="flex shrink-0 items-center justify-end border-b border-app-border px-3 py-1.5">
+          <button
+            type="button"
+            disabled={downloading}
+            onClick={() => { void downloadOriginal(); }}
+            className="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs text-tx-secondary hover:bg-app-hover disabled:opacity-50"
+            title="下载当前已保存的 OOXML 原文件，不经过格式转换"
+          >
+            {downloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+            下载原文件
+          </button>
+        </div>
+      )}
       <div className="relative min-h-0 flex-1">
         <div id={containerId} className="absolute inset-0" />
         {loading && !error && (

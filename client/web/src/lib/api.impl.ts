@@ -1290,7 +1290,11 @@ async function requireTaskSeriesSupport(): Promise<void> {
 
 /** OnlyOffice 接入配置（管理员读写）；密钥只暴露「是否配置」，不含明文。 */
 export interface OfficeSettingsPublic {
+  /** 总开关开启且 Document Server 已配置。 */
   enabled: boolean;
+  /** 仅表示 Document Server 地址已配置，旧服务端可能不返回此字段。 */
+  configured?: boolean;
+  featureEnabled?: boolean;
   serverUrl: string;
   serverUrlSource: "settings" | "environment" | "none";
   jwtSecretSet: boolean;
@@ -2899,7 +2903,7 @@ export const api = {
 
   // OnlyOffice 接入配置（仅管理员）
   getOfficeSettings: () => request<OfficeSettingsPublic>("/office/settings"),
-  updateOfficeSettings: (data: { serverUrl?: string; jwtSecret?: string; publicUrl?: string }) =>
+  updateOfficeSettings: (data: { serverUrl?: string; jwtSecret?: string; publicUrl?: string; featureEnabled?: boolean }) =>
     request<OfficeSettingsPublic>("/office/settings", {
       method: "PUT",
       body: JSON.stringify(data),

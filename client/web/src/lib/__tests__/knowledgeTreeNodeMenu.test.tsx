@@ -149,6 +149,33 @@ describe("knowledge tree node menu", () => {
     ]));
   });
 
+  it("keeps original download available and limits export targets for Office documents", () => {
+    const ppt = node({
+      id: "note:ppt", nodeType: "note", resourceType: "note", resourceId: "ppt", noteType: "office-powerpoint",
+    });
+    const disabledIds = ids(buildKnowledgeTreeNodeMenuItems(ppt, null, null, i18n.t, false));
+    expect(disabledIds).toContain("office_download_original");
+    expect(disabledIds).not.toContain("office_export_note_pptx");
+    expect(disabledIds).not.toContain("office_export_note_ppt");
+    expect(disabledIds).not.toContain("export_note_md");
+
+    const enabledIds = ids(buildKnowledgeTreeNodeMenuItems(ppt, null, null, i18n.t, true));
+    expect(enabledIds).toContain("office_export_note_pptx");
+    expect(enabledIds).not.toContain("office_export_note_ppt");
+    expect(enabledIds).not.toContain("office_export_note_doc");
+    expect(enabledIds).not.toContain("office_export_note_xls");
+
+    const noDownload = { ...ppt, access: { ...ppt.access, capabilities: { ...ppt.access.capabilities, canDownload: false } } };
+    const restrictedIds = ids(buildKnowledgeTreeNodeMenuItems(noDownload, null, null, i18n.t, true));
+    expect(restrictedIds).not.toContain("office_download_original");
+    expect(restrictedIds).not.toContain("office_export_note_ppt");
+  });
+
+  it("shows the Office import entry only when the feature is enabled", () => {
+    expect(ids(buildKnowledgeTreeNodeMenuItems(node(), null, null, i18n.t, false))).not.toContain("import_office");
+    expect(ids(buildKnowledgeTreeNodeMenuItems(node(), null, null, i18n.t, true))).toContain("import_office");
+  });
+
   it("does not expose owner-only flags on a shared readonly node", () => {
     const readonly = node({
       id: "note:shared",

@@ -108,16 +108,23 @@ describe("My plugins", () => {
     expect(mocks.api.install).not.toHaveBeenCalled();
   });
 
-  it("sends administrators to Settings for advanced tools instead of nesting a second manager", async () => {
-    const opened = vi.fn();
-    window.addEventListener("glean:open-settings", opened);
+  it("hides advanced management from ordinary members", async () => {
+    mocks.getMe.mockResolvedValue({ role: "user" });
+    await render();
+    expect(button("extensionCenter.mine.adminMenu")).toBeUndefined();
+    expect(host.textContent).not.toContain("Office 集成");
+  });
+
+  it("sends administrators to Extension Center advanced and Office pages", async () => {
     await render();
     expect(host.querySelector('input[type="file"][accept=".glean-plugin"]')).not.toBeNull();
     expect(button("extensionCenter.upload.button")).toBeDefined();
     await act(async () => (host.querySelector('[aria-label="extensionCenter.mine.adminMenu"]') as HTMLButtonElement).click());
     await act(async () => button("extensionCenter.mine.advanced")!.click());
-    window.removeEventListener("glean:open-settings", opened);
-    expect((opened.mock.calls[0][0] as CustomEvent).detail).toEqual({ tab: "extensions" });
+    expect(mocks.push).toHaveBeenLastCalledWith("/apps/manage");
+    await act(async () => (host.querySelector('[aria-label="extensionCenter.mine.adminMenu"]') as HTMLButtonElement).click());
+    await act(async () => button("Office 集成")!.click());
+    expect(mocks.push).toHaveBeenLastCalledWith("/apps/office");
   });
 
   it("offers both uninstall choices for apps and never deletes data by default", async () => {

@@ -9,7 +9,8 @@ afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMock
 describe("V3 app navigation and account-local pins", () => {
   it("keeps app management routes distinct from server proxy prefixes", () => {
     expect(inferBrowserServerBaseUrl({ protocol: "https:", origin: "https://notes.example", pathname: "/apps/manage" })).toBe("");
-    for (const route of ["/apps/studio", "/apps/discover", "/apps/studio/01234567-89ab-cdef-0123-456789abcdef", "/apps/personal/01234567-89ab-cdef-0123-456789abcdef"]) {
+    expect(inferBrowserServerBaseUrl({ protocol: "https:", origin: "https://notes.example", pathname: "/apps/office" })).toBe("");
+    for (const route of ["/apps/studio", "/apps/discover", "/apps/office", "/apps/studio/01234567-89ab-cdef-0123-456789abcdef", "/apps/personal/01234567-89ab-cdef-0123-456789abcdef"]) {
       expect(inferBrowserServerBaseUrl({ protocol: "https:", origin: "https://notes.example", pathname: route })).toBe("");
       expect(inferBrowserServerBaseUrl({ protocol: "https:", origin: "https://notes.example", pathname: "/glean" + route })).toBe("https://notes.example/glean");
       expect(resolveCurrentAppPathname("https://notes.example/glean" + route)).toBe(route);
@@ -22,6 +23,7 @@ describe("V3 app navigation and account-local pins", () => {
   it("accepts only namespaced app routes without encoded or core-route overrides", () => {
     expect(parsePluginAppPath("/apps").matched).toBe(true);
     expect(parsePluginAppPath("/apps/manage")).toEqual({ matched: true, manage: true });
+    expect(parsePluginAppPath("/apps/office")).toEqual({ matched: true, office: true });
     expect(parsePluginAppPath("/apps/discover")).toEqual({ matched: true, discover: true });
     expect(parsePluginAppPath("/apps/discover/gleanlab.hello")).toEqual({ matched: false });
     expect(parsePluginAppPath("/apps/studio")).toEqual({ matched: true, studio: true });

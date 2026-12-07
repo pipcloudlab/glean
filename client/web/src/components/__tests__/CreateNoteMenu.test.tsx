@@ -7,7 +7,7 @@ import { KnowledgeTreeCreateDropdown } from "../KnowledgeTreeCreateMenuRuntime";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const mock = vi.hoisted(() => ({
   list: vi.fn(), listShared: vi.fn(), create: vi.fn(), getNote: vi.fn(), prompt: vi.fn(),
-  imports: { markdown: vi.fn(), "markdown-zip": vi.fn(), word: vi.fn(), wechat: vi.fn() },
+  imports: { markdown: vi.fn(), "markdown-zip": vi.fn(), word: vi.fn(), office: vi.fn(), wechat: vi.fn() },
   template: vi.fn(), pluginTemplate: vi.fn(), error: vi.fn(),
   state: { selectedNotebookId: "book", viewMode: "notebook", notebooks: [{ id: "book" }] },
   actions: { setActiveNote: vi.fn(), addNoteToList: vi.fn(), setMobileView: vi.fn(), refreshNotes: vi.fn(), refreshNotebooks: vi.fn() },
@@ -24,6 +24,7 @@ vi.mock("@/components/knowledgeTreeImport", () => ({
   importMarkdownIntoKnowledgeTree: mock.imports.markdown,
   importMarkdownZipIntoKnowledgeTree: mock.imports["markdown-zip"],
   importWordIntoKnowledgeTree: mock.imports.word,
+  importOfficeIntoKnowledgeTree: mock.imports.office,
   importWeChatArticleIntoKnowledgeTree: mock.imports.wechat,
 }));
 vi.mock("@/lib/noteTemplatesApi", () => ({ noteTemplatesApi: { createNote: mock.template } }));
@@ -82,6 +83,8 @@ describe("note list create menu", () => {
     const labels = Array.from(document.querySelectorAll("button")).map((button) => button.textContent);
     expect(labels).not.toContain("Word 文档（在线）");
     expect(labels).not.toContain("Excel 表格（在线）");
+    expect(labels).not.toContain("PowerPoint 演示文稿（在线）");
+    expect(labels).not.toContain("导入在线 Word / Excel / PPT");
   });
   it("shows online Office entries when OnlyOffice is enabled", async () => {
     mock.site.officeEnabled = true;
@@ -89,6 +92,8 @@ describe("note list create menu", () => {
     const labels = Array.from(document.querySelectorAll("button")).map((button) => button.textContent);
     expect(labels).toContain("Word 文档（在线）");
     expect(labels).toContain("Excel 表格（在线）");
+    expect(labels).toContain("PowerPoint 演示文稿（在线）");
+    expect(labels).toContain("导入在线 Word / Excel / PPT");
   });
   it("resolves a selected notebook when no explicit tree parent is available", async () => {
     await renderMenu(undefined, true); await pick("Markdown 文档");
@@ -101,6 +106,13 @@ describe("note list create menu", () => {
   it.each([["导入 Markdown 文件", "markdown"], ["导入 Markdown + 附件（ZIP）", "markdown-zip"], ["导入 Word 文档", "word"], ["导入公众号文章", "wechat"]] as const)("imports %s into the same directory", async (label, kind) => {
     await renderMenu(); await pick(label);
     expect(mock.imports[kind]).toHaveBeenCalledWith(expect.objectContaining({ parent: folder }));
+    expect(mock.actions.setActiveNote).toHaveBeenCalledWith(note);
+  });
+  it("imports online Office files into the same directory when enabled", async () => {
+    mock.site.officeEnabled = true;
+    await renderMenu();
+    await pick("导入在线 Word / Excel / PPT");
+    expect(mock.imports.office).toHaveBeenCalledWith(expect.objectContaining({ parent: folder }));
     expect(mock.actions.setActiveNote).toHaveBeenCalledWith(note);
   });
   it("does not silently fall back to the root when the target is gone", async () => {

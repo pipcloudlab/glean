@@ -183,7 +183,7 @@ export interface Note {
   contentText: string;
   /** 内容格式：tiptap-json | markdown | html。用于区分原生 Markdown 笔记与富文本笔记 */
   contentFormat?: string;
-  /** 笔记类型：normal | journal | sheet | word | office-word | office-excel */
+  /** 笔记类型：normal | journal | sheet | word | office-word | office-excel | office-powerpoint */
   noteType?: string | null;
   isPinned: number;
   isFavorite: number;
@@ -212,7 +212,7 @@ export interface NoteListItem {
   contentText: string;
   /** 内容格式：tiptap-json | markdown | html。用于区分原生 Markdown 笔记与富文本笔记 */
   contentFormat?: string;
-  /** 笔记类型：normal | journal | sheet | word | office-word | office-excel */
+  /** 笔记类型：normal | journal | sheet | word | office-word | office-excel | office-powerpoint */
   noteType?: string | null;
   isPinned: number;
   isFavorite: number;
@@ -260,7 +260,7 @@ export interface SearchResult {
   snippetHtml?: string;
   userId?: string;
   workspaceId?: string | null;
-  /** 笔记类型：normal | journal | sheet | word | office-word | office-excel */
+  /** 笔记类型：normal | journal | sheet | word | office-word | office-excel | office-powerpoint */
   noteType?: string | null;
   /** 搜索结果中命中的字段：title, content, title+content */
   matchedField?: string;

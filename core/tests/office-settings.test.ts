@@ -42,7 +42,9 @@ test("unconfigured office is disabled and only admin can read settings", async (
   assert.equal(forbidden.status, 403);
   const ok = await request("GET", "office-admin");
   assert.equal(ok.status, 200);
-  assert.equal((await ok.json() as any).enabled, false);
+  const settings = await ok.json() as any;
+  assert.equal(settings.enabled, false);
+  assert.equal(settings.featureEnabled, false, "未配置的新环境不应在管理页显示总开关已开启");
 });
 
 test("environment variables act as fallback", () => {

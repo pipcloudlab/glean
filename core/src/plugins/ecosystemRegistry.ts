@@ -101,6 +101,7 @@ export class EcosystemRegistry {
     }
     const source = this.listSources().find((item) => item.id === sourceId && item.enabled);
     if (!source) throw Object.assign(new Error("V2 Registry Source 不存在或已禁用"), { code: "REGISTRY_SOURCE_NOT_FOUND" });
+    if (this.metadataGuard.prepareSource(sourceId)) this.advisories.resetSource(sourceId);
     this.trust.assertSourceConfigured(source);
     const parsed = JSON.parse((await this.transport(source.indexUrl, 4 * 1024 * 1024)).toString("utf8")) as EcosystemIndex;
     if (parsed.protocolVersion !== 2 || !Array.isArray(parsed.publishers) || !Array.isArray(parsed.extensions)

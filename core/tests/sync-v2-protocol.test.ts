@@ -269,7 +269,7 @@ test("baseVersion 与服务端不一致时返回 VERSION_CONFLICT，正文不被
     entityType: "note",
     entityId: noteId,
     operation: "upsert",
-    payload: { notebookId, title: "服务器版本", contentText: "服务器内容", version: 1 },
+    payload: { notebookId, title: "服务器版本", contentText: "服务器内容", noteType: "office-excel", version: 1 },
   }]);
 
   // 客户端拿着过期的 baseVersion 提交
@@ -285,6 +285,8 @@ test("baseVersion 与服务端不一致时返回 VERSION_CONFLICT，正文不被
   assert.equal(conflict.json.results[0].status, "conflict");
   assert.equal(conflict.json.results[0].code, "VERSION_CONFLICT");
   assert.equal(conflict.json.results[0].serverVersion, 1, "必须回传服务端版本供构造三方冲突");
+  assert.equal(conflict.json.results[0].serverPayload.noteType, "office-excel");
+  assert.equal(Object.prototype.hasOwnProperty.call(conflict.json.results[0].serverPayload, "note_type"), false);
 
   const row = getDb().prepare("SELECT title, contentText FROM notes WHERE id = ?")
     .get(noteId) as { title: string; contentText: string };

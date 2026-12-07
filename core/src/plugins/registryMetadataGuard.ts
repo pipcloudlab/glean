@@ -1,5 +1,6 @@
 import { getDb } from "../db/schema.js";
 import { documentDigest, verifySignedDocument } from "./signatures.js";
+import { officialTrustRootsFor } from "./officialRegistryTrustRoots.js";
 
 export interface GuardedRegistryDocument extends Record<string, unknown> {
   sequence: number;
@@ -32,6 +33,7 @@ export class RegistryMetadataGuard {
     signerPublicKey: string,
     now = Date.now(),
   ): VerifiedRegistryMetadata {
+    this.resetLegacyCustomStateForOfficialRoot(sourceId);
     if (!Number.isSafeInteger(document.sequence) || document.sequence < 0
       || typeof document.generatedAt !== "string" || !Number.isFinite(Date.parse(document.generatedAt))
       || typeof document.expiresAt !== "string" || !Number.isFinite(Date.parse(document.expiresAt))
@@ -65,6 +67,7 @@ export class RegistryMetadataGuard {
   }
 
   persist(metadata: VerifiedRegistryMetadata, verifiedAt = new Date().toISOString()): void {
+    this.resetLegacyCustomStateForOfficialRoot(metadata.sourceId);
     this.assertCurrent(metadata);
     getDb().prepare(`INSERT INTO plugin_registry_metadata_state(
       sourceId,highestSeenSequence,documentDigest,generatedAt,expiresAt,verifiedAt,signerKeyId,documentJson
@@ -79,7 +82,46 @@ export class RegistryMetadataGuard {
   }
 
   assertCurrent(metadata: Pick<VerifiedRegistryMetadata, "sourceId" | "sequence" | "digest" | "generatedAt">): void {
+    this.resetLegacyCustomStateForOfficialRoot(metadata.sourceId);
     this.assertSequenceAndDigest(metadata.sourceId, metadata.sequence, metadata.digest, metadata.generatedAt);
+  }
+
+  /** 在解析旧 root-chain 之前隔离“自定义→编译官方”的信任世代；返回是否发生切换。 */
+  prepareSource(sourceId: string): boolean {
+    return this.resetLegacyCustomStateForOfficialRoot(sourceId);
+  }
+
+  /**
+   * 同一 sourceId 从管理员自定义 pin 变为编译官方根时，旧 sequence/摘要和轮换链
+   * 属于另一信任世代。只清理这一次“自定义→官方”身份切换；官方源内部的回滚和
+   * 同 sequence 分歧检查保持不变，reserved 但无编译根的 official-v2 永不清理。
+   */
+  private resetLegacyCustomStateForOfficialRoot(sourceId: string): boolean {
+    const roots = officialTrustRootsFor(sourceId);
+    if (roots.length === 0) return false;
+    const db = getDb();
+    const legacy = db.prepare(`SELECT official,registryKeyId,registryPublicKey FROM plugin_sources WHERE id=?`)
+      .get(sourceId) as { official: number; registryKeyId: string | null; registryPublicKey: string | null } | undefined;
+    if (!legacy || legacy.official !== 0 || !legacy.registryKeyId || !legacy.registryPublicKey) return false;
+    const matchesCompiledRoot = roots.some((root) => root.keyId === legacy.registryKeyId && root.publicKey === legacy.registryPublicKey);
+    if (matchesCompiledRoot) return false;
+    let switched = false;
+    db.transaction(() => {
+      // 事务内重读，避免并发刷新重复删除新官方状态。
+      const current = db.prepare(`SELECT official,registryKeyId,registryPublicKey FROM plugin_sources WHERE id=?`)
+        .get(sourceId) as typeof legacy | undefined;
+      if (!current || current.official !== 0) return;
+      db.prepare("DELETE FROM plugin_registry_metadata_state WHERE sourceId=?").run(sourceId);
+      db.prepare("DELETE FROM plugin_registry_root_chain WHERE sourceId=?").run(sourceId);
+      db.prepare("DELETE FROM plugin_trust_records WHERE sourceId=?").run(sourceId);
+      db.prepare("DELETE FROM marketplace_cache WHERE sourceId=?").run(sourceId);
+      db.prepare("DELETE FROM plugin_advisory_receipts WHERE sourceId=?").run(sourceId);
+      db.prepare("DELETE FROM plugin_security_advisories WHERE sourceId=?").run(sourceId);
+      db.prepare("DELETE FROM plugin_advisory_sequence_state WHERE sourceId=?").run(sourceId);
+      db.prepare("UPDATE plugin_sources SET official=1,registryKeyId=NULL,registryPublicKey=NULL WHERE id=? AND official=0").run(sourceId);
+      switched = true;
+    })();
+    return switched;
   }
 
   private assertSequenceAndDigest(sourceId: string, sequence: number, digest: string, generatedAt: string): void {

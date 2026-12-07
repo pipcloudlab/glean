@@ -45,6 +45,7 @@ interface NoteRow {
   content: string;
   contentText: string;
   contentFormat?: string;
+  noteType?: string;
   isPinned: number;
   isFavorite: number;
   isLocked: number;
@@ -216,7 +217,7 @@ function noteIsInScope(
 
 function noteSelectSql(): string {
   return `SELECT n.id, n.userId, n.notebookId, n.workspaceId, n.title,
-      n.content, n.contentText, n.contentFormat, n.isPinned,
+      n.content, n.contentText, n.contentFormat, n.note_type AS noteType, n.isPinned,
       CASE WHEN EXISTS(
         SELECT 1 FROM favorites f WHERE f.noteId = n.id AND f.userId = ?
       ) THEN 1 ELSE 0 END AS isFavorite,

@@ -1,14 +1,14 @@
 [
   {
-    "sourceId": "official-v2",
-    "sourceName": "Glean Official Registry",
-    "indexUrl": "https://pipcloud.github.io/glean-plugin-registry/v2/index.json",
-    "keyId": "glean-registry-root-2026",
+    "sourceId": "glean-lab-v2",
+    "sourceName": "Glean Lab Registry",
+    "indexUrl": "https://pipcloudlab.github.io/glean-plugin-registry/v2/index.json",
+    "keyId": "glean-registry-root-2026-v2",
     "algorithm": "Ed25519",
-    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA2WT3TlHX2HcXNbxHP8uaWOVrIV4pb+yMBO7RIeCWSnU=\n-----END PUBLIC KEY-----\n",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAIth0WPNNoNcJsf/OdTDnFk1AhW11lidEf1k5fbixli0=\n-----END PUBLIC KEY-----\n",
     "sequence": 1,
     "state": "active",
-    "validFrom": "2026-08-25T00:00:00.000Z",
-    "validUntil": "2031-08-25T00:00:00.000Z"
+    "validFrom": "2026-12-05T00:00:00.000Z",
+    "validUntil": "2031-12-05T00:00:00.000Z"
   }
 ]

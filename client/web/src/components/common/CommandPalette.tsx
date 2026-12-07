@@ -18,6 +18,7 @@ import { api } from "@/lib/api";
 import { pushMindMapAppPath } from "@/lib/mindMapDeepLink";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import { pushOfficeAppPath } from "@/lib/officeDeepLink";
+import { isOfficeNoteType } from "@/lib/officeApi";
 import { highlightTextNode, sanitizeSearchHtml } from "@/lib/searchHighlight";
 import {
   detectShortcutPlatform,
@@ -227,7 +228,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
         pushSheetAppPath(result.id);
         return;
       }
-      if (result.noteType === "office-word" || result.noteType === "office-excel") {
+      if (isOfficeNoteType(result.noteType)) {
         actions.setSearchQuery("");
         actions.setMobileSidebar(false);
         pushOfficeAppPath(result.id);

@@ -12,6 +12,7 @@ import ShareModal from "@/components/ShareModal";
 import { buildNoteContextMenuLayout } from "@/components/noteContextMenuLayout";
 import { useContextMenu } from "@/hooks/useContextMenu";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { useNoteLoader } from "@/hooks/useNoteLoader";
 import { useApp, useAppActions } from "@/store/AppContext";
 import { useSidebarTextStyle, type SidebarTextStyle } from "@/hooks/useSidebarTextStyle";
@@ -66,6 +67,7 @@ import { KNOWLEDGE_TREE_REVEAL_NOTE_EVENT, revealCreatedKnowledgeTreeNote } from
 import { emitKnowledgeTreeRefresh } from "@/lib/workspaceRefreshBridge";
 import { isMobileLocalMode } from "@/lib/mobileLocalMode";
 import { pushOfficeAppPath } from "@/lib/officeDeepLink";
+import { downloadOfficeDocument, isOfficeNoteType, officeDocTypeFromNoteType, officeExportFormats, officeFormatForDocType } from "@/lib/officeApi";
 import { compactNotebookLabels, noteListPreview, noteListRowHeight } from "@/lib/noteListPresentation";
 import NoteColorMarkDot from "@/components/NoteColorMarkDot";
 import { NOTE_COLOR_MARK_OPTIONS, isNoteColorMark } from "@/lib/noteColorMark";
@@ -1679,6 +1681,7 @@ export default function NoteList({ directorySearchActive = false }: { directoryS
   const notesRef = useRef<NoteListItem[]>([]);
   useEffect(() => { notesRef.current = state.notes; }, [state.notes]);
   const { t } = useTranslation();
+  const { siteConfig } = useSiteSettings();
   const currentServerUrl = getServerUrl();
   const showAndroidLocalhostHint =
     isNativeCapacitor() && !!currentServerUrl && isAndroidInvalidServerUrl(currentServerUrl);
@@ -2133,7 +2136,7 @@ export default function NoteList({ directorySearchActive = false }: { directoryS
 
     // 在线 Office 文档不能进入普通笔记编辑器，直接跳转 OnlyOffice 视图。
     const officeTarget = sortedNotes.find((note) => note.id === noteId);
-    if (officeTarget?.noteType === "office-word" || officeTarget?.noteType === "office-excel") {
+    if (isOfficeNoteType(officeTarget?.noteType)) {
       setLastClickedId(noteId);
       pushOfficeAppPath(noteId);
       return;
@@ -2634,6 +2637,23 @@ export default function NoteList({ directorySearchActive = false }: { directoryS
       ];
     }
 
+    const officeDocType = officeDocTypeFromNoteType(targetNote.noteType);
+    const officeTreeNode = folderTreeNodes.find((node) => node.resourceType === "note" && node.resourceId === menu.targetId);
+    const officeCanDownload = !officeTreeNode || officeTreeNode.access.capabilities.canDownload;
+    const officeExportChildren = officeDocType && officeCanDownload ? [
+      { id: "office_download_original", label: `下载原文件（.${officeFormatForDocType(officeDocType)}）`, icon: <Download size={14} /> },
+      ...(siteConfig.officeEnabled ? [{
+        id: "office_export_as",
+        label: "导出为",
+        icon: <Download size={14} />,
+        children: officeExportFormats(officeDocType).map((format) => ({
+          id: `office_export_${format}`,
+          label: `.${format}`,
+          icon: <Download size={14} />,
+        })),
+      }] : []),
+    ] : [];
+
     return buildNoteContextMenuLayout({
       open: { id: "open", label: t("common.open"), icon: <FileText size={14} /> },
       split: [
@@ -2681,6 +2701,7 @@ export default function NoteList({ directorySearchActive = false }: { directoryS
         { id: "share_note", label: t("note.contextMenu.share"), icon: <Share2 size={14} /> },
       ],
       more: [
+        ...(officeDocType ? officeExportChildren : []),
         {
           id: "toggle_lock",
           label: targetNote.isLocked === 1 ? t('noteList.unlock') : t('noteList.lock'),
@@ -2825,6 +2846,27 @@ export default function NoteList({ directorySearchActive = false }: { directoryS
 
     const targetNote = state.notes.find((n) => n.id === targetId);
     if (!targetNote) return;
+
+    if (actionId === "office_download_original" || actionId.startsWith("office_export_")) {
+      haptic.light();
+      const docType = officeDocTypeFromNoteType(targetNote.noteType);
+      if (!docType) return;
+      const format = actionId === "office_download_original"
+        ? officeFormatForDocType(docType)
+        : actionId.slice("office_export_".length);
+      if (!officeExportFormats(docType).includes(format as never)) return;
+      const exporting = format !== officeFormatForDocType(docType);
+      const toastId = toast.info(exporting ? `正在转换并导出 .${format}…` : "正在下载原始文件…", 0);
+      try {
+        await downloadOfficeDocument(targetId, targetNote.title, format as Parameters<typeof downloadOfficeDocument>[2]);
+        toast.dismiss(toastId);
+        toast.success("下载完成");
+      } catch (error) {
+        toast.dismiss(toastId);
+        toast.error((error as Error)?.message || "Office 文件下载失败");
+      }
+      return;
+    }
 
     if (actionId.startsWith("color_mark_")) {
       const raw = actionId.slice("color_mark_".length);

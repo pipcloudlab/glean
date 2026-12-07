@@ -5,8 +5,10 @@ import EncryptedNoteCreateDialog from "@/components/EncryptedNoteCreateDialog";
 import {
   importMarkdownIntoKnowledgeTree,
   importMarkdownZipIntoKnowledgeTree,
+  importOfficeIntoKnowledgeTree,
   importWordIntoKnowledgeTree,
   importWeChatArticleIntoKnowledgeTree,
+  type KnowledgeTreeImportKind,
 } from "@/components/knowledgeTreeImport";
 import { prompt } from "@/components/ui/confirm";
 import { api, getCurrentWorkspace } from "@/lib/api";
@@ -21,6 +23,7 @@ import { cancelNewNoteTitleFocus, requestNewNoteTitleFocus } from "@/lib/noteTit
 import { pushMindMapAppPath } from "@/lib/mindMapDeepLink";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import { pushOfficeAppPath } from "@/lib/officeDeepLink";
+import { isOfficeNoteType } from "@/lib/officeApi";
 import { noteTemplatesApi } from "@/lib/noteTemplatesApi";
 import { pluginApi } from "@/lib/pluginApi";
 import { isMobileLocalMode } from "@/lib/mobileLocalMode";
@@ -121,17 +124,19 @@ export default function CreateNoteMenu({ open, parentId, onPick, onClose, anchor
     }
   }
 
-  async function importContent(kind: "markdown" | "markdown-zip" | "word" | "wechat") {
+  async function importContent(kind: KnowledgeTreeImportKind) {
     onClose();
     try {
       const target = await resolveTarget();
       const importer = kind === "markdown" ? importMarkdownIntoKnowledgeTree
         : kind === "markdown-zip" ? importMarkdownZipIntoKnowledgeTree
-          : kind === "word" ? importWordIntoKnowledgeTree : importWeChatArticleIntoKnowledgeTree;
+          : kind === "word" ? importWordIntoKnowledgeTree
+            : kind === "office" ? importOfficeIntoKnowledgeTree : importWeChatArticleIntoKnowledgeTree;
       const note = await importer(target);
       if (!note) return;
       refresh(target.parent?.id ?? null);
-      await activateNote(note);
+      if (isOfficeNoteType(note.noteType)) pushOfficeAppPath(note.id);
+      else await activateNote(note);
     } catch (caughtError: unknown) {
       const error = caughtError as Error & { code?: string };
       toast.error(error?.message || "导入失败，请重试");

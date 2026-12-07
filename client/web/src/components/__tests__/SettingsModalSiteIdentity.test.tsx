@@ -45,7 +45,7 @@ describe("站点标识异步加载", () => {
 
   it("配置加载完成之前，管理员也不能编辑或保存站点品牌", async () => {
     await act(async () => root.render(<SettingsModal onClose={close} />));
-    expect(Array.from(document.querySelectorAll("button")).some(button => button.textContent === "settings.plugins")).toBe(false);
+    expect(Array.from(document.querySelectorAll("button")).some(button => ["settings.plugins", "extensionCenter.advanced.tab"].includes(button.textContent || ""))).toBe(false);
     expect(titleInput().disabled).toBe(true);
     expect(document.querySelector<HTMLInputElement>("#site-share-page-width")?.disabled).toBe(true);
     expect(saveButton().disabled).toBe(true);
@@ -56,6 +56,9 @@ describe("站点标识异步加载", () => {
     mock.config = { title: "原站点", favicon: "data:image/png;base64,AA==", shareFooterText: "原页尾", sharePageWidth: "wide", shareBannerEnabled: false, shareBannerImage: "data:image/jpeg;base64,aW1hZ2U=", editorFontFamily: "" };
     mock.loaded = true;
     await act(async () => root.render(<SettingsModal onClose={close} />));
+    const tabLabels = Array.from(document.querySelectorAll("nav button")).map((button) => button.textContent || "");
+    expect(tabLabels).not.toContain("settings.plugins");
+    expect(tabLabels).not.toContain("extensionCenter.advanced.tab");
     expect(titleInput().value).toBe("原站点");
     expect(document.querySelector<HTMLInputElement>("#site-share-footer-text")?.value).toBe("原页尾");
     const enabled = document.querySelector<HTMLInputElement>('[data-share-banner-editor] input[type="checkbox"]')!;

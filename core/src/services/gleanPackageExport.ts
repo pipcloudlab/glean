@@ -95,6 +95,7 @@ interface ExportNote {
   content: string;
   contentText: string;
   contentFormat: string | null;
+  noteType?: string | null;
   isPinned: number;
   isFavorite: number;
   isLocked: number;
@@ -483,7 +484,7 @@ export async function createGleanPackageExport(params: ExportParams): Promise<{
   const trashedSql = includeTrashed ? "" : "AND isTrashed = 0";
   const scopeNotes = allScopeNotebookIds.size
     ? db.prepare(`
-        SELECT id, userId, workspaceId, notebookId, title, content, contentText, contentFormat,
+        SELECT id, userId, workspaceId, notebookId, title, content, contentText, contentFormat, note_type AS noteType,
                isPinned, isFavorite, isLocked, isArchived, version, sortOrder, createdAt, updatedAt
           FROM notes
          WHERE notebookId IN (${Array.from(allScopeNotebookIds).map(() => "?").join(",")}) ${trashedSql}
@@ -509,6 +510,11 @@ export async function createGleanPackageExport(params: ExportParams): Promise<{
   if (notebookId) notes = notes.filter((note) => notebookIds.has(note.notebookId));
   if (!notebooks.length && notes.length) throw new Error("No notebooks found for selected notes");
   if (!notebooks.length && !notes.length) throw new Error("No data found in export scope");
+  const officeNote = notes.find((note) => note.noteType?.startsWith("office-") || note.contentFormat === "office");
+  if (officeNote) {
+    // 数据包尚不携带 office 主文件；明确失败，避免导出后导入静默变成普通富文本。
+    throw new Error("OFFICE_NOTE_PACKAGE_UNSUPPORTED: Office 文档请使用原文件下载并在目标空间重新导入");
+  }
   if (packageKind === "glean") {
     assertGleanPackageExportAccess({
       userId,

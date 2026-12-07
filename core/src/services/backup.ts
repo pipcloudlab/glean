@@ -291,7 +291,7 @@ export interface RestoreResult {
   /** dry-run 模式时只返回这个字段，不实际改库 */
   dryRun?: {
     tables: { name: string; willClear: number; willInsert: number }[];
-    files: { attachments: number; fonts: number; plugins: number };
+    files: { attachments: number; fonts: number; office: number; plugins: number };
     schemaVersion: number;
     backupType?: "full" | "db-only" | "legacy";
     attachmentAudit?: {
@@ -324,8 +324,29 @@ function listAllTables(db: ReturnType<typeof getDb>): string[] {
     .filter((n) => !n.endsWith("_data") && !n.endsWith("_idx") && !n.endsWith("_content") && !n.endsWith("_docsize") && !n.endsWith("_config"));
 }
 
+/** ZIP 规范统一使用 `/`；部分 Windows 打包器会写入反斜杠。 */
+function normalizeBackupEntryName(name: string): string {
+  return name.replaceAll("\\", "/");
+}
+
+/** 校验 ZIP 相对路径并返回 staging 内的绝对目标；Windows 反斜杠和 `..` 均不能逃逸。 */
+export function resolveSafeBackupEntry(key: string, rel: string, destDir: string): string {
+  const normalizedRel = rel.replaceAll("\\", "/");
+  const segments = normalizedRel.split("/");
+  if (normalizedRel.startsWith("/") || /^[A-Za-z]:/.test(normalizedRel)
+    || segments.some((segment) => segment === ".." || segment.includes("\0"))) {
+    throw new Error(`备份包含不安全路径: ${key}`);
+  }
+  const root = path.resolve(destDir);
+  const dest = path.resolve(root, ...segments);
+  if (dest !== root && !dest.startsWith(root + path.sep)) {
+    throw new Error(`备份路径越界: ${key}`);
+  }
+  return dest;
+}
+
 /** 从 zip 把某个子目录释放到磁盘目标路径。释放前清空目标目录（仅文件，不动外部）。 */
-async function extractDirFromZip(zip: JSZip, zipFolder: string, destDir: string): Promise<number> {
+export async function extractDirFromZip(zip: JSZip, zipFolder: string, destDir: string): Promise<number> {
   fs.mkdirSync(destDir, { recursive: true });
   // 先清空 destDir 内现有文件（保留目录壳避免破坏外部 inotify）
   for (const ent of fs.readdirSync(destDir, { withFileTypes: true })) {
@@ -337,15 +358,22 @@ async function extractDirFromZip(zip: JSZip, zipFolder: string, destDir: string)
       /* 单个失败不阻塞 */
     }
   }
+  // 在任何条目落盘前完成全部路径校验，恶意备份不能先写一部分再失败。
+  const prefix = normalizeBackupEntryName(zipFolder).replace(/\/?$/, "/");
+  const entries = Object.keys(zip.files).filter((key) => normalizeBackupEntryName(key).startsWith(prefix));
+  for (const key of entries) {
+    if (zip.files[key].dir) continue;
+    const rel = normalizeBackupEntryName(key).slice(prefix.length);
+    if (!rel || rel === ".keep") continue;
+    resolveSafeBackupEntry(key, rel, destDir);
+  }
   let count = 0;
-  const prefix = zipFolder.endsWith("/") ? zipFolder : zipFolder + "/";
-  const entries = Object.keys(zip.files).filter((k) => k.startsWith(prefix));
   for (const key of entries) {
     const file = zip.files[key];
     if (file.dir) continue;
-    const rel = key.slice(prefix.length);
+    const rel = normalizeBackupEntryName(key).slice(prefix.length);
     if (!rel || rel === ".keep") continue;
-    const dest = path.join(destDir, rel);
+    const dest = resolveSafeBackupEntry(key, rel, destDir);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     const buf = await file.async("nodebuffer");
     fs.writeFileSync(dest, buf);
@@ -1426,6 +1454,7 @@ export class BackupManager {
             files: {
               attachments: meta.files?.attachments?.count ?? 0,
               fonts: meta.files?.fonts?.count ?? 0,
+              office: meta.files?.office?.count ?? 0,
               plugins: meta.files?.plugins?.count ?? 0,
             },
             schemaVersion: meta.schemaVersion ?? 1,
@@ -1469,14 +1498,26 @@ export class BackupManager {
     const stagingRoot = path.join(this.dataDir, `.glean-restore-staging-${restoreId}`);
     const stagedAttDir = path.join(stagingRoot, "attachments");
     const stagedFontsDir = path.join(stagingRoot, "fonts");
-    const hasInstalledLayout = Object.keys(zip.files).some((name) => name.startsWith("plugins/installed/"));
+    const hasOfficeLayout = Object.keys(zip.files).some((name) => normalizeBackupEntryName(name).startsWith("office/"));
+    const stagedOfficeDir = path.join(stagingRoot, "office");
+    const hasInstalledLayout = Object.keys(zip.files).some((name) => normalizeBackupEntryName(name).startsWith("plugins/installed/"));
     const stagedPluginsDir = path.join(stagingRoot, hasInstalledLayout ? "plugins-installed" : "plugins-legacy");
 
     // 先解压到 staging，避免失败时直接清空正式附件/字体/插件目录。
     const attCount = await extractDirFromZip(zip, "attachments", stagedAttDir);
     const fntCount = await extractDirFromZip(zip, "fonts", stagedFontsDir);
+    const officeCount = hasOfficeLayout ? await extractDirFromZip(zip, "office", stagedOfficeDir) : 0;
     const plgCount = await extractDirFromZip(zip, hasInstalledLayout ? "plugins/installed" : "plugins", stagedPluginsDir);
     attachmentAudit = verifyStagedAttachmentStats(stagedAttDir, attachmentAudit);
+    if (hasOfficeLayout) {
+      const { verifyOfficeStagedFiles } = await import("./officeBackupAudit.js");
+      const auditDb = new Database(tmpDb, { readonly: true });
+      try {
+        verifyOfficeStagedFiles(auditDb, stagedOfficeDir);
+      } finally {
+        auditDb.close();
+      }
+    }
 
     const curDbPath = getDbPath();
     const safetyBak = curDbPath + `.before-restore.${Date.now()}.bak`;
@@ -1496,6 +1537,7 @@ export class BackupManager {
       await replaceDirectoriesFromStagingSafe([
         { stagedDir: stagedAttDir, destDir: path.join(this.dataDir, "attachments") },
         { stagedDir: stagedFontsDir, destDir: path.join(this.dataDir, "fonts") },
+        ...(hasOfficeLayout ? [{ stagedDir: stagedOfficeDir, destDir: path.join(this.dataDir, "office") }] : []),
         { stagedDir: stagedPluginsDir, destDir: hasInstalledLayout ? path.join(this.dataDir, "plugins", "installed") : path.join(this.dataDir, "plugins") },
       ], restoreId, async () => {
         const health = await probeAttachmentStorage();
@@ -1579,7 +1621,7 @@ export class BackupManager {
         success: true,
         dryRun: {
           tables: list,
-          files: { attachments: 0, fonts: 0, plugins: 0 },
+          files: { attachments: 0, fonts: 0, office: 0, plugins: 0 },
           schemaVersion: 1,
         },
       };
@@ -1638,7 +1680,7 @@ export class BackupManager {
         success: true,
         dryRun: {
           tables: list,
-          files: { attachments: 0, fonts: 0, plugins: 0 },
+          files: { attachments: 0, fonts: 0, office: 0, plugins: 0 },
           schemaVersion: 1,
           backupType: "db-only",
         },

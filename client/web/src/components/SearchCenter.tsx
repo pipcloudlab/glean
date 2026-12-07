@@ -26,6 +26,7 @@ import { api } from "@/lib/api";
 import { pushMindMapAppPath } from "@/lib/mindMapDeepLink";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import { pushOfficeAppPath } from "@/lib/officeDeepLink";
+import { isOfficeNoteType } from "@/lib/officeApi";
 import { searchIncludingExcludedNotebooks } from "@/lib/searchNotebookExclusions";
 import { highlightTextNode, sanitizeSearchHtml } from "@/lib/searchHighlight";
 import { cn } from "@/lib/utils";
@@ -305,7 +306,7 @@ export default function SearchCenter() {
       setOpeningId(null);
       return;
     }
-    if (result.noteType === "office-word" || result.noteType === "office-excel") {
+    if (isOfficeNoteType(result.noteType)) {
       actions.clearSelectedTags();
       actions.setSearchQuery("");
       actions.setMobileSidebar(false);

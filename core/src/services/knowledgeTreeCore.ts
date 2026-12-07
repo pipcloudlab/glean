@@ -262,8 +262,10 @@ export function createKnowledgeChild(input: {
   noteId?: string;
   contentFormat?: "plaintext";
   sheetData?: unknown;
-  /** nodeType=office 时必填，决定 note_type 为 office-word / office-excel。 */
+  /** nodeType=office 时必填，决定 note_type 为三种 Office 类型之一。 */
   officeDocType?: OfficeDocType;
+  /** 导入旧版格式时记录原扩展名；新建文档不传。 */
+  officeSourceFormat?: "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx";
   db?: Database.Database;
 }): KnowledgeTreeNode {
   const db = input.db || getDb();
@@ -282,7 +284,7 @@ export function createKnowledgeChild(input: {
   if (input.sheetData !== undefined && (input.nodeType !== "sheet" || input.encryptedContent || !sheetData)) {
     throw new KnowledgeTreeError("INVALID_PAYLOAD", 400, "表格数据格式无效");
   }
-  if (input.nodeType === "office" && input.officeDocType !== "word" && input.officeDocType !== "excel") {
+  if (input.nodeType === "office" && input.officeDocType !== "word" && input.officeDocType !== "excel" && input.officeDocType !== "powerpoint") {
     throw new KnowledgeTreeError("INVALID_PAYLOAD", 400, "Office 文档类型无效");
   }
 
@@ -294,7 +296,7 @@ export function createKnowledgeChild(input: {
         : input.nodeType === "sheet"
           ? "无标题表格"
           : input.nodeType === "office"
-            ? (input.officeDocType === "excel" ? "无标题表格" : "无标题文档")
+            ? (input.officeDocType === "excel" ? "无标题表格" : input.officeDocType === "powerpoint" ? "无标题演示文稿" : "无标题文档")
             : "无标题笔记"
   );
   const key = expectedScope;
@@ -328,7 +330,7 @@ export function createKnowledgeChild(input: {
       const contentFormat = input.encryptedContent ? "encrypted-note-v1" : input.nodeType === "note" && input.contentFormat === "plaintext" ? "plaintext" : input.nodeType === "markdown" ? "markdown" : input.nodeType === "office" ? "office" : "tiptap-json";
       const noteType = input.nodeType === "word" ? "word"
         : input.nodeType === "sheet" ? "sheet"
-          : input.nodeType === "office" ? (input.officeDocType === "excel" ? "office-excel" : "office-word")
+          : input.nodeType === "office" && input.officeDocType ? `office-${input.officeDocType}`
             : "normal";
       const content = input.encryptedContent || (contentFormat === "plaintext" ? "" : contentFormat === "markdown" ? `# ${title}\n\n` : contentFormat === "office" ? "" : "{}");
       db.prepare(`
@@ -368,6 +370,7 @@ export function createKnowledgeChild(input: {
           userId: resourceOwnerUserId,
           workspaceId: normalizedWorkspaceId,
           docType: input.officeDocType,
+          sourceFormat: input.officeSourceFormat,
         });
       }
       createdNode = nodeForResource(db, "note", noteId);
@@ -395,7 +398,7 @@ export function createKnowledgeChild(input: {
     title,
     childCount: 0,
     contentFormat: input.encryptedContent ? "encrypted-note-v1" : input.nodeType === "note" && input.contentFormat === "plaintext" ? "plaintext" : input.nodeType === "markdown" ? "markdown" : input.nodeType === "office" ? "office" : input.nodeType === "folder" || input.nodeType === "mindmap" ? undefined : "tiptap-json",
-    noteType: input.nodeType === "sheet" ? "sheet" : input.nodeType === "word" ? "word" : input.nodeType === "office" ? (input.officeDocType === "excel" ? "office-excel" : "office-word") : undefined,
+    noteType: input.nodeType === "sheet" ? "sheet" : input.nodeType === "word" ? "word" : input.nodeType === "office" && input.officeDocType ? `office-${input.officeDocType}` : undefined,
     access: resolveKnowledgeNodeAccess(row.id, input.actorUserId, db),
   };
 }

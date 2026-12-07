@@ -12,6 +12,7 @@ export interface BackupDirectoryStats {
 export interface FullBackupFileStats {
   attachments: BackupDirectoryStats;
   fonts: BackupDirectoryStats;
+  office: BackupDirectoryStats;
   plugins: BackupDirectoryStats;
 }
 
@@ -93,6 +94,8 @@ export async function createFullBackupArchive(options: FullBackupArchiveOptions)
   const files: FullBackupFileStats = {
     attachments: addDirectory(archive, path.join(options.dataDir, "attachments"), "attachments"),
     fonts: addDirectory(archive, path.join(options.dataDir, "fonts"), "fonts"),
+    // Office 主文件不在 attachments 表中，必须单独备份，否则恢复后只剩笔记元数据。
+    office: addDirectory(archive, path.join(options.dataDir, "office"), "office"),
     // 只备份正式安装包；runtime、quarantine、plugins-dev 和 plugin-projects
     // 都是临时/未信任状态。Studio 项目必须走显式项目导出。
     plugins: addDirectory(archive, path.join(options.dataDir, "plugins", "installed"), "plugins/installed"),

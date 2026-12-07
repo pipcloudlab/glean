@@ -21,12 +21,12 @@ describe("extension API paths", () => {
   it("does not duplicate the API prefix for plugin requests", async () => {
     await pluginApi.list();
     await pluginApi.getDeveloperMode();
-    await pluginApi.registryCatalog("official-v2");
+    await pluginApi.registryCatalog("glean-lab-v2");
 
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/plugins",
       "/api/plugins/developer-mode",
-      "/api/plugins/ecosystem/catalog?source=official-v2",
+      "/api/plugins/ecosystem/catalog?source=glean-lab-v2",
     ]);
   });
 
@@ -55,7 +55,7 @@ describe("extension API paths", () => {
       runtime: "node-action",
     }]);
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/plugins/ecosystem/catalog?source=official-v2",
+      "/api/plugins/ecosystem/catalog?source=glean-lab-v2",
       expect.any(Object),
     );
   });

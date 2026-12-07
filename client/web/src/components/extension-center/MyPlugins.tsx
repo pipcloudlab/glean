@@ -115,7 +115,8 @@ export default function MyPlugins({ dashboardAvailable, appPagesAvailable, pages
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="min-w-0 text-sm text-tx-secondary">{t("extensionCenter.mine.description")}</p>
       {isAdmin && <CardMenu label={t("extensionCenter.mine.adminMenu")} placement="below" items={[
-        { key: "advanced", label: t("extensionCenter.mine.advanced"), onSelect: () => window.dispatchEvent(new CustomEvent("glean:open-settings", { detail: { tab: "extensions" } })) },
+        { key: "advanced", label: t("extensionCenter.mine.advanced"), onSelect: () => pushAppPathState("/apps/manage") },
+        { key: "office", label: "Office 集成", onSelect: () => pushAppPathState("/apps/office") },
       ]} />}
     </div>
     {role.status === "ready" && !isAdmin && <Notice tone="info" icon={Info}>{t("extensionCenter.mine.memberHint")}</Notice>}

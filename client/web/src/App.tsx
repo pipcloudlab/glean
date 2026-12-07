@@ -595,7 +595,6 @@ function AppLayout() {
    */
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<"extensions" | undefined>(undefined);
   useEffect(() => {
     const onOpen = () => setCommandPaletteOpen(true);
     window.addEventListener("glean:open-command-palette", onOpen);
@@ -603,8 +602,7 @@ function AppLayout() {
   }, []);
 
   useEffect(() => {
-    const onOpen = (event: Event) => {
-      setSettingsTab((event as CustomEvent<{ tab?: string } | null>).detail?.tab === "extensions" ? "extensions" : undefined);
+    const onOpen = () => {
       setSettingsOpen(true);
     };
     window.addEventListener("glean:open-settings", onOpen);
@@ -961,7 +959,7 @@ function AppLayout() {
 
       {/* ===== 主内容区 ===== */}
       {state.viewMode === "plugin-apps" ? (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"><MobileTopBar /><PluginApps dashboard={pluginAppRoute.dashboard} discover={pluginAppRoute.discover} studio={pluginAppRoute.studio} studioId={pluginAppRoute.studioId} personalId={pluginAppRoute.personalId} pluginId={pluginAppRoute.pluginId} pageId={pluginAppRoute.pageId} /></div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"><MobileTopBar /><PluginApps dashboard={pluginAppRoute.dashboard} manage={pluginAppRoute.manage} office={pluginAppRoute.office} discover={pluginAppRoute.discover} studio={pluginAppRoute.studio} studioId={pluginAppRoute.studioId} personalId={pluginAppRoute.personalId} pluginId={pluginAppRoute.pluginId} pageId={pluginAppRoute.pageId} /></div>
       ) : state.viewMode === "trash" ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <MobileTopBar />
@@ -1105,7 +1103,7 @@ function AppLayout() {
       <NoteCardTouchSelectionGuard />
 
       <AnimatePresence>
-        {settingsOpen && <SettingsModal defaultTab={settingsTab} onClose={() => setSettingsOpen(false)} />}
+        {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       </AnimatePresence>
 
       {/* 无 UI 的网络探活、离线队列重放与同步后数据刷新 */}

@@ -47,6 +47,7 @@ import { confirm, prompt } from "@/components/ui/confirm";
 import {
   importMarkdownIntoKnowledgeTree,
   importMarkdownZipIntoKnowledgeTree,
+  importOfficeIntoKnowledgeTree,
   importWeChatArticleIntoKnowledgeTree,
   importWordIntoKnowledgeTree,
 } from "@/components/knowledgeTreeImport";
@@ -75,6 +76,15 @@ import {
   type SearchNotebookExclusionStatus,
 } from "@/lib/searchNotebookExclusions";
 import { toast } from "@/lib/toast";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
+import {
+  downloadOfficeDocument,
+  isOfficeNoteType,
+  officeDocTypeFromNoteType,
+  officeExportFormats,
+  officeFormatForDocType,
+  type OfficeFormat,
+} from "@/lib/officeApi";
 import { useApp, useAppActions } from "@/store/AppContext";
 import type { Notebook } from "@/types";
 
@@ -125,11 +135,12 @@ function createChildren(t: TFunction): ContextMenuItem[] {
   ];
 }
 
-function importChildren(): ContextMenuItem[] {
+function importChildren(officeEnabled: boolean): ContextMenuItem[] {
   return [
     { id: "import_markdown", label: "Markdown", icon: <FileCode size={14} /> },
     { id: "import_markdown_zip", label: "Markdown + 附件（ZIP）", icon: <FileArchive size={14} /> },
     { id: "import_word", label: "Word 文档", icon: <FileType2 size={14} /> },
+    ...(officeEnabled ? [{ id: "import_office", label: "在线 Word / Excel / PPT", icon: <Download size={14} /> }] : []),
     { id: "import_url", label: "公众号文章", icon: <Link2 size={14} /> },
   ];
 }
@@ -140,6 +151,7 @@ export function buildKnowledgeTreeNodeMenuItems(
   note: LoadedNote | null,
   searchExclusionStatus: SearchNotebookExclusionStatus | null = null,
   t: TFunction = i18n.t,
+  officeEnabled = false,
 ): ContextMenuItem[] {
   const capabilities = node.access.capabilities;
   const isDocument = node.resourceType === "note";
@@ -214,7 +226,26 @@ export function buildKnowledgeTreeNodeMenuItems(
     if (capabilities.canManageMembers) {
       more.push({ id: "permissions", label: t("note.contextMenu.permissions"), icon: <ShieldCheck size={14} /> });
     }
-    if (capabilities.canDownload) {
+    if (isOfficeNoteType(node.noteType) && capabilities.canDownload) {
+      const docType = officeDocTypeFromNoteType(node.noteType)!;
+      more.push({
+        id: "office_download_original",
+        label: `下载原文件（.${officeFormatForDocType(docType)}）`,
+        icon: <Download size={14} />,
+      });
+      if (officeEnabled) {
+        more.push({
+          id: "office_export_as",
+          label: "导出为",
+          icon: <Download size={14} />,
+          children: officeExportFormats(docType).map((format) => ({
+            id: `office_export_note_${format}`,
+            label: `.${format}`,
+            icon: <Download size={14} />,
+          })),
+        });
+      }
+    } else if (capabilities.canDownload) {
       more.push({ id: "export_note", label: t("noteList.export"), icon: <Download size={14} />, children: exportChildren(t) });
     }
 
@@ -249,7 +280,7 @@ export function buildKnowledgeTreeNodeMenuItems(
   if (capabilities.canCreate) {
     items.push(
       { id: "create", label: "新建", icon: <Plus size={14} />, children: createChildren(t) },
-      { id: "import", label: "导入", icon: <Upload size={14} />, children: importChildren() },
+      { id: "import", label: "导入", icon: <Upload size={14} />, children: importChildren(officeEnabled) },
     );
   }
 
@@ -377,6 +408,7 @@ export default function KnowledgeTreeNodeMenu({
   onNotePatched,
 }: KnowledgeTreeNodeMenuProps) {
   const { t } = useTranslation();
+  const { siteConfig } = useSiteSettings();
   const { state } = useApp();
   const actions = useAppActions();
   const [note, setNote] = useState<LoadedNote | null>(null);
@@ -421,8 +453,8 @@ export default function KnowledgeTreeNodeMenu({
   }, [menu.isOpen, node?.id, node?.resourceId, node?.resourceType, state.notebooks]);
 
   const items = useMemo(
-    () => node ? buildKnowledgeTreeNodeMenuItems(node, note, searchExclusionStatus, t) : [],
-    [node, note, searchExclusionStatus, t],
+    () => node ? buildKnowledgeTreeNodeMenuItems(node, note, searchExclusionStatus, t, siteConfig.officeEnabled) : [],
+    [node, note, searchExclusionStatus, t, siteConfig.officeEnabled],
   );
 
   const openLoadedNote = (value: LoadedNote) => {
@@ -454,6 +486,24 @@ export default function KnowledgeTreeNodeMenu({
     if (!imported) return;
     revealCreatedKnowledgeTreeNote(node.id);
     openLoadedNote(imported);
+    await onReload();
+    actions.refreshNotes();
+    actions.refreshNotebooks();
+  };
+
+  const importOffice = async () => {
+    if (!node) return;
+    const imported = await importOfficeIntoKnowledgeTree({
+      parent: node,
+      nodes,
+      fallbackNotebookId: state.activeNote?.notebookId || state.selectedNotebookId,
+    });
+    if (!imported) return;
+    revealCreatedKnowledgeTreeNote(node.id);
+    if (isOfficeNoteType(imported.noteType)) {
+      const { pushOfficeAppPath } = await import("@/lib/officeDeepLink");
+      pushOfficeAppPath(imported.id);
+    } else openLoadedNote(imported);
     await onReload();
     actions.refreshNotes();
     actions.refreshNotebooks();
@@ -662,6 +712,27 @@ export default function KnowledgeTreeNodeMenu({
     }
   };
 
+  const exportOffice = async (actionId: string) => {
+    if (!node || node.resourceType !== "note") return;
+    const docType = officeDocTypeFromNoteType(node.noteType);
+    if (!docType || !node.access.capabilities.canDownload) return;
+    const currentFormat = officeFormatForDocType(docType);
+    const format: OfficeFormat = actionId === "office_download_original"
+      ? currentFormat
+      : actionId.slice("office_export_note_".length) as OfficeFormat;
+    if (!officeExportFormats(docType).includes(format)) return;
+    const converting = format !== currentFormat;
+    const toastId = toast.info(converting ? `正在转换并导出 .${format}…` : "正在下载原始文件…", 0);
+    try {
+      await downloadOfficeDocument(node.resourceId, node.title, format);
+      toast.dismiss(toastId);
+      toast.success("下载完成");
+    } catch (error) {
+      toast.dismiss(toastId);
+      throw error;
+    }
+  };
+
   const refreshSearchExclusionStatus = async () => {
     if (!node || node.resourceType !== "notebook") return;
     const response = await listSearchNotebookExclusions();
@@ -687,6 +758,7 @@ export default function KnowledgeTreeNodeMenu({
       "import_markdown",
       "import_markdown_zip",
       "import_word",
+      "import_office",
       "import_url",
       "export_folder",
       "delete",
@@ -697,6 +769,9 @@ export default function KnowledgeTreeNodeMenu({
     }
     try {
       switch (actionId) {
+        case "office_download_original":
+          await exportOffice(actionId);
+          break;
         case "open": await onOpen(node); break;
         case "split_right": onSplit(node, "right"); break;
         case "split_down": onSplit(node, "down"); break;
@@ -708,6 +783,7 @@ export default function KnowledgeTreeNodeMenu({
         case "import_markdown": await importMarkdown(); break;
         case "import_markdown_zip": await importMarkdownZip(); break;
         case "import_word": await importWord(); break;
+        case "import_office": await importOffice(); break;
         case "import_url": await importUrl(); break;
         case "toggle_pin": await patchNote({ isPinned: note?.isPinned === 1 ? 0 : 1 }); break;
         case "toggle_favorite": await patchNote({ isFavorite: note?.isFavorite === 1 ? 0 : 1 }); break;
@@ -742,7 +818,8 @@ export default function KnowledgeTreeNodeMenu({
         }
         case "export_folder": await exportFolder(); break;
         default:
-          if (actionId.startsWith("export_note_")) await exportNote(actionId);
+          if (actionId.startsWith("office_export_note_")) await exportOffice(actionId);
+          else if (actionId.startsWith("export_note_")) await exportNote(actionId);
           break;
       }
     } catch (error: any) {

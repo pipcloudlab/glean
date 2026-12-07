@@ -153,7 +153,8 @@ export function createKnowledgeChild(input: {
   noteId?: string;
   contentFormat?: "plaintext";
   sheetData?: unknown;
-  officeDocType?: "word" | "excel";
+  officeDocType?: "word" | "excel" | "powerpoint";
+  officeSourceFormat?: "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx";
   db?: Database.Database;
 }): KnowledgeTreeNode {
   if (input.parentId !== null) {

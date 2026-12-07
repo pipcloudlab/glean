@@ -11,6 +11,7 @@ import { logSyncWarn } from "./log";
 import { classifyApplyFailure, redactEntityId, structureFailureMessage } from "./diagnostics";
 import { applyNotebookUpserts, withNotebookLive } from "./notebookApply";
 import { normalizeNoteThemeId } from "../lib/noteThemeId";
+import { isOfficeNoteType } from "../lib/officeNoteTypes.js";
 import { normalizeDiaryFileAttachments } from "../lib/diary-file-attachments";
 import { registerRemoteAttachment } from './attachments';
 import { getActiveProfile } from './profile';
@@ -205,10 +206,10 @@ function applyNoteLocal(db: Database.Database, item: RemoteEntityPayload, option
   const hasThemeId = Object.prototype.hasOwnProperty.call(p, "themeId");
   const write = () => withEncryptedBlockWrite(db, item.entityId, str(p.content, "{}"), str(p.contentFormat, "richtext"), () => db.prepare(`
     INSERT INTO notes (
-      id, userId, notebookId, workspaceId, title, content, contentText, contentFormat,
+      id, userId, notebookId, workspaceId, title, content, contentText, contentFormat, note_type,
       isPinned, isFavorite, isLocked, isArchived, isTrashed, trashedAt,
       themeId, version, sortOrder, createdAt, updatedAt
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
               COALESCE(?, datetime('now')), datetime('now'))
     ON CONFLICT(id) DO UPDATE SET
       notebookId = excluded.notebookId,
@@ -216,6 +217,7 @@ function applyNoteLocal(db: Database.Database, item: RemoteEntityPayload, option
       content = excluded.content,
       contentText = excluded.contentText,
       contentFormat = excluded.contentFormat,
+      note_type = CASE WHEN ? THEN excluded.note_type ELSE notes.note_type END,
       isPinned = excluded.isPinned,
       isFavorite = excluded.isFavorite,
       isLocked = excluded.isLocked,
@@ -235,6 +237,7 @@ function applyNoteLocal(db: Database.Database, item: RemoteEntityPayload, option
     str(p.content, "{}"),
     str(p.contentText),
     str(p.contentFormat, "richtext"),
+    isOfficeNoteType(p.noteType) ? p.noteType : "normal",
     bit(p.isPinned),
     bit(p.isFavorite),
     bit(p.isLocked),
@@ -245,6 +248,7 @@ function applyNoteLocal(db: Database.Database, item: RemoteEntityPayload, option
     Math.max(1, num(p.version, 1)),
     num(p.sortOrder),
     p.createdAt ?? null,
+    isOfficeNoteType(p.noteType) ? 1 : 0,
     hasThemeId ? 1 : 0,
   ), p.encryptedBlocksVersion);
   // 新笔记或换了目录的笔记，若目标目录已删除（已删子树里的笔记），要让目录临时可用，

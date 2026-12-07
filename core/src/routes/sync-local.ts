@@ -823,11 +823,18 @@ app.post("/scopes/:scopeKey/copy-to-personal", (c) => {
     return c.json({ error: "仅撤权后的本地副本需要恢复", code: "INVALID_PAYLOAD" }, 409);
   }
   const userId = c.req.header("X-User-Id") as string;
-  return c.json({
-    scopeKey,
-    copied: copyWorkspaceScopeToPersonal(db, scope.workspaceId, userId),
-    message: "已复制到个人空间，原工作区本地副本仍保留。",
-  });
+  try {
+    return c.json({
+      scopeKey,
+      copied: copyWorkspaceScopeToPersonal(db, scope.workspaceId, userId),
+      message: "已复制到个人空间，原工作区本地副本仍保留。",
+    });
+  } catch (error) {
+    if ((error as Error).message.startsWith("OFFICE_WORKSPACE_COPY_UNSUPPORTED")) {
+      return c.json({ error: (error as Error).message, code: "OFFICE_WORKSPACE_COPY_UNSUPPORTED" }, 400);
+    }
+    throw error;
+  }
 });
 
 // ---------------------------------------------------------------------------

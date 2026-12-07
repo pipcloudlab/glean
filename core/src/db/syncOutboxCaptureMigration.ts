@@ -232,6 +232,7 @@ export function installSyncOutboxCaptureTriggers(db: Parameters<Migration["up"]>
       'content', ${ref}.content,
       'contentText', ${ref}.contentText,
       'contentFormat', ${ref}.contentFormat,
+      'noteType', ${ref}.note_type,
       'isPinned', ${ref}.isPinned,
       'isFavorite', ${ref}.isFavorite,
       'isLocked', ${ref}.isLocked,

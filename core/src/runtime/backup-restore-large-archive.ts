@@ -49,6 +49,7 @@ interface FullBackupMeta {
   files?: {
     attachments?: { count?: number; bytes?: number };
     fonts?: { count?: number; bytes?: number };
+    office?: { count?: number; bytes?: number };
     plugins?: { count?: number; bytes?: number };
   };
 }
@@ -378,6 +379,7 @@ async function buildDryRun(
           files: {
             attachments: meta.files?.attachments?.count ?? 0,
             fonts: meta.files?.fonts?.count ?? 0,
+            office: meta.files?.office?.count ?? 0,
             plugins: meta.files?.plugins?.count ?? 0,
           },
           schemaVersion: meta.schemaVersion ?? 1,
@@ -412,6 +414,8 @@ async function restoreZipStreaming(
   const stagingRoot = path.join(manager.dataDir, `.glean-restore-staging-${restoreId}`);
   const stagedAttachments = path.join(stagingRoot, "attachments");
   const stagedFonts = path.join(stagingRoot, "fonts");
+  const hasOfficeLayout = directory.files.some((entry) => normalizeZipPath(entry.path).startsWith("office/"));
+  const stagedOffice = path.join(stagingRoot, "office");
   const hasInstalledLayout = directory.files.some((entry) => normalizeZipPath(entry.path).startsWith("plugins/installed/"));
   const stagedPlugins = path.join(stagingRoot, hasInstalledLayout ? "plugins-installed" : "plugins-legacy");
   const stagedSecret = path.join(stagingRoot, ".jwt_secret");
@@ -430,8 +434,18 @@ async function restoreZipStreaming(
 
     const attachmentCount = await extractDirectoryStreaming(directory, "attachments", stagedAttachments);
     const fontCount = await extractDirectoryStreaming(directory, "fonts", stagedFonts);
+    const officeCount = hasOfficeLayout ? await extractDirectoryStreaming(directory, "office", stagedOffice) : 0;
     const pluginCount = await extractDirectoryStreaming(directory, hasInstalledLayout ? "plugins/installed" : "plugins", stagedPlugins);
     attachmentAudit = verifyStagedAttachmentStats(stagedAttachments, attachmentAudit);
+    if (hasOfficeLayout) {
+      const { verifyOfficeStagedFiles } = await import("../services/officeBackupAudit.js");
+      const auditDb = new Database(tmpDb, { readonly: true });
+      try {
+        verifyOfficeStagedFiles(auditDb, stagedOffice);
+      } finally {
+        auditDb.close();
+      }
+    }
 
     const secretEntry = findZipEntry(directory, ".jwt_secret");
     if (secretEntry) {
@@ -457,6 +471,7 @@ async function restoreZipStreaming(
       await replaceDirectoriesFromStagingSafe([
         { stagedDir: stagedAttachments, destDir: path.join(manager.dataDir, "attachments") },
         { stagedDir: stagedFonts, destDir: path.join(manager.dataDir, "fonts") },
+        ...(hasOfficeLayout ? [{ stagedDir: stagedOffice, destDir: path.join(manager.dataDir, "office") }] : []),
         { stagedDir: stagedPlugins, destDir: hasInstalledLayout ? path.join(manager.dataDir, "plugins", "installed") : path.join(manager.dataDir, "plugins") },
       ], restoreId, async () => {
         const health = await probeAttachmentStorage();

@@ -103,6 +103,41 @@ test("pure helpers rewrite attachment urls and note links", () => {
   assert.equal(rewritten.externalNoteLinkCount, 1);
 });
 
+test("整簿复制在创建任何笔记本/附件前阻断 Office 笔记", () => {
+  seedUsersAndWorkspaces();
+  seedPersonalNotebookTree();
+  const db = getDb();
+  db.prepare("UPDATE notes SET note_type='office-word' WHERE id=?").run("22222222-2222-2222-2222-222222222222");
+  const before = {
+    notebooks: (db.prepare("SELECT COUNT(*) AS n FROM notebooks").get() as any).n,
+    notes: (db.prepare("SELECT COUNT(*) AS n FROM notes").get() as any).n,
+  };
+  assert.throws(
+    () => copy(),
+    (err: any) => err instanceof WorkspaceNotebookTransferError
+      && err.status === 409
+      && err.code === "OFFICE_NOTE_TRANSFER_UNSUPPORTED"
+      && String(err.message).includes("22222222-2222-2222-2222-222222222222"),
+  );
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM notebooks").get() as any).n, before.notebooks);
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM notes").get() as any).n, before.notes);
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM notes WHERE note_type='normal'").get() as any).n, 1);
+  assert.deepEqual(before, { notebooks: 2, notes: 2 });
+});
+
+test("contentFormat=office 即使 noteType=normal 也阻断整簿复制", () => {
+  seedUsersAndWorkspaces();
+  seedPersonalNotebookTree();
+  const db = getDb();
+  db.prepare("UPDATE notes SET note_type='normal', contentFormat='office' WHERE id=?").run("22222222-2222-2222-2222-222222222222");
+  assert.throws(
+    () => copy(),
+    (err: any) => err.code === "OFFICE_NOTE_TRANSFER_UNSUPPORTED" && String(err.message).includes("22222222-2222-2222-2222-222222222222"),
+  );
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM notebooks").get() as any).n, 2);
+  assert.equal((db.prepare("SELECT COUNT(*) AS n FROM notes").get() as any).n, 2);
+});
+
 test("mode move is rejected", () => {
   seedUsersAndWorkspaces();
   seedPersonalNotebookTree();

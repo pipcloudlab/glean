@@ -139,7 +139,7 @@ export default function PluginSettingsTab({ isAdmin }: { isAdmin: boolean }) {
   const [newSourceKeyId, setNewSourceKeyId] = useState("");
   const [newSourcePublicKey, setNewSourcePublicKey] = useState("");
   const [updates, setUpdates] = useState<PluginUpdate[]>([]);
-  const [updateSource, setUpdateSource] = useState("official-v2");
+  const [updateSource, setUpdateSource] = useState("glean-lab-v2");
   const inputRef = useRef<HTMLInputElement>(null);
   const refresh = useCallback(async () => { setPlugins(await pluginApi.list()); setLoading(false); }, []);
   useEffect(() => { void refresh().catch(() => setLoading(false)); if (isAdmin) void pluginApi.getDeveloperMode().then((value) => { setDeveloperMode(value.enabled); setDeveloperModeAvailable(value.available); }).catch(() => {}); }, [isAdmin, refresh]);

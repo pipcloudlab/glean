@@ -56,8 +56,8 @@ import icloudRouter from "./routes/icloud";
 import mindmapsRouter from "./routes/mindmaps";
 import mindmapFoldersRouter from "./routes/mindmap-folders";
 import sheetsRouter from "./routes/sheets";
-import officeRouter, { handleOfficeFile, handleOfficeCallback } from "./routes/office";
-import { getOnlyOfficeServerUrl } from "./services/officeDocuments.js";
+import officeRouter, { handleOfficeFile, handleOfficeCallback, handleOfficeConversionSource } from "./routes/office";
+import { getOnlyOfficeServerUrl, isOfficeFeatureUsable } from "./services/officeDocuments.js";
 import diaryRouter, { handleDownloadDiaryImage } from "./routes/diary";
 import journalsRouter from "./routes/journals";
 import urlImportRouter from "./routes/url-import";
@@ -428,8 +428,8 @@ app.get("/api/settings", (c) => {
     web_ui_enabled: "true",
     // 客户端据此决定是否显示 AI 对话归档入口；默认开启，管理员关闭后才隐藏。
     feature_ai_memory_enabled: "true",
-    // 在线 Office（OnlyOffice）是否已配置；未配置时客户端隐藏新建入口。
-    feature_office_enabled: getOnlyOfficeServerUrl() ? "true" : "false",
+    // 在线 Office 新建/导入总开关：必须同时满足已配置 Document Server 与管理员启用。
+    feature_office_enabled: isOfficeFeatureUsable() ? "true" : "false",
   };
   for (const row of rows) {
     result[row.key] = row.value;
@@ -497,6 +497,7 @@ app.get("/api/diary/attachments/:id", handleDownloadDiaryImage);
 // OnlyOffice Document Server 不携带 Glean JWT：文件下载与保存回调在 JWT 中间件之前注册，
 // 由签名 URL（noteId + 过期时间 + HMAC）自行鉴权。编辑器配置接口仍需 JWT。
 app.get("/api/office/file/:noteId", handleOfficeFile);
+app.get("/api/office/conversion-source/:conversionId", handleOfficeConversionSource);
 app.post("/api/office/callback/:noteId", handleOfficeCallback);
 
 // 高熵 capability token + 可选 HMAC，自身完成鉴权；外部系统不会携带 Glean JWT。

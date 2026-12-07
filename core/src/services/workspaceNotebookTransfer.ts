@@ -46,6 +46,7 @@ interface NoteRow {
   content: string | null;
   contentText: string | null;
   contentFormat: string | null;
+  noteType?: string | null;
   isPinned: number;
   sortOrder: number;
 }
@@ -247,6 +248,31 @@ export function copyPersonalNotebookToWorkspace(input: CopyPersonalNotebookInput
       }
 
       const notebookTree = collectNotebookTree(db, source);
+      const oldNotebookIds = notebookTree.map((nb) => nb.id);
+      const notebookPlaceholders = oldNotebookIds.map(() => "?").join(",");
+      const sourceNotes = oldNotebookIds.length
+        ? db
+            .prepare(
+              `SELECT id, userId, workspaceId, notebookId, title, content, contentText, contentFormat,
+                      note_type AS noteType, isPinned, sortOrder
+                 FROM notes
+                WHERE notebookId IN (${notebookPlaceholders})
+                  AND userId = ?
+                  AND workspaceId IS NULL
+                  AND isTrashed = 0`,
+            )
+            .all(...oldNotebookIds, actorUserId) as NoteRow[]
+        : [];
+      const officeNote = sourceNotes.find((note) => note.noteType?.startsWith("office-") || note.contentFormat === "office");
+      if (officeNote) {
+        // 必须在创建笔记本、复制附件/文件之前阻断，避免回滚文件系统留下半成品。
+        fail(
+          409,
+          "OFFICE_NOTE_TRANSFER_UNSUPPORTED",
+          `Office 文档暂不支持整簿复制到团队空间，请先下载后重新导入: ${officeNote.id}`,
+        );
+      }
+
       const notebookIdMap = new Map<string, string>();
       const noteIdMap = new Map<string, string>();
       const attachmentIdMap = new Map<string, string>();
@@ -276,21 +302,6 @@ export function copyPersonalNotebookToWorkspace(input: CopyPersonalNotebookInput
           nb.isExpanded ?? 1,
         );
       }
-
-      const oldNotebookIds = notebookTree.map((nb) => nb.id);
-      const notebookPlaceholders = oldNotebookIds.map(() => "?").join(",");
-      const sourceNotes = oldNotebookIds.length
-        ? db
-            .prepare(
-              `SELECT id, userId, workspaceId, notebookId, title, content, contentText, contentFormat, isPinned, sortOrder
-                 FROM notes
-                WHERE notebookId IN (${notebookPlaceholders})
-                  AND userId = ?
-                  AND workspaceId IS NULL
-                  AND isTrashed = 0`,
-            )
-            .all(...oldNotebookIds, actorUserId) as NoteRow[]
-        : [];
 
       for (const note of sourceNotes) {
         noteIdMap.set(note.id.toLowerCase(), uuid());

@@ -18,6 +18,7 @@
   "dependencies": {
     "@hono/node-server": "^1.13.7",
     "@mozilla/readability": "^0.6.0",
+    "@xmldom/xmldom": "^0.8.11",
     "@types/ws": "^8.18.1",
     "archiver": "^7.0.1",
     "bcryptjs": "^3.0.3",

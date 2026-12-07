@@ -70,12 +70,14 @@ function seedNote(input: {
   content?: string;
   version?: number;
   locked?: boolean;
+  noteType?: string;
+  contentFormat?: string;
 }) {
   db.prepare(`
     INSERT INTO notes (
       id, userId, workspaceId, notebookId, title, content, contentText,
-      contentFormat, version, isLocked
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'tiptap', ?, ?)
+      contentFormat, note_type, version, isLocked
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     input.id,
     input.userId,
@@ -84,6 +86,8 @@ function seedNote(input: {
     input.title || input.id,
     input.content || JSON.stringify({ type: "doc", content: [] }),
     input.title || input.id,
+    input.contentFormat || "tiptap",
+    input.noteType || "normal",
     input.version || 1,
     input.locked ? 1 : 0,
   );
@@ -103,9 +107,52 @@ function seedAttachment(noteId: string, userId: string, workspaceId: string | nu
 
 beforeEach(resetDb);
 
+test("Office 笔记跨空间复制/移动在预检和执行前被明确阻断，不产生 normal 损坏副本", async () => {
+  seedUser("u1");
+  seedWorkspace("w1", "u1");
+  seedNotebook("p", "u1", null);
+  seedNotebook("team", "u1", "w1");
+  seedNote({ id: NOTE_ONE, userId: "u1", workspaceId: null, notebookId: "p", noteType: "office-excel" });
+
+  for (const mode of ["copy", "move"] as const) {
+    const request = {
+      actorUserId: "u1",
+      sourceNoteIds: [NOTE_ONE],
+      targetWorkspaceId: "w1",
+      targetNotebookId: "team",
+      mode,
+    } as const;
+    const preview = await previewNoteTransfer(request);
+    assert.equal(preview.canExecute, false);
+    assert.ok(preview.blockers.some((item) => item.code === "OFFICE_NOTE_TRANSFER_UNSUPPORTED" && item.noteId === NOTE_ONE));
+    await assert.rejects(
+      () => executeNoteTransfer(request),
+      (error: any) => error instanceof NoteTransferError && error.code === "OFFICE_NOTE_TRANSFER_UNSUPPORTED",
+    );
+  }
+  const count = (db.prepare("SELECT COUNT(*) AS n FROM notes").get() as any).n;
+  assert.equal(count, 1, "阻断后不得复制或移动源笔记");
+});
+
 after(() => {
   closeDb();
   fs.rmSync(tempDir, { recursive: true, force: true });
+});
+
+test("contentFormat=office 即使 noteType=normal 也阻断批量转移", async () => {
+  seedUser("u1");
+  seedWorkspace("w1", "u1");
+  seedNotebook("p", "u1", null);
+  seedNotebook("team", "u1", "w1");
+  seedNote({ id: NOTE_ONE, userId: "u1", workspaceId: null, notebookId: "p", noteType: "normal", contentFormat: "office" });
+  const request = { actorUserId: "u1", sourceNoteIds: [NOTE_ONE], targetWorkspaceId: "w1", targetNotebookId: "team", mode: "copy" } as const;
+  const preview = await previewNoteTransfer(request);
+  assert.equal(preview.canExecute, false);
+  assert.ok(preview.blockers.some((item) => item.code === "OFFICE_NOTE_TRANSFER_UNSUPPORTED"));
+  await assert.rejects(
+    () => executeNoteTransfer(request),
+    (error: any) => error instanceof NoteTransferError && error.code === "OFFICE_NOTE_TRANSFER_UNSUPPORTED",
+  );
 });
 
 test("preview rejects a mixed-source batch", async () => {

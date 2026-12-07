@@ -486,7 +486,7 @@ function snapshotPage(
     case "note":
       return map(db.prepare(`
         SELECT id, userId, notebookId, title, content, contentText, contentFormat,
-               isPinned, isFavorite, isLocked, isArchived, isTrashed, trashedAt,
+               note_type AS noteType, isPinned, isFavorite, isLocked, isArchived, isTrashed, trashedAt,
                themeId, version, sortOrder, createdAt, updatedAt, workspaceId
         FROM notes WHERE workspaceId IS ? AND (? IS NOT NULL OR userId = ?) AND id > ?
         ORDER BY id ASC LIMIT ?
@@ -894,9 +894,10 @@ app.post("/push", async (c) => {
             AND (? IS NOT NULL OR userId=?)`).get(
             parsed.entityId,scope.workspaceId,scope.workspaceId,userId,
           ) as Record<string,unknown> | undefined;
-          if (parsed.entityType === "note" && typeof serverPayload?.version === "number") {
-            serverVersion=serverPayload.version;
-            serverPayload = withEncryptedBlocksSupport(serverPayload);
+          if (parsed.entityType === "note" && serverPayload) {
+            if (typeof serverPayload.version === "number") serverVersion=serverPayload.version;
+            const { note_type: legacyNoteType, ...noteFields } = serverPayload;
+            serverPayload = withEncryptedBlocksSupport({ ...noteFields, noteType: legacyNoteType ?? "normal" });
           } else if (parsed.entityType === "note" && !serverPayload) {
             serverPayload = { id: parsed.entityId, __delete: true };
           }

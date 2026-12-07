@@ -115,7 +115,40 @@ for (const historical of histories) {
         try {
           assert.equal((db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get() as { version: number }).version, CURRENT_SCHEMA_VERSION);
           assert.deepEqual(db.prepare("SELECT id,title,content,version FROM notes WHERE id=?").get(receipt.existing.id), receipt.existing);
-          for (const original of receipt.originalOutbox) assert.deepEqual(db.prepare("SELECT mutationId,entityType,entityId,payload,baseVersion FROM sync_outbox WHERE mutationId=?").get(original.mutationId), original);
+          for (const original of receipt.originalOutbox) {
+            const current = db.prepare("SELECT mutationId,entityType,entityId,payload,baseVersion FROM sync_outbox WHERE mutationId=?").get(original.mutationId) as typeof original;
+            assert.ok(current, `升级必须保留 Outbox mutation ${original.mutationId}`);
+            let before: any;
+            let after: any;
+            try {
+              before = original.payload === null ? null : JSON.parse(original.payload);
+              after = current.payload === null ? null : JSON.parse(current.payload);
+            } catch {
+              assert.deepEqual(current, original, "非法 JSON 或损坏 payload 必须原样保留");
+              continue;
+            }
+            if (before && after && typeof before === "object" && typeof after === "object") {
+              // 只剔除“升级前不存在、由 v151 新增”的两个允许字段；已有值变化仍会失败。
+              if (!Object.prototype.hasOwnProperty.call(before, "noteType")
+                && Object.prototype.hasOwnProperty.call(after, "noteType")) {
+                const noteType = (db.prepare("SELECT note_type FROM notes WHERE id=?").get(original.entityId) as { note_type?: string } | undefined)?.note_type || "normal";
+                assert.equal(after.noteType, noteType, "回填值必须来自笔记当前类型");
+                delete after.noteType;
+              }
+              const beforeRecoveryNote = before._deletionRecovery?.note;
+              const afterRecoveryNote = after._deletionRecovery?.note;
+              if (beforeRecoveryNote && afterRecoveryNote
+                && !Object.prototype.hasOwnProperty.call(beforeRecoveryNote, "noteType")
+                && Object.prototype.hasOwnProperty.call(afterRecoveryNote, "noteType")) {
+                const recoveryNoteId = original.entityId;
+                const recoveryType = (db.prepare("SELECT note_type FROM notes WHERE id=?").get(recoveryNoteId) as { note_type?: string } | undefined)?.note_type || "normal";
+                assert.equal(afterRecoveryNote.noteType, recoveryType, "嵌套回填值必须来自笔记当前类型");
+                delete afterRecoveryNote.noteType;
+              }
+            }
+            assert.deepEqual({ ...current, payload: after }, { ...original, payload: before },
+              "除 v151 noteType 回填外，Outbox 原文语义及 mutation 字段不得变化");
+          }
           for (const original of receipt.importedIds) assert.ok(db.prepare("SELECT 1 FROM notes WHERE id=? AND isTrashed=0").get(original.targetNoteId));
           const imported = (db.prepare("SELECT COUNT(*) AS n FROM migration_items WHERE jobId=? AND status='IMPORTED'").get(receipt.recoveryJobId) as { n: number }).n;
           assert.equal(imported, historical.mode === "p0" ? 30 : 1);

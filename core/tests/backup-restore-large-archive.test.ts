@@ -37,7 +37,7 @@ function resetDb(marker: string): void {
 
 function resetFiles(): void {
   fs.mkdirSync(backupDir, { recursive: true });
-  for (const name of ["attachments", "fonts", "plugins"]) {
+  for (const name of ["attachments", "fonts", "plugins", "office"]) {
     const dir = path.join(tmpDir, name);
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
@@ -54,8 +54,15 @@ function readMarker(): string | undefined {
 
 async function writeFullBackup(
   filename: string,
-  options: { metaAttachmentCount?: number; invalidObjectStorageConfig?: boolean } = {},
+  options: { metaAttachmentCount?: number; invalidObjectStorageConfig?: boolean; office?: "valid" | "missing" } = {},
 ): Promise<string> {
+  if (options.office) {
+    const live = getDb();
+    live.prepare("INSERT OR REPLACE INTO notebooks (id,userId,name) VALUES ('office-restore-nb',?,'Office')").run(userId);
+    live.prepare(`INSERT OR REPLACE INTO notes
+      (id,userId,notebookId,title,content,contentText,contentFormat,note_type)
+      VALUES ('office-restore-note',?,'office-restore-nb','Office','','','office','office-word')`).run(userId);
+  }
   const snapshot = path.join(backupDir, `snapshot-${crypto.randomUUID()}.db`);
   await getDb().backup(snapshot);
   const snapshotDb = new Database(snapshot);
@@ -63,6 +70,11 @@ async function writeFullBackup(
     assert.equal(loadSqliteVec(snapshotDb).loaded, true);
     snapshotDb.prepare("INSERT OR REPLACE INTO system_settings (key, value) VALUES (?, ?)")
       .run(markerKey, "backup");
+    if (options.office) {
+      snapshotDb.prepare(`INSERT OR REPLACE INTO office_documents
+        (noteId,userId,docType,filePath,revision) VALUES ('office-restore-note',?,'word','office/office-restore-note.docx',1)`)
+        .run(userId);
+    }
     if (options.invalidObjectStorageConfig) {
       snapshotDb.prepare("INSERT OR REPLACE INTO system_settings (key, value) VALUES (?, ?)")
         .run("attachmentStorage:config", JSON.stringify({
@@ -89,12 +101,19 @@ async function writeFullBackup(
       attachments: { count: options.metaAttachmentCount ?? 1, bytes: 3 },
       fonts: { count: 1, bytes: 3 },
       plugins: { count: 1, bytes: 3 },
+      ...(options.office ? { office: { count: options.office === "valid" ? 1 : 0, bytes: 6 } } : {}),
     },
   }));
   zip.file("db.sqlite", fs.readFileSync(snapshot));
   zip.folder("attachments")?.file("new.txt", "new");
   zip.folder("fonts")?.file("new.txt", "new");
   zip.folder("plugins")?.file("new.txt", "new");
+  if (options.office === "valid") {
+    zip.folder("office")?.file("office-restore-note.docx", "PK-office");
+  } else if (options.office === "missing") {
+    // 保留 office/ 布局但缺元数据指向的主文件，必须触发恢复审计。
+    zip.folder("office");
+  }
   zip.file(".jwt_secret", "new-secret");
 
   const target = path.join(backupDir, filename);
@@ -153,6 +172,27 @@ test("full ZIP dry-run and restore never read the whole archive into a Buffer", 
   }
 });
 
+
+test("Office 完整备份恢复主文件字节一致，缺文件时不替换现有库和目录", async () => {
+  const validName = "office-valid-full.zip";
+  await writeFullBackup(validName, { office: "valid" });
+  const valid = await manager.restoreFromBackup(validName, { dryRun: false });
+  assert.equal(valid.success, true, valid.error);
+  const officeFile = path.join(tmpDir, "office", "office-restore-note.docx");
+  assert.equal(fs.readFileSync(officeFile, "utf8"), "PK-office");
+  assert.equal(fs.existsSync(path.join(tmpDir, "office", "old.txt")), false);
+  assert.equal(readMarker(), "backup");
+
+  resetFiles();
+  resetDb("current-after-valid");
+  const brokenName = "office-missing-full.zip";
+  await writeFullBackup(brokenName, { office: "missing" });
+  const broken = await manager.restoreFromBackup(brokenName, { dryRun: false });
+  assert.equal(broken.success, false);
+  assert.match(broken.error || "", /缺少主文件/);
+  assert.equal(readMarker(), "current-after-valid");
+  assert.equal(fs.readFileSync(path.join(tmpDir, "office", "old.txt"), "utf8"), "old-office");
+});
 
 test("full ZIP with vec0 virtual table survives preview, restore and reconnect", async () => {
   const live = getDb();

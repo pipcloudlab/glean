@@ -1,3 +1,5 @@
+import { officeDocTypeForCreateKind, type OfficeDocType } from "@/lib/officeApi";
+
 export type KnowledgeTreeInlineCreateKind =
   | "folder"
   | "note"
@@ -6,7 +8,8 @@ export type KnowledgeTreeInlineCreateKind =
   | "mindmap"
   | "sheet"
   | "office-word"
-  | "office-excel";
+  | "office-excel"
+  | "office-powerpoint";
 
 export type KnowledgeTreeCreateNodeType =
   | "folder"
@@ -25,21 +28,21 @@ export interface KnowledgeTreeInlineDraft {
   error: string | null;
 }
 
-export function isOfficeCreateKind(kind: KnowledgeTreeInlineCreateKind): boolean {
-  return kind === "office-word" || kind === "office-excel";
+type OfficeCreateKind = "office-word" | "office-excel" | "office-powerpoint";
+
+export function isOfficeCreateKind(kind: KnowledgeTreeInlineCreateKind): kind is OfficeCreateKind {
+  return officeDocTypeForCreateKind(kind) !== undefined;
 }
 
-/** 新建菜单 kind → 后端 nodeType（Office 两种类型共用一个 nodeType，另带 docType）。 */
+/** 新建菜单 kind → 后端 nodeType（三类 Office 共用 nodeType，另带 docType）。 */
 export function knowledgeNodeTypeForKind(kind: KnowledgeTreeInlineCreateKind): KnowledgeTreeCreateNodeType {
   if (kind === "plaintext") return "note";
-  if (kind === "office-word" || kind === "office-excel") return "office";
+  if (isOfficeCreateKind(kind)) return "office";
   return kind;
 }
 
-export function officeDocTypeForKind(kind: KnowledgeTreeInlineCreateKind): "word" | "excel" | undefined {
-  if (kind === "office-word") return "word";
-  if (kind === "office-excel") return "excel";
-  return undefined;
+export function officeDocTypeForKind(kind: KnowledgeTreeInlineCreateKind): OfficeDocType | undefined {
+  return officeDocTypeForCreateKind(kind);
 }
 
 export function defaultInlineCreateTitle(kind: KnowledgeTreeInlineCreateKind): string {
@@ -50,6 +53,7 @@ export function defaultInlineCreateTitle(kind: KnowledgeTreeInlineCreateKind): s
   if (kind === "sheet") return "无标题表格";
   if (kind === "office-word") return "未命名 Word 文档";
   if (kind === "office-excel") return "未命名 Excel 表格";
+  if (kind === "office-powerpoint") return "未命名 PowerPoint 演示文稿";
   return "未命名文档";
 }
 

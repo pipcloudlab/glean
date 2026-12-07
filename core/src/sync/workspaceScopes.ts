@@ -222,6 +222,11 @@ export function copyWorkspaceScopeToPersonal(
   const tagMap = new Map<string, string>();
   const taskMap = new Map<string, string>();
   const run = db.transaction(() => {
+    const officeNote = db.prepare("SELECT id FROM notes WHERE workspaceId = ? AND (note_type LIKE 'office-%' OR contentFormat = 'office') LIMIT 1")
+      .get(workspaceId) as { id: string } | undefined;
+    if (officeNote) {
+      throw new Error(`OFFICE_WORKSPACE_COPY_UNSUPPORTED: 工作区含 Office 文档 ${officeNote.id}，请先下载原文件后在个人空间重新导入`);
+    }
     const notebooks = db.prepare("SELECT * FROM notebooks WHERE workspaceId = ? ORDER BY parentId IS NOT NULL, createdAt")
       .all(workspaceId) as Array<Record<string, unknown>>;
     for (const row of notebooks) notebookMap.set(String(row.id), randomUUID());

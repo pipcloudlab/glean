@@ -28,6 +28,7 @@ import {
   Table2,
   FileSpreadsheet,
   FileType2,
+  Presentation,
 } from "lucide-react";
 
 import AttachmentDetailDrawer from "@/components/attachmentDetail/AttachmentDetailDrawer";
@@ -51,8 +52,10 @@ import {
 import {
   importMarkdownIntoKnowledgeTree,
   importMarkdownZipIntoKnowledgeTree,
+  importOfficeIntoKnowledgeTree,
   importWeChatArticleIntoKnowledgeTree,
   importWordIntoKnowledgeTree,
+  type KnowledgeTreeImportKind,
 } from "@/components/knowledgeTreeImport";
 import { choose, confirm, prompt } from "@/components/ui/confirm";
 import { useContextMenu } from "@/hooks/useContextMenu";
@@ -65,6 +68,7 @@ import { formatKnowledgeTreeUpdatedAt } from "@/lib/noteListTime";
 import { getCurrentMindMapAppId, pushMindMapAppPath, subscribeMindMapAppPath } from "@/lib/mindMapDeepLink";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import { pushOfficeAppPath } from "@/lib/officeDeepLink";
+import { isOfficeNoteType } from "@/lib/officeApi";
 import { markNewNoteForImmediateEdit } from "@/lib/newNoteImmediateEdit";
 import { pluginApi } from "@/lib/pluginApi";
 import { noteTemplatesApi } from "@/lib/noteTemplatesApi";
@@ -161,6 +165,7 @@ function nodeIcon(node: KnowledgeTreeNode) {
   if (node.noteType === "sheet") return <Table2 data-knowledge-tree-icon="" size={18} className="shrink-0 text-sky-500" />;
   if (node.noteType === "office-word") return <FileType2 data-knowledge-tree-icon="" size={18} className="shrink-0 text-sky-500" />;
   if (node.noteType === "office-excel") return <FileSpreadsheet data-knowledge-tree-icon="" size={18} className="shrink-0 text-emerald-500" />;
+  if (node.noteType === "office-powerpoint") return <Presentation data-knowledge-tree-icon="" size={18} className="shrink-0 text-orange-500" />;
   return <FileText data-knowledge-tree-icon="" size={18} className="shrink-0 text-accent-primary" />;
 }
 
@@ -656,7 +661,7 @@ export default function MobileKnowledgeTreePanel({
       if (variant === "mobile") actions.setMobileSidebar(false);
       return;
     }
-    if (node.noteType === "office-word" || node.noteType === "office-excel") {
+    if (isOfficeNoteType(node.noteType)) {
       pushOfficeAppPath(node.resourceId);
       if (variant === "mobile") actions.setMobileSidebar(false);
       return;
@@ -813,7 +818,7 @@ export default function MobileKnowledgeTreePanel({
 
   const importIntoTree = useCallback(async (
     targetParentId: string | null,
-    kind: "markdown" | "markdown-zip" | "word" | "wechat",
+    kind: KnowledgeTreeImportKind,
   ) => {
     setCreateMenu(null);
     const parent = targetParentId ? nodes.find((node) => node.id === targetParentId) || null : null;
@@ -835,16 +840,21 @@ export default function MobileKnowledgeTreePanel({
           ? await importMarkdownZipIntoKnowledgeTree(options)
           : kind === "word"
             ? await importWordIntoKnowledgeTree(options)
-            : await importWeChatArticleIntoKnowledgeTree(options);
+            : kind === "office"
+              ? await importOfficeIntoKnowledgeTree(options)
+              : await importWeChatArticleIntoKnowledgeTree(options);
       if (!imported) return;
-      activateNote(imported, parent?.id || null);
+      if (isOfficeNoteType(imported.noteType)) {
+        pushOfficeAppPath(imported.id);
+        if (variant === "mobile") actions.setMobileSidebar(false);
+      } else activateNote(imported, parent?.id || null);
       emitTreeChanged("node-imported-quick-browse");
       actions.refreshNotes();
       actions.refreshNotebooks();
     } catch (requestError: any) {
       toast.error(requestError?.message || "导入失败，请重试");
     }
-  }, [actions, activateNote, nodes, state.activeNote?.notebookId, state.notebooks, state.selectedNotebookId, unlockedFolderIds]);
+  }, [actions, activateNote, nodes, state.activeNote?.notebookId, state.notebooks, state.selectedNotebookId, unlockedFolderIds, variant]);
 
   const createFromTemplate = useCallback(async (templateId: string) => {
     const targetParentId = templatePicker?.parentId ?? null;

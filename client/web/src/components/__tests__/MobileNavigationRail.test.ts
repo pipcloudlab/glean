@@ -61,6 +61,6 @@ describe("mobile navigation rail contract", () => {
     expect(sidebarSource).toContain('data-mobile-sidebar-settings=""');
     expect(sidebarSource).toContain('window.dispatchEvent(new CustomEvent("glean:open-settings"))');
     expect(appSource).toContain('window.addEventListener("glean:open-settings", onOpen)');
-    expect(appSource).toContain('<SettingsModal defaultTab={settingsTab} onClose={() => setSettingsOpen(false)} />');
+    expect(appSource).toContain('<SettingsModal onClose={() => setSettingsOpen(false)} />');
   });
 });

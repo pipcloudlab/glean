@@ -18,6 +18,8 @@ import {
   resolveKnowledgePermissionSubject,
   setKnowledgeNodeRole,
 } from "../services/knowledgeCapabilities.js";
+import { buildBlankOfficeFile, isOfficeDocType, isOfficeFeatureUsable, getOnlyOfficeServerUrl, officeRelativePath, resolveOfficePath, writeOfficeFile } from "../services/officeDocuments.js";
+import fs from "node:fs/promises";
 import {
   createKnowledgeChild,
   deleteKnowledgeNode,
@@ -367,6 +369,17 @@ app.post("/nodes", async (c) => {
       return c.json({ error: "不支持的节点类型", code: "KNOWLEDGE_NODE_TYPE_UNSUPPORTED" }, 400);
     }
     const parentId = typeof body.parentId === "string" && body.parentId ? body.parentId : null;
+    if (nodeType === "office") {
+      if (!getOnlyOfficeServerUrl()) {
+        return c.json({ error: "未配置 OnlyOffice 服务地址", code: "ONLYOFFICE_NOT_CONFIGURED" }, 503);
+      }
+      if (!isOfficeFeatureUsable()) {
+        return c.json({ error: "Office 功能已被管理员关闭", code: "OFFICE_FEATURE_DISABLED" }, 403);
+      }
+      if (!isOfficeDocType(body.docType)) {
+        return c.json({ error: "Office 文档类型无效", code: "OFFICE_TYPE_INVALID" }, 400);
+      }
+    }
     if (nodeType === "mindmap") {
       const parent = parentId
         ? getDb().prepare("SELECT workspaceId FROM knowledge_tree_nodes WHERE id = ?").get(parentId) as { workspaceId: string | null } | undefined
@@ -376,17 +389,31 @@ app.post("/nodes", async (c) => {
         return c.json({ error: "该功能在当前工作区已被管理员关闭", code: "FEATURE_DISABLED", feature: "mindmaps" }, 403);
       }
     }
-    const node = createKnowledgeChild({
-      actorUserId: userIdOf(c),
-      workspaceId: workspaceIdOf(c),
-      parentId,
-      nodeType,
-      title: typeof body.title === "string" ? body.title : "",
-      sheetData: body.sheetData,
-      officeDocType: body.docType === "excel" ? "excel" : body.docType === "word" ? "word" : undefined,
-      contentFormat: body.contentFormat === "plaintext" ? "plaintext" : undefined,
-    });
-    return c.json(node, 201);
+    const officeDocType = nodeType === "office" && isOfficeDocType(body.docType) ? body.docType : undefined;
+    const officeNoteId = officeDocType ? randomUUID() : undefined;
+    let officeFilePath: string | null = null;
+    if (officeDocType && officeNoteId) {
+      // 先把有效模板写好，再创建笔记/树节点；数据库失败时清理预写文件。
+      officeFilePath = officeRelativePath(officeNoteId, officeDocType);
+      await writeOfficeFile(officeFilePath, await buildBlankOfficeFile(officeDocType));
+    }
+    try {
+      const node = createKnowledgeChild({
+        actorUserId: userIdOf(c),
+        workspaceId: workspaceIdOf(c),
+        parentId,
+        nodeType,
+        title: typeof body.title === "string" ? body.title : "",
+        sheetData: body.sheetData,
+        noteId: officeNoteId,
+        officeDocType,
+        contentFormat: body.contentFormat === "plaintext" ? "plaintext" : undefined,
+      });
+      return c.json(node, 201);
+    } catch (error) {
+      if (officeFilePath) await fs.rm(resolveOfficePath(officeFilePath), { force: true }).catch(() => undefined);
+      throw error;
+    }
   } catch (error) {
     return mapError(c, error);
   }

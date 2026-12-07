@@ -273,7 +273,7 @@ export function readLocalState(
     case "note":
       return (db.prepare(`
         SELECT id, notebookId, title, content, contentText, contentFormat,
-               isPinned, isFavorite, isLocked, isArchived, isTrashed,
+               note_type AS noteType, isPinned, isFavorite, isLocked, isArchived, isTrashed,
                trashedAt, themeId, sortOrder, version, createdAt
         FROM notes WHERE userId = ? AND workspaceId IS NULL
         ORDER BY createdAt ASC

@@ -10,8 +10,11 @@ import {
   pickMarkdownZipFiles,
 } from "@/lib/knowledgeTreeMarkdownDrop";
 import { toast } from "@/lib/toast";
+import { importOfficeFile, OFFICE_IMPORT_ACCEPT, OFFICE_IMPORT_MAX_BYTES } from "@/lib/officeApi";
 
 type LoadedNote = Awaited<ReturnType<typeof api.getNote>>;
+
+export type KnowledgeTreeImportKind = "markdown" | "markdown-zip" | "word" | "office" | "wechat";
 
 interface KnowledgeTreeImportOptions {
   parent: KnowledgeTreeNode | null;
@@ -68,6 +71,50 @@ export async function importWordIntoKnowledgeTree(
     toast.dismiss(toastId);
     toast.success("导入成功");
     return note as LoadedNote;
+  } catch (error) {
+    toast.dismiss(toastId);
+    throw error;
+  }
+}
+
+/** 选择并导入在线 Office 文件；旧格式转换期间保持可见进度提示。 */
+export async function importOfficeIntoKnowledgeTree(
+  options: KnowledgeTreeImportOptions,
+): Promise<LoadedNote | null> {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = OFFICE_IMPORT_ACCEPT;
+  input.multiple = false;
+  input.style.display = "none";
+  const picked = await new Promise<File | null>((resolve) => {
+    let settled = false;
+    const finish = (file: File | null) => {
+      if (settled) return;
+      settled = true;
+      input.remove();
+      resolve(file);
+    };
+    input.addEventListener("change", () => finish(input.files?.[0] || null), { once: true });
+    window.addEventListener("focus", () => {
+      window.setTimeout(() => { if (!settled && (!input.files || input.files.length === 0)) finish(null); }, 300);
+    }, { once: true });
+    document.body.appendChild(input);
+    input.click();
+  });
+  if (!picked) return null;
+  if (picked.size > OFFICE_IMPORT_MAX_BYTES) throw new Error("Office 文件不能超过 50MB");
+
+  const parent = options.parent;
+  const toastId = toast.info(`正在导入“${picked.name}”，旧版格式可能需要转换…`, 0);
+  try {
+    const result = await importOfficeFile({
+      file: picked,
+      parentId: parent?.id ?? null,
+      workspaceId: parent?.workspaceId || getCurrentWorkspace() || "personal",
+    });
+    toast.dismiss(toastId);
+    toast.success("Office 文档已导入");
+    return result.note || await api.getNote(result.noteId);
   } catch (error) {
     toast.dismiss(toastId);
     throw error;

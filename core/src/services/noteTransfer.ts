@@ -94,6 +94,7 @@ type NoteRow = {
   content: string;
   contentText: string;
   contentFormat: string | null;
+  noteType?: string | null;
   isPinned: number;
   isFavorite: number;
   isLocked: number;
@@ -196,7 +197,7 @@ function loadNotes(db: Database.Database, ids: string[]): NoteRow[] {
   if (ids.length === 0) return [];
   const rows = db.prepare(`
     SELECT id, userId, workspaceId, notebookId, title, content, contentText,
-           contentFormat, isPinned, isFavorite, isLocked, isArchived, isTrashed,
+           contentFormat, note_type AS noteType, isPinned, isFavorite, isLocked, isArchived, isTrashed,
            version, sortOrder, createdAt, updatedAt
     FROM notes
     WHERE id IN (${placeholders(ids.length)})
@@ -322,6 +323,16 @@ function analyzeStatic(input: NoteTransferRequest, db = getDb()): TransferAnalys
   }
 
   for (const note of notes) {
+    if (note.noteType?.startsWith("office-") || note.contentFormat === "office") {
+      // Office 主文件和 office_documents 不参与跨空间复制；阻断优于生成无文件的损坏副本。
+      addBlocker(
+        blockers,
+        "OFFICE_NOTE_TRANSFER_UNSUPPORTED",
+        "Office 文档暂不支持跨个人/团队空间复制或移动，请先下载原文件后在目标空间重新导入",
+        note.id,
+      );
+      continue;
+    }
     if (note.isTrashed) {
       addBlocker(blockers, "SOURCE_NOTE_TRASHED", "回收站中的笔记不能跨空间转移", note.id);
       continue;

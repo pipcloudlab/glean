@@ -348,6 +348,11 @@ export function forkConflictVersion(
 
   const payload = parse(input.side === "local" ? row.localPayload : row.remotePayload);
   if (!payload) throw new SyncError("INVALID_PAYLOAD", "该版本内容不存在");
+  if ((typeof payload.noteType === "string" && payload.noteType.startsWith("office-"))
+    || payload.contentFormat === "office") {
+    // 冲突载荷只有正文元数据，没有本机 office 主文件；不能制造无文件的 Office 分叉副本。
+    throw new SyncError("INVALID_PAYLOAD", "OFFICE_CONFLICT_FORK_UNSUPPORTED: Office 文档暂不支持另存冲突副本，请保留原版本并下载可用原文件");
+  }
 
   const newId = randomUUID();
   const title = typeof payload.title === "string" ? payload.title : "无标题笔记";
@@ -357,9 +362,9 @@ export function forkConflictVersion(
   const run = db.transaction(() => {
     db.prepare(`
       INSERT INTO notes (
-        id, userId, notebookId, workspaceId, title, content, contentText, contentFormat,
+        id, userId, notebookId, workspaceId, title, content, contentText, contentFormat, note_type,
         version, sortOrder, createdAt, updatedAt
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 0, datetime('now'), datetime('now'))
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, datetime('now'), datetime('now'))
     `).run(
       newId,
       input.userId,
@@ -369,6 +374,9 @@ export function forkConflictVersion(
       typeof payload.content === "string" ? payload.content : "{}",
       typeof payload.contentText === "string" ? payload.contentText : "",
       typeof payload.contentFormat === "string" ? payload.contentFormat : "richtext",
+      payload.noteType === "office-word" || payload.noteType === "office-excel" || payload.noteType === "office-powerpoint"
+        ? payload.noteType
+        : "normal",
     );
 
     // 新笔记是本地新建，正常入队同步。

@@ -3,6 +3,7 @@ import { Grid3x3 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAppActions } from "@/store/AppContext";
 import { usePluginApps } from "@/hooks/usePluginApps";
+import { useCurrentUserRole } from "@/hooks/useCurrentUserRole";
 import { useAIConnectionAvailable } from "@/lib/aiConnection";
 import { getCurrentWorkspace } from "@/lib/api";
 import { pushAppPathState, replaceAppPathState } from "@/lib/appPathNavigation";
@@ -16,6 +17,8 @@ import { PersonalStudio, PersonalStudioRuntime } from "./PersonalStudio";
 import { ExtensionCenterLayout } from "./extension-center/ExtensionCenterLayout";
 import ExtensionDiscover from "./extension-center/ExtensionDiscover";
 import MyPlugins from "./extension-center/MyPlugins";
+import OfficeIntegrationPage from "./extension-center/OfficeIntegrationPage";
+import PluginManagementPanel from "./PluginManagementPanel";
 
 export function PluginAppNavigation({ showLabel }: { showLabel: boolean }) {
   const { enabled, centerEnabled, pages, pinned } = usePluginApps();
@@ -124,9 +127,11 @@ export function PluginAppFrame({ page, compact = false, inspector, workspaceId }
   </div>;
 }
 
-export default function PluginApps({ pluginId, pageId, dashboard = false, discover = false, studio = false, studioId, personalId }: { pluginId?: string; pageId?: string; dashboard?: boolean; discover?: boolean; studio?: boolean; studioId?: string; personalId?: string }) {
+export default function PluginApps({ pluginId, pageId, dashboard = false, manage = false, office = false, discover = false, studio = false, studioId, personalId }: { pluginId?: string; pageId?: string; dashboard?: boolean; manage?: boolean; office?: boolean; discover?: boolean; studio?: boolean; studioId?: string; personalId?: string }) {
   const { enabled, centerEnabled, dashboardEnabled, pages, pinned } = usePluginApps();
   const { t } = useTranslation();
+  const { role } = useCurrentUserRole();
+  const isAdmin = role.status === "ready" && role.isAdmin;
   const selected = pages.find(page => page.pluginId === pluginId && page.id === pageId);
   if (personalId) return <PersonalStudioRuntime key={personalId} appId={personalId} dashboardEnabled={dashboardEnabled} />;
   // Creating an app is a section of the Extension Center; editing an existing one keeps its full-width page.
@@ -134,6 +139,11 @@ export default function PluginApps({ pluginId, pageId, dashboard = false, discov
   if (studio) return <PersonalStudio key={studioId} appId={studioId} />;
   if (dashboard) return <ExtensionCenterLayout section="dashboard" dashboardEnabled={dashboardEnabled}>
     <Suspense fallback={<p role="status" className="text-sm text-tx-tertiary">{t("pluginApps.loading")}</p>}><PluginDashboard /></Suspense>
+  </ExtensionCenterLayout>;
+  if (office) return <OfficeIntegrationPage dashboardAvailable={dashboardEnabled} />;
+  if (manage) return <ExtensionCenterLayout section="advanced" dashboardEnabled={dashboardEnabled}>
+    {isAdmin ? <section className="max-w-5xl rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm sm:p-5"><PluginManagementPanel /></section>
+      : <p role="alert" className="text-sm text-tx-secondary">仅管理员可进行插件高级管理。</p>}
   </ExtensionCenterLayout>;
   if (selected && enabled) return <PluginAppFrame key={selected.runtimeId} page={selected} />;
   const unavailable = <p className="text-sm text-tx-secondary">{t("pluginApps.unavailable")}</p>;

@@ -27,6 +27,7 @@ import {
   Table2,
   FileSpreadsheet,
   FileType2,
+  Presentation,
   X,
 } from "lucide-react";
 
@@ -46,8 +47,10 @@ import KnowledgeTreePermissionsDialog from "@/components/KnowledgeTreePermission
 import {
   importMarkdownIntoKnowledgeTree,
   importMarkdownZipIntoKnowledgeTree,
+  importOfficeIntoKnowledgeTree,
   importWeChatArticleIntoKnowledgeTree,
   importWordIntoKnowledgeTree,
+  type KnowledgeTreeImportKind,
 } from "@/components/knowledgeTreeImport";
 import { choose, confirm, prompt } from "@/components/ui/confirm";
 import { useContextMenu } from "@/hooks/useContextMenu";
@@ -59,6 +62,7 @@ import { api } from "@/lib/api";
 import { getCurrentMindMapAppId, pushMindMapAppPath, subscribeMindMapAppPath } from "@/lib/mindMapDeepLink";
 import { pushSheetAppPath } from "@/lib/sheetDeepLink";
 import { pushOfficeAppPath } from "@/lib/officeDeepLink";
+import { isOfficeNoteType } from "@/lib/officeApi";
 import { markNewNoteForImmediateEdit } from "@/lib/newNoteImmediateEdit";
 import { affectedKnowledgeNoteIds } from "@/lib/knowledgeTreeDeleteReconcile";
 import {
@@ -176,6 +180,7 @@ function nodeIcon(node: KnowledgeTreeNode) {
   if (node.noteType === "sheet") return <Table2 data-knowledge-tree-icon="" size={15} className="text-sky-500" />;
   if (node.noteType === "office-word") return <FileType2 data-knowledge-tree-icon="" size={15} className="text-sky-500" />;
   if (node.noteType === "office-excel") return <FileSpreadsheet data-knowledge-tree-icon="" size={15} className="text-emerald-500" />;
+  if (node.noteType === "office-powerpoint") return <Presentation data-knowledge-tree-icon="" size={15} className="text-orange-500" />;
   return <FileText data-knowledge-tree-icon="" size={15} className="text-accent-primary" />;
 }
 
@@ -186,6 +191,7 @@ function draftIcon(kind: KnowledgeTreeInlineCreateKind) {
   if (kind === "sheet") return <Table2 size={15} className="text-sky-500" />;
   if (kind === "office-word") return <FileType2 size={15} className="text-sky-500" />;
   if (kind === "office-excel") return <FileSpreadsheet size={15} className="text-emerald-500" />;
+  if (kind === "office-powerpoint") return <Presentation size={15} className="text-orange-500" />;
   return <FileText size={15} className="text-accent-primary" />;
 }
 
@@ -314,7 +320,7 @@ export interface KnowledgeTreeInlineCreateRequest {
 export interface KnowledgeTreeImportRequest {
   requestId: number;
   parentId: string | null;
-  kind: "markdown" | "markdown-zip" | "word" | "wechat";
+  kind: KnowledgeTreeImportKind;
 }
 
 export interface KnowledgeTreeTemplateCreateRequest {
@@ -805,7 +811,7 @@ export function KnowledgeTreePanel({
       if (variant === "mobile") actions.setMobileSidebar(false);
       return;
     }
-    if (node.noteType === "office-word" || node.noteType === "office-excel") {
+    if (isOfficeNoteType(node.noteType)) {
       pushOfficeAppPath(node.resourceId);
       if (variant === "mobile") actions.setMobileSidebar(false);
       return;
@@ -976,10 +982,13 @@ export function KnowledgeTreePanel({
             ? await importMarkdownZipIntoKnowledgeTree(options)
             : importRequest.kind === "word"
               ? await importWordIntoKnowledgeTree(options)
-              : await importWeChatArticleIntoKnowledgeTree(options);
+              : importRequest.kind === "office"
+                ? await importOfficeIntoKnowledgeTree(options)
+                : await importWeChatArticleIntoKnowledgeTree(options);
         if (!imported) return;
         revealCreatedKnowledgeTreeNote(parent?.id || null);
-        activateNote(imported, parent?.id || null);
+        if (isOfficeNoteType(imported.noteType)) pushOfficeAppPath(imported.id);
+        else activateNote(imported, parent?.id || null);
         emitTreeChanged("node-imported-plus-menu");
         actions.refreshNotes();
         actions.refreshNotebooks();
