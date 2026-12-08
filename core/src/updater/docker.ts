@@ -464,6 +464,51 @@ export async function startContainer(id: string): Promise<void> {
   await dockerRequest("POST", `/containers/${encodeURIComponent(id)}/start`);
 }
 
+/**
+ * 哨兵容器（自替换模式）：由 Docker daemon 侧一次性执行「stop 旧容器 → start 新容器」。
+ * 收尾不依赖本容器进程存活——主应用进程退出/被 stop 后哨兵仍在 daemon 侧完成替换。
+ * 失败返回 false，由调用方回退为内联替换。
+ */
+export async function runSentinelSwap(stopContainerId: string, startContainerId: string): Promise<boolean> {
+  const command = `docker stop ${stopContainerId} && sleep 3 && docker start ${startContainerId}`;
+  try {
+    // 宿主机可能没有 docker:cli 镜像，缺失时懒拉取；失败则回退内联替换。
+    try {
+      await inspectImage("docker:cli");
+    } catch {
+      await pullImage("docker:cli");
+    }
+    const id = await createContainer("glean-sentinel-self-replace", {
+      Image: "docker:cli",
+      Cmd: ["sh", "-c", command],
+      HostConfig: {
+        Binds: [`${DOCKER_SOCKET}:/var/run/docker.sock`],
+        AutoRemove: true,
+      },
+    });
+    await startContainer(id);
+    return true;
+  } catch (error) {
+    console.error("[updater] 哨兵容器创建失败，将回退为内联替换:", error instanceof Error ? error.message : error);
+    return false;
+  }
+}
+
+/** 更新容器重启策略（回滚后禁用自身重启，避免失败容器循环重启）。 */
+export async function updateRestartPolicy(containerId: string, name: "no" | "always" | "unless-stopped" | "on-failure"): Promise<void> {
+  await dockerRequest("POST", `/containers/${encodeURIComponent(containerId)}/update`, {
+    RestartPolicy: { Name: name },
+  });
+}
+
+/** 按名称查找容器（rename 后的回滚容器用）。 */
+export async function getContainerByName(name: string): Promise<DockerContainerInspect> {
+  const all = await dockerRequest<Array<{ Id: string; Names?: string[] }>>("GET", "/containers/json?all=1");
+  const found = all.find((c) => (c.Names || []).some((n) => n === `/${name}` || n.endsWith(`/${name}`)));
+  if (!found) throw new Error(`容器不存在：${name}`);
+  return inspectContainer(found.Id);
+}
+
 export async function renameContainer(id: string, name: string): Promise<void> {
   await dockerRequest("POST", `/containers/${encodeURIComponent(id)}/rename?name=${encodeURIComponent(name)}`);
 }

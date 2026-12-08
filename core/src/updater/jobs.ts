@@ -19,8 +19,11 @@ import {
   removeContainer,
   renameContainer,
   resolveDigest,
+  runSentinelSwap,
   startContainer,
   stopContainer,
+  updateRestartPolicy,
+  getContainerByName,
   validateImageVersion,
   validateTargetVersion,
   type DockerContainerInspect,
@@ -30,7 +33,15 @@ import {
 
 const STATE_DIR = path.resolve(process.env.GLEAN_UPDATER_STATE_DIR || "/var/lib/glean-updater");
 const JOBS_DIR = path.join(STATE_DIR, "jobs");
-const APP_BASE_URL = (process.env.GLEAN_UPDATER_TARGET_URL || "http://glean:3001").replace(/\/+$/, "");
+const APP_BASE_URL = (process.env.GLEAN_UPDATER_TARGET_URL || `http://127.0.0.1:${process.env.PORT || 3001}`).replace(/\/+$/, "");
+const PENDING_SELF_REPLACE_FILE = path.join(STATE_DIR, "self-replace-pending.json");
+/** 单容器自替换模式（MoviePilot 式）：生产容器或 docker-self-update 部署默认启用；测试/开发需显式关闭。 */
+const SELF_UPDATE =
+  process.env.GLEAN_SELF_UPDATE !== "0" &&
+  process.env.GLEAN_SELF_UPDATE !== "false" &&
+  (process.env.GLEAN_SELF_UPDATE === "1" ||
+    process.env.NODE_ENV === "production" ||
+    process.env.GLEAN_DEPLOYMENT_TYPE === "docker-self-update");
 const HEALTH_TIMEOUT_MS = Math.max(30_000, Number(process.env.GLEAN_UPDATER_HEALTH_TIMEOUT_MS) || 180_000);
 const STABILITY_WINDOW_MS = Math.max(5_000, Number(process.env.GLEAN_UPDATER_STABILITY_WINDOW_MS) || 15_000);
 const MIN_FREE_BYTES = Math.max(128 * 1024 * 1024, Number(process.env.GLEAN_UPDATER_MIN_FREE_BYTES) || 512 * 1024 * 1024);
@@ -266,6 +277,23 @@ async function readApplicationVersion(): Promise<ApplicationVersion | null> {
     return await fetchJson<ApplicationVersion>(`${APP_BASE_URL}/api/version`);
   } catch {
     return null;
+  }
+}
+
+/**
+ * 等待版本接口就绪：服务刚启动时接口可能暂时不可达，按 2 秒间隔重试；
+ * 一旦读到数据但版本不匹配，立即抛出不重试（真正的升级失败）。
+ */
+async function readApplicationVersionUntil(targetVersion: string, timeoutMs: number): Promise<ApplicationVersion> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const version = await readApplicationVersion();
+    if (version) {
+      assertApplicationReady(version, targetVersion);
+      return version;
+    }
+    if (Date.now() >= deadline) throw new Error("新容器版本接口长时间不可达");
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
 }
 
@@ -539,10 +567,19 @@ async function executeJob(job: UpdateJob): Promise<void> {
     setPhase(job, "entering_maintenance", "即将短暂中断服务；旧容器会保留到新版本验证成功");
     assertNotCancelled(job);
 
-    setPhase(job, "stopping_container", "停止旧容器并保留原始镜像回滚点");
-    await stopContainer(oldContainer.Id, 30);
-    await renameContainer(oldContainer.Id, job.rollbackContainerName);
-    await disconnectContainerNetworks(oldContainer.Id, networks);
+    if (SELF_UPDATE) {
+      // 单容器自替换（MoviePilot 式）：先重命名旧容器为回滚点，创建新容器但不启动，
+      // 由哨兵容器（daemon 侧）执行 stop 旧 + start 新；本进程随后退出，
+      // 新容器启动后由 completePendingSelfReplace 完成版本校验与任务收尾。
+      setPhase(job, "stopping_container", "重命名旧容器为回滚点并保留原镜像");
+      await renameContainer(oldContainer.Id, job.rollbackContainerName);
+      await disconnectContainerNetworks(oldContainer.Id, networks);
+    } else {
+      setPhase(job, "stopping_container", "停止旧容器并保留原始镜像回滚点");
+      await stopContainer(oldContainer.Id, 30);
+      await renameContainer(oldContainer.Id, job.rollbackContainerName);
+      await disconnectContainerNetworks(oldContainer.Id, networks);
+    }
     replacementStarted = true;
 
     setPhase(job, "replacing_container", "按原端口、卷、环境、网络和重启策略创建新容器");
@@ -553,6 +590,29 @@ async function executeJob(job: UpdateJob): Promise<void> {
     const replacement = await inspectContainer(replacementId);
     if (replacement.Image !== job.targetImageId) throw new Error("创建的容器未使用已校验的镜像，拒绝启动");
     replacementStartAttempted = true;
+
+    if (SELF_UPDATE) {
+      const sentinelOk = await runSentinelSwap(oldContainer.Id, replacementId);
+      if (sentinelOk) {
+        fs.writeFileSync(
+          PENDING_SELF_REPLACE_FILE,
+          JSON.stringify({
+            jobId: job.id,
+            rollbackContainerName: job.rollbackContainerName,
+            targetVersion: job.targetVersion,
+          }),
+        );
+        addLog(job, "哨兵容器已接管替换：旧容器停止后新容器自动启动", "info");
+        setPhase(job, "waiting_health", "等待哨兵完成替换并启动新容器");
+        persistJob(job);
+        setTimeout(() => process.exit(0), 1_500);
+        return;
+      }
+      addLog(job, "哨兵创建失败，回退为内联替换", "warn");
+      setPhase(job, "stopping_container", "停止旧容器");
+      await stopContainer(oldContainer.Id, 30);
+    }
+
     await startContainer(replacementId);
 
     setPhase(job, "waiting_health", "等待新容器 running/healthy");
@@ -645,4 +705,64 @@ export async function createUpdateJob(input: CreateJobInput): Promise<UpdateJob>
   addLog(job, "更新任务已创建；执行过程不会接受任意容器、镜像或 Docker 参数");
   void executeJob(job);
   return publicJob(job);
+}
+
+/**
+ * 自替换收尾（新容器启动时调用一次）：校验本容器版本与目标一致后标记任务完成；
+ * 校验失败则哨兵回滚（停自己、启动回滚容器）并禁用自身重启，避免循环重启。
+ * 在非自替换模式下无操作。
+ */
+export async function completePendingSelfReplace(): Promise<void> {
+  if (SELF_UPDATE !== true || !fs.existsSync(PENDING_SELF_REPLACE_FILE)) return;
+  let pending: { jobId: string; rollbackContainerName: string; targetVersion: string };
+  try {
+    pending = JSON.parse(fs.readFileSync(PENDING_SELF_REPLACE_FILE, "utf8"));
+  } catch {
+    try { fs.unlinkSync(PENDING_SELF_REPLACE_FILE); } catch { /* 忽略 */ }
+    return;
+  }
+
+  const job = jobs.get(pending.jobId);
+  if (job) {
+    try {
+      // 新容器刚启动时版本接口可能尚未就绪：有限重试，真正的版本不匹配不重试。
+      const version = await readApplicationVersionUntil(pending.targetVersion, 60_000);
+      job.status = "completed";
+      job.phase = "completed";
+      job.error = null;
+      job.cancellable = false;
+      addLog(job, "自替换完成：版本校验通过，已清理回滚容器", "info");
+      persistJob(job);
+      try {
+        const rollback = await getContainerByName(pending.rollbackContainerName);
+        await removeContainer(rollback.Id, false);
+      } catch { /* 回滚容器可能已被清理 */ }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      job.status = "failed";
+      job.phase = "failed_after_replace";
+      job.error = message;
+      job.cancellable = false;
+      addLog(job, `自替换版本校验失败：${message}，准备回滚到旧容器`, "error");
+      persistJob(job);
+      try {
+        const self = await findManagedContainer();
+        if (self?.State.Running) {
+          // 先禁用重启再交给哨兵：回滚后本容器保持 exited，避免失败循环。
+          await updateRestartPolicy(self.Id, "no");
+          const rollback = await getContainerByName(pending.rollbackContainerName);
+          const sentinelOk = await runSentinelSwap(self.Id, rollback.Id);
+          if (sentinelOk) {
+            addLog(job, "哨兵已停止新容器并启动回滚容器", "warn");
+            setTimeout(() => process.exit(0), 1_500);
+          } else {
+            addLog(job, "回滚哨兵创建失败：旧容器已停止但回滚未启动，需要人工介入", "error");
+          }
+        }
+      } catch (rollbackError) {
+        addLog(job, `回滚执行失败：${rollbackError instanceof Error ? rollbackError.message : rollbackError}`, "error");
+      }
+    }
+  }
+  try { fs.unlinkSync(PENDING_SELF_REPLACE_FILE); } catch { /* 忽略 */ }
 }

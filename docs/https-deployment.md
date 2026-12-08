@@ -69,13 +69,13 @@ docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker
 docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . down
 ```
 
-需要管理界面在线升级时，按 [Docker 在线升级](./docker-online-update.md) 设置 `GLEAN_UPDATER_TOKEN`，并使用：
+需要管理界面在线升级时，compose 主服务默认已挂载 Docker Socket（单容器自更新），直接使用：
 
 ```bash
-docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . --profile updater up -d
+docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . up -d
 ```
 
-Caddy 不连接 updater 的内部网络，也不挂载 Docker Socket。不要为 updater 配置公网入口。
+Caddy 不挂载 Docker Socket；哨兵容器为一次性 AutoRemove 容器，无需任何公网入口配置。
 
 如需恢复原 HTTP 部署，可在原项目中执行 `docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker-compose.https.yml --project-directory . stop caddy`，然后 `docker compose -f installer/docker/docker-compose.yml --project-directory . up -d`；再同步调整客户端及公开地址。
 

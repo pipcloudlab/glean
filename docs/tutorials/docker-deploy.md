@@ -107,7 +107,8 @@ GLEAN_IMAGE_TAG=v1.4.1 docker compose -f installer/docker/docker-compose.yml --p
 | `GLEAN_IMAGE_TAG` | `latest` | 官方镜像 Tag，生产建议固定为 `vX.Y.Z` |
 | `DB_PATH` | `/app/data/glean.db` | 容器内数据库路径 |
 | `GLEAN_INSTANCE_ID` | `glean` | 同一 Docker Engine 上的受管实例标识 |
-| `GLEAN_UPDATER_TOKEN` | 空 | Docker 在线升级代理密钥；空表示默认关闭 |
+| `GLEAN_DEPLOYMENT_TYPE` | `docker-self-update` | Docker 在线升级部署类型（官方 compose 已内置，无需设置） |
+| `GLEAN_UPDATE_CHANNEL` | `stable` | 更新通道：`stable` 正式版 / `dev` 最新预发布 |
 
 数据保存在命名卷 `glean-data`。生产环境建议把 `BACKUP_DIR` 挂载到独立物理卷。
 
@@ -137,17 +138,15 @@ docker compose -f installer/docker/docker-compose.yml -f installer/docker/docker
 
 ---
 
-## 可选：启用管理界面在线升级
+## 管理界面在线升级
 
-该能力默认关闭。主应用不会挂载 Docker Socket，只有独立 updater 容器拥有受限控制权限。
+官方 compose 部署默认启用单容器在线升级：主容器挂载 Docker Socket，管理员可在「设置 → 关于 → 版本信息」中执行预检、完整备份、升级和失败镜像回滚。无需额外配置密钥。
 
 ```bash
-openssl rand -hex 32
-# 把输出写入 .env：GLEAN_UPDATER_TOKEN=<随机值>
-docker compose -f installer/docker/docker-compose.yml --project-directory . --profile updater up -d
+docker compose -f installer/docker/docker-compose.yml --project-directory . up -d
 ```
 
-启用后，管理员可在「设置 → 关于 → 版本信息」中执行预检、完整备份、升级和失败镜像回滚。详细安全边界见 [Docker 在线升级](../docker-online-update.md)。
+详细安全边界与升级流程见 [Docker 在线升级](../docker-online-update.md)。
 
 ---
 
@@ -207,7 +206,7 @@ Lucky 等 NAS 反向代理仍建议把站点根路径完整转发到 `glean:3001
 WebSocket Upgrade。自动兼容用于承接已有的 `/public` 重写配置；如果连接诊断显示
 “API 正常但 WebSocket 不可用”，请检查代理是否转发 `Upgrade` 和 `Connection` 请求头。
 
-不要为 `glean-updater` 配置反向代理或宿主机端口。
+不要为哨兵容器（`glean-sentinel-self-replace`）或主服务配置绕过健康检查的公网入口。
 
 ---
 
@@ -237,7 +236,7 @@ docker compose -f installer/docker/docker-compose.yml --project-directory . exec
 
 ### Q：为什么没有“立即升级”按钮？
 
-只有官方镜像 Compose 部署、管理员账号、数据库 Schema 就绪、最新稳定版本可用且 updater profile 已连接时才展示可执行按钮。其他部署会显示手动升级或 NAS 应用中心指引。
+只有官方镜像 Compose 部署、管理员账号、数据库 Schema 就绪、最新版本可用且 Docker Socket 可达（单容器自更新就绪）时才展示可执行按钮。其他部署会显示手动升级或 NAS 应用中心指引。
 
 ---
 

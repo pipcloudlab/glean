@@ -11,10 +11,9 @@ import { logAudit } from "../services/audit";
 import { getLatestReleasePayload, resolveUpdateChannel, type UpdateChannel } from "./releases";
 import { applyWebDistHotUpdate, rollbackWebDist } from "../services/web-dist-update";
 import { resolveAppVersion } from "./version";
+import { getUpdaterStatus, runUpdaterPreflight, createUpdateJob, getJob, requestJobCancellation } from "../updater/jobs";
 
 const router = new Hono();
-const UPDATER_URL = (process.env.GLEAN_UPDATER_URL || "http://glean-updater:3002").replace(/\/+$/, "");
-const UPDATER_TOKEN = (process.env.GLEAN_UPDATER_TOKEN || "").trim();
 const PREFLIGHT_TTL_MS = Math.max(5 * 60_000, Number(process.env.GLEAN_UPDATE_PREFLIGHT_TTL_MS) || 30 * 60_000);
 const INTERACTIVE_HEADER = "Glean-System-Update";
 const PREFLIGHT_PREFIX = "system-update:preflight:";
@@ -73,15 +72,16 @@ function detectDeploymentType(): string {
   return "native";
 }
 
-/** compose 托管与 docker run 纳管均可被更新代理管理。 */
+/** compose 托管、docker run 纳管与单容器自替换均可被更新逻辑管理。 */
 function isManagedDocker(type: string): boolean {
-  return type === "docker-compose-managed" || type === "docker-managed";
+  return type === "docker-compose-managed" || type === "docker-managed" || type === "docker-self-update";
 }
 
 function deploymentLabel(type: string): string {
   const labels: Record<string, string> = {
     "docker-compose-managed": "官方 Docker Compose（可托管）",
     "docker-managed": "Docker（docker run 纳管，可托管）",
+    "docker-self-update": "Docker 单容器自更新",
     "docker-compose-build": "Docker Compose 本地构建",
     "docker-unmanaged": "Docker（非托管）",
     fpk: "飞牛 NAS 应用包（FPK）",
@@ -141,33 +141,12 @@ function compareSemver(left: string, right: string): number {
   return a[3].localeCompare(b[3]);
 }
 
+/**
+ * 单容器自替换部署（MoviePilot 式）：主应用容器挂 docker.sock，更新逻辑进程内执行，
+ * 不再有独立 updater 容器与共享 token；判断依据是 Docker Socket 是否可达。
+ */
 function updaterConfigured(): boolean {
-  return UPDATER_TOKEN.length >= 32 && !!UPDATER_URL;
-}
-
-async function callUpdater<T>(requestPath: string, init?: RequestInit, timeoutMs = 20_000): Promise<T> {
-  if (!updaterConfigured()) throw new Error("更新代理未启用或共享密钥长度不足");
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(`${UPDATER_URL}${requestPath}`, {
-      ...init,
-      signal: controller.signal,
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${UPDATER_TOKEN}`,
-        ...(init?.headers || {}),
-      },
-    });
-    const text = await response.text();
-    let payload: any = null;
-    try { payload = text ? JSON.parse(text) : null; } catch { payload = { error: text }; }
-    if (!response.ok) throw new Error(payload?.error || `更新代理 HTTP ${response.status}`);
-    return payload as T;
-  } finally {
-    clearTimeout(timer);
-  }
+  return fs.existsSync(process.env.GLEAN_DOCKER_SOCKET || "/var/run/docker.sock");
 }
 
 function requireInteractiveMutation(c: Context): Response | null {
@@ -262,7 +241,7 @@ async function buildStatus() {
   let updaterError: string | null = null;
   if (updaterConfigured() && isManagedDocker(deploymentType)) {
     try {
-      updater = await callUpdater("/v1/status");
+      updater = await getUpdaterStatus();
     } catch (error) {
       updaterError = error instanceof Error ? error.message : String(error);
     }
@@ -273,7 +252,7 @@ async function buildStatus() {
   if (!isManagedDocker(deploymentType)) {
     blockers.push({ code: "DEPLOYMENT_NOT_MANAGED", message: "当前部署不是可托管的 Docker 实例（需要官方 compose 或 docker run 纳管标签）" });
   } else if (!updaterConfigured()) {
-    blockers.push({ code: "UPDATER_DISABLED", message: "更新代理默认关闭；需配置共享密钥并启用 updater profile" });
+    blockers.push({ code: "UPDATER_DISABLED", message: "单容器自更新需要主容器挂载 Docker Socket（/var/run/docker.sock）" });
   } else if (!updater) {
     blockers.push({ code: "UPDATER_UNAVAILABLE", message: updaterError || "更新代理不可达" });
   }
@@ -354,11 +333,7 @@ router.post("/preflight", async (c) => {
 
   let updaterPreflight: UpdaterPreflight;
   try {
-    updaterPreflight = await callUpdater<UpdaterPreflight>(
-      "/v1/preflight",
-      { method: "POST", body: JSON.stringify({ targetVersion: latestVersion }) },
-      20 * 60_000,
-    );
+    updaterPreflight = await runUpdaterPreflight(latestVersion);
   } catch (error) {
     logAudit(userId, "system", "docker_update_preflight_failed", { targetVersion: latestVersion, error: String(error) }, {
       ...requestAuditContext(c), targetType: "system-update", targetId: latestVersion, level: "warn",
@@ -474,15 +449,12 @@ router.post("/apply", async (c) => {
   }
 
   try {
-    const job = await callUpdater<any>("/v1/jobs", {
-      method: "POST",
-      body: JSON.stringify({
-        targetVersion: record.targetVersion,
-        targetImageId: record.targetImageId,
-        expectedCurrentImageId: record.currentImageId,
-        backup: record.backup,
-      }),
-    }, 30_000);
+    const job = await createUpdateJob({
+      targetVersion: record.targetVersion,
+      targetImageId: record.targetImageId,
+      expectedCurrentImageId: record.currentImageId,
+      backup: record.backup,
+    });
     record.usedAt = new Date().toISOString();
     record.jobId = job.id;
     writePreflight(record);
@@ -504,11 +476,9 @@ router.post("/apply", async (c) => {
 });
 
 router.get("/jobs/:id", async (c) => {
-  try {
-    return c.json(await callUpdater(`/v1/jobs/${encodeURIComponent(c.req.param("id"))}`));
-  } catch (error) {
-    return c.json({ error: error instanceof Error ? error.message : String(error) }, 503);
-  }
+  const job = getJob(c.req.param("id"));
+  if (!job) return c.json({ error: "更新任务不存在", code: "JOB_NOT_FOUND" }, 404);
+  return c.json(job);
 });
 
 router.post("/jobs/:id/cancel", async (c) => {
@@ -518,7 +488,7 @@ router.post("/jobs/:id/cancel", async (c) => {
   if (sudoDenied) return sudoDenied;
   const userId = c.req.header("X-User-Id") || "";
   try {
-    const job = await callUpdater<any>(`/v1/jobs/${encodeURIComponent(c.req.param("id"))}/cancel`, { method: "POST", body: "{}" });
+    const job = requestJobCancellation(c.req.param("id"));
     logAudit(userId, "system", "docker_update_cancel_requested", { jobId: job.id }, {
       ...requestAuditContext(c), targetType: "system-update-job", targetId: job.id, level: "warn",
     });

@@ -8,4 +8,4 @@ services:
     image: glean:local
     environment:
       - GLEAN_DEPLOYMENT_TYPE=docker-compose-build
-      - GLEAN_UPDATER_TOKEN=
+      - GLEAN_SELF_UPDATE=0

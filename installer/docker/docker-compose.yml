@@ -7,6 +7,8 @@ services:
       - "${GLEAN_PORT:-3001}:3001"
     volumes:
       - glean-data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock
+      - glean-updater-state:/var/lib/glean-updater
       # 推荐把备份放到独立物理卷，并同时设置 BACKUP_DIR=/app/backups
       # - /path/on/another-disk/glean-backups:/app/backups
     env_file:
@@ -19,15 +21,14 @@ services:
       - TZ=${TZ:-Asia/Shanghai}
       - PUBLIC_WEB_ORIGIN=${PUBLIC_WEB_ORIGIN:-}
       - FILE_PUBLIC_ORIGIN=${FILE_PUBLIC_ORIGIN:-}
-      - GLEAN_DEPLOYMENT_TYPE=docker-compose-managed
+      # 单容器自更新（MoviePilot 式）：主容器挂 docker.sock，进程内完成拉镜像/备份/自替换
+      - GLEAN_DEPLOYMENT_TYPE=docker-self-update
       - GLEAN_IMAGE_TAG=${GLEAN_IMAGE_TAG:-latest}
       # 更新通道：stable=GitHub 正式版（默认）；dev=GitHub 最新 Pre-release
       - GLEAN_UPDATE_CHANNEL=${GLEAN_UPDATE_CHANNEL:-stable}
       # 容器启动时自动检查更新；GLEAN_STARTUP_HOT_UPDATE=true 时同时热更前端 dist（不停服）
       - GLEAN_UPDATE_CHECK_ON_START=${GLEAN_UPDATE_CHECK_ON_START:-true}
       - GLEAN_STARTUP_HOT_UPDATE=${GLEAN_STARTUP_HOT_UPDATE:-true}
-      - GLEAN_UPDATER_URL=http://glean-updater:3002
-      - GLEAN_UPDATER_TOKEN=${GLEAN_UPDATER_TOKEN:-}
       - GLEAN_UPDATER_INSTANCE=${GLEAN_INSTANCE_ID:-glean}
     labels:
       com.glean.managed: "true"
@@ -47,59 +48,10 @@ services:
       start_period: 30s
     networks:
       - glean-network
-      - glean-update-internal
-
-  # 默认关闭：只有显式传入 --profile updater 才会启动。
-  # 该容器是唯一挂载 Docker Socket 的进程；主应用永远不挂载 Socket。
-  glean-updater:
-    image: pipcloudlab/glean:${GLEAN_IMAGE_TAG:-latest}
-    container_name: glean-updater
-    profiles: ["updater"]
-    restart: unless-stopped
-    depends_on:
-      glean:
-        condition: service_healthy
-    entrypoint: ["/sbin/tini", "--"]
-    command: ["node", "core/dist/updater/index.js"]
-    environment:
-      - NODE_ENV=production
-      - GLEAN_UPDATER_PORT=3002
-      - GLEAN_UPDATER_TOKEN=${GLEAN_UPDATER_TOKEN:-}
-      - GLEAN_UPDATER_INSTANCE=${GLEAN_INSTANCE_ID:-glean}
-      - GLEAN_UPDATER_CONTAINER_NAME=glean
-      - GLEAN_UPDATER_ALLOWED_IMAGE=pipcloudlab/glean
-      - GLEAN_UPDATER_TARGET_URL=http://glean:3001
-      - GLEAN_UPDATER_STATE_DIR=/var/lib/glean-updater
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - glean-updater-state:/var/lib/glean-updater
-    read_only: true
-    tmpfs:
-      - /tmp:size=64m,noexec,nosuid,nodev
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "fetch('http://127.0.0.1:3002/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    networks:
-      - glean-update-internal
 
 volumes:
   glean-data:
-    driver: local
   glean-updater-state:
-    driver: local
 
 networks:
   glean-network:
-  glean-update-internal:
-    internal: true

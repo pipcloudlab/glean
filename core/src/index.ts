@@ -23,6 +23,7 @@ import aiMemoryRouter from "./routes/ai-memory";
 import migrationUploadsRouter from "./routes/migration-uploads";
 import { recoverMigrationUploadSessions } from "./services/migrationUploads";
 import { recoverMigrations } from "./services/migrationService";
+import { completePendingSelfReplace } from "./updater/jobs";
 import trashRouter from "./routes/trash";
 import noteTemplatesRouter from "./routes/note-templates";
 import offlineSyncRouter from "./routes/offline-sync";
@@ -1079,6 +1080,15 @@ console.log(`📖 OpenAPI 文档: http://localhost:${port}/api/openapi.json`);
 const server = serve({ fetch: app.fetch, port });
 // serve() 签名在不同版本返回不同对象；实际运行时是 http.Server
 attachRealtimeServer(server as unknown as import("http").Server);
+
+// 单容器自替换收尾：若上次升级由哨兵容器完成替换，本进程需校验版本并标记任务完成/回滚。
+// 必须在监听端口后调用（内部会轮询 /api/version 直到就绪）；仅在存在 pending 文件时产生实际动作。
+// 延迟 3 秒让健康检查首轮跑完，避免与启动峰值争抢。
+setTimeout(() => {
+  void completePendingSelfReplace()
+    .then(() => { if (process.env.GLEAN_SELF_UPDATE_DEBUG === "1") console.log("[self-replace] 收尾完成"); })
+    .catch((error) => console.warn("[self-replace] 收尾失败:", error));
+}, 3_000).unref();
 
 // ---- Sync V2 运行时接线（Phase 6 + Phase 9）----
 //
