@@ -126,7 +126,7 @@ echo '=== web-dist 热更包（zip + sha256） ==='
 rm -rf release/web-dist
 mkdir -p release/web-dist
 if [ -f client/web/dist/index.html ]; then
-  ( cd client/web/dist && zip -qr "../../release/web-dist/glean-web-dist-$VER.zip" . )
+  ( cd client/web/dist && zip -qr "$ROOT/release/web-dist/glean-web-dist-$VER.zip" . )
   ( cd release/web-dist && sha256sum "glean-web-dist-$VER.zip" > "glean-web-dist-$VER.sha256" )
   ok_size=$(du -h "release/web-dist/glean-web-dist-$VER.zip" | cut -f1)
   echo "[release] web-dist 热更包: glean-web-dist-$VER.zip ($ok_size)"
