@@ -122,6 +122,18 @@ node scripts/hot-update/build-bundles.mjs --out release-hot --tag "$TAG"
 GLEAN_HOT_UPDATE_PRIVATE_KEY="$(cat "$KEY_FILE")" node scripts/hot-update/sign.mjs --dir release-hot
 node scripts/hot-update/verify.mjs --dir release-hot --version "$VER" --tag "$TAG"
 
+echo '=== web-dist 热更包（zip + sha256） ==='
+rm -rf release/web-dist
+mkdir -p release/web-dist
+if [ -f client/web/dist/index.html ]; then
+  ( cd client/web/dist && zip -qr "release/web-dist/glean-web-dist-$VER.zip" . )
+  ( cd release/web-dist && sha256sum "glean-web-dist-$VER.zip" > "glean-web-dist-$VER.sha256" )
+  ok_size=$(du -h "release/web-dist/glean-web-dist-$VER.zip" | cut -f1)
+  echo "[release] web-dist 热更包: glean-web-dist-$VER.zip ($ok_size)"
+else
+  echo '[release] client/web/dist 不存在，跳过 web-dist 热更包' >&2
+fi
+
 echo '=== 产物 ==='
 ls -la dist-electron release-hot
 
@@ -151,13 +163,13 @@ if [ -z "$REL_ID" ]; then
   echo "[upload] 已创建 release $TAG (#$REL_ID)"
 fi
 
-for dir in dist-electron release-hot; do
+for dir in dist-electron release-hot release/web-dist; do
   [ -d "$dir" ] || continue
   for file in "$dir"/*; do
     [ -f "$file" ] || continue
     name=$(basename "$file")
     case "$name" in
-      *setup.exe|*portable.exe|*.blockmap|latest.yml|glean-hot-*.zip|glean-hot-*.json|*.deb|*.AppImage) ;;
+      *setup.exe|*portable.exe|*.blockmap|latest.yml|glean-hot-*.zip|glean-hot-*.json|*.deb|*.AppImage|glean-web-dist-*) ;;
       *) continue ;;
     esac
     old=$(curl -ksS "${AUTH[@]}" "$API/releases/$REL_ID/assets" \

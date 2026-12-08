@@ -11,11 +11,21 @@ const router = new Hono();
 const GITHUB_OWNER = process.env.GLEAN_RELEASE_OWNER || "pipcloud";
 const GITHUB_REPO = process.env.GLEAN_RELEASE_REPO || "glean";
 const GITHUB_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
+const GITHUB_LIST_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases?per_page=10`;
 const GITHUB_LATEST_RELEASE_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
 const GITHUB_TOKEN = (process.env.GLEAN_GITHUB_TOKEN || process.env.GITHUB_TOKEN || "").trim();
 const CACHE_TTL_MS = parseTtl(process.env.GLEAN_RELEASE_CACHE_MS, 15 * 60_000);
 const FAIL_CACHE_TTL_MS = parseTtl(process.env.GLEAN_RELEASE_FAIL_CACHE_MS, 5 * 60_000);
 const FETCH_TIMEOUT_MS = 5_000;
+
+/** 更新通道：stable=正式版（/releases/latest），dev=开发版（最新 prerelease，无则回退最新稳定版）。 */
+export type UpdateChannel = "stable" | "dev";
+
+/** 读取 GLEAN_UPDATE_CHANNEL；非法值或未配置时回退 stable。 */
+export function resolveUpdateChannel(): UpdateChannel {
+  const raw = (process.env.GLEAN_UPDATE_CHANNEL || "").trim().toLowerCase();
+  return raw === "dev" ? "dev" : "stable";
+}
 
 function parseTtl(raw: string | undefined, fallback: number): number {
   if (!raw) return fallback;
@@ -54,6 +64,8 @@ export type LatestReleasePayload = LatestRelease | ReleaseUnavailable;
 let lastSuccess: { payload: LatestRelease; etag: string | null } | null = null;
 let current: { at: number; ttl: number; payload: LatestReleasePayload } | null = null;
 let inFlight: Promise<LatestReleasePayload> | null = null;
+let devCache: { at: number; ttl: number; payload: LatestReleasePayload } | null = null;
+let inFlightDev: Promise<LatestReleasePayload> | null = null;
 
 async function fetchLatestFromGitHub(): Promise<LatestRelease | "not-modified"> {
   const controller = new AbortController();
@@ -197,6 +209,70 @@ async function fetchLatestFromReleasePage(): Promise<LatestRelease> {
   }
 }
 
+/**
+ * 开发通道：拉取 /releases 列表，优先返回最新 prerelease（排除 draft）；
+ * 没有任何 prerelease 时回退最新稳定版，保证 dev 通道永远有可用目标。
+ */
+async function fetchLatestDevFromGitHub(): Promise<LatestRelease> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const headers: Record<string, string> = {
+      "User-Agent": `${GITHUB_OWNER}-${GITHUB_REPO}-server`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (GITHUB_TOKEN) headers.Authorization = `Bearer ${GITHUB_TOKEN}`;
+
+    const response = await fetch(GITHUB_LIST_API, { signal: controller.signal, headers });
+    if (!response.ok) {
+      throw new Error(`GitHub API ${response.status} ${response.statusText}`);
+    }
+    const data = (await response.json()) as Array<{
+      tag_name?: string;
+      name?: string;
+      html_url?: string;
+      published_at?: string;
+      prerelease?: boolean;
+      draft?: boolean;
+      body?: string;
+      assets?: Array<{
+        name?: string;
+        size?: number;
+        content_type?: string;
+        browser_download_url?: string;
+      }>;
+    }>;
+    const visible = data.filter((item) => !item.draft);
+    const prerelease = visible.find((item) => item.prerelease);
+    const selected = prerelease || visible.find((item) => !item.prerelease) || null;
+    if (!selected) throw new Error("GitHub releases 列表为空");
+
+    const tag = selected.tag_name || "";
+    return {
+      available: true,
+      tag,
+      version: tag.replace(/^v/, ""),
+      name: selected.name || tag,
+      htmlUrl: selected.html_url || "",
+      publishedAt: selected.published_at || "",
+      prerelease: Boolean(selected.prerelease),
+      draft: false,
+      body: selected.body || "",
+      assets: (selected.assets || [])
+        .filter((asset) => !!asset.browser_download_url && !!asset.name)
+        .map((asset) => ({
+          name: asset.name || "",
+          size: typeof asset.size === "number" ? asset.size : 0,
+          contentType: asset.content_type || "application/octet-stream",
+          browserDownloadUrl: asset.browser_download_url || "",
+        })),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function refreshLatestRelease(): Promise<LatestReleasePayload> {
   const now = Date.now();
   try {
@@ -228,11 +304,38 @@ async function refreshLatestRelease(): Promise<LatestReleasePayload> {
 }
 
 /**
- * 返回缓存后的最新稳定 Release 原始信息。
- * 多个并发调用共享同一个 in-flight Promise，避免缓存过期瞬间形成外呼风暴。
+ * 开发通道刷新：优先最新 prerelease，失败时静默回退稳定版缓存结果。
  */
-export async function getLatestReleasePayload(): Promise<LatestReleasePayload> {
+async function refreshDevRelease(): Promise<LatestReleasePayload> {
   const now = Date.now();
+  try {
+    const payload = await fetchLatestDevFromGitHub();
+    devCache = { at: now, ttl: CACHE_TTL_MS, payload };
+    return payload;
+  } catch (error) {
+    const fallback = await refreshLatestRelease();
+    if (fallback.available) {
+      devCache = { at: now, ttl: FAIL_CACHE_TTL_MS, payload: fallback };
+    }
+    return fallback;
+  }
+}
+
+/**
+ * 返回缓存后的 Release 原始信息；channel 指定 stable（默认）或 dev。
+ * 两个通道独立缓存；dev 通道拉取失败时回退 stable 内容。
+ */
+export async function getLatestReleasePayload(channel: UpdateChannel = "stable"): Promise<LatestReleasePayload> {
+  const now = Date.now();
+  if (channel === "dev") {
+    if (devCache && now - devCache.at < devCache.ttl) return devCache.payload;
+    if (!inFlightDev) {
+      inFlightDev = refreshDevRelease().finally(() => {
+        inFlightDev = null;
+      });
+    }
+    return inFlightDev;
+  }
   if (current && now - current.at < current.ttl) return current.payload;
   if (!inFlight) {
     inFlight = refreshLatestRelease().finally(() => {
@@ -242,7 +345,12 @@ export async function getLatestReleasePayload(): Promise<LatestReleasePayload> {
   return inFlight;
 }
 
-router.get("/latest", async (c) => c.json(await getLatestReleasePayload()));
+router.get("/latest", async (c) => {
+  const channelParam = c.req.query("channel");
+  const channel: UpdateChannel = channelParam === "dev" ? "dev" : "stable";
+  c.header("Vary", "query");
+  return c.json(await getLatestReleasePayload(channel));
+});
 
 // Mirror availability is separate from GitHub release discovery, so failures
 // never break the installation list or the desktop updater's release cache.

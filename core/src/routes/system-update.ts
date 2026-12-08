@@ -8,7 +8,8 @@ import { requireAdmin } from "../middleware/acl";
 import { systemSettingsRepository } from "../repositories";
 import { getBackupManager } from "../services/backup";
 import { logAudit } from "../services/audit";
-import { getLatestReleasePayload } from "./releases";
+import { getLatestReleasePayload, resolveUpdateChannel, type UpdateChannel } from "./releases";
+import { applyWebDistHotUpdate, rollbackWebDist } from "../services/web-dist-update";
 import { resolveAppVersion } from "./version";
 
 const router = new Hono();
@@ -72,9 +73,15 @@ function detectDeploymentType(): string {
   return "native";
 }
 
+/** compose 托管与 docker run 纳管均可被更新代理管理。 */
+function isManagedDocker(type: string): boolean {
+  return type === "docker-compose-managed" || type === "docker-managed";
+}
+
 function deploymentLabel(type: string): string {
   const labels: Record<string, string> = {
     "docker-compose-managed": "官方 Docker Compose（可托管）",
+    "docker-managed": "Docker（docker run 纳管，可托管）",
     "docker-compose-build": "Docker Compose 本地构建",
     "docker-unmanaged": "Docker（非托管）",
     fpk: "飞牛 NAS 应用包（FPK）",
@@ -244,15 +251,16 @@ function writePreflight(record: StoredPreflight): void {
 
 async function buildStatus() {
   const deploymentType = detectDeploymentType();
+  const updateChannel: UpdateChannel = resolveUpdateChannel();
   const currentVersion = resolveAppVersion();
   const schemaVersion = getDbSchemaVersion();
   const codeSchemaVersion = getCodeSchemaVersion();
-  const latest = await getLatestReleasePayload();
+  const latest = await getLatestReleasePayload(updateChannel);
   const latestVersion = latest.available && !latest.draft && !latest.prerelease ? latest.version : null;
   const updateAvailable = !!latestVersion && compareSemver(latestVersion, currentVersion) > 0;
   let updater: any = null;
   let updaterError: string | null = null;
-  if (updaterConfigured() && deploymentType === "docker-compose-managed") {
+  if (updaterConfigured() && isManagedDocker(deploymentType)) {
     try {
       updater = await callUpdater("/v1/status");
     } catch (error) {
@@ -262,8 +270,8 @@ async function buildStatus() {
 
   const blockers: Array<{ code: string; message: string }> = [];
   const warnings: Array<{ code: string; message: string }> = [];
-  if (deploymentType !== "docker-compose-managed") {
-    blockers.push({ code: "DEPLOYMENT_NOT_MANAGED", message: "当前部署不是官方可托管 Docker Compose 实例" });
+  if (!isManagedDocker(deploymentType)) {
+    blockers.push({ code: "DEPLOYMENT_NOT_MANAGED", message: "当前部署不是可托管的 Docker 实例（需要官方 compose 或 docker run 纳管标签）" });
   } else if (!updaterConfigured()) {
     blockers.push({ code: "UPDATER_DISABLED", message: "更新代理默认关闭；需配置共享密钥并启用 updater profile" });
   } else if (!updater) {
@@ -272,8 +280,14 @@ async function buildStatus() {
   if (schemaVersion !== codeSchemaVersion) {
     blockers.push({ code: "SCHEMA_NOT_READY", message: `数据库 Schema 未就绪：${schemaVersion}/${codeSchemaVersion}` });
   }
-  if (!latestVersion) blockers.push({ code: "LATEST_RELEASE_UNAVAILABLE", message: "无法确定最新稳定版本" });
+  if (!latestVersion) blockers.push({ code: "LATEST_RELEASE_UNAVAILABLE", message: "无法确定当前通道最新版本" });
   else if (!updateAvailable) warnings.push({ code: "ALREADY_LATEST", message: "当前已经是最新稳定版本" });
+  if (updateChannel === "dev") {
+    warnings.push({
+      code: "DEV_CHANNEL_WARNING",
+      message: "开发版通道可能包含数据库迁移与未完成功能，升级失败时仅自动恢复旧镜像。",
+    });
+  }
 
   return {
     current: {
@@ -286,10 +300,11 @@ async function buildStatus() {
       health: updater?.container?.health || null,
     },
     latest: latest.available ? latest : null,
+    updateChannel,
     deployment: {
       type: deploymentType,
       label: deploymentLabel(deploymentType),
-      onlineUpdateEligible: deploymentType === "docker-compose-managed",
+      onlineUpdateEligible: isManagedDocker(deploymentType),
     },
     updater: {
       configured: updaterConfigured(),
@@ -510,6 +525,62 @@ router.post("/jobs/:id/cancel", async (c) => {
     return c.json(job);
   } catch (error) {
     return c.json({ error: error instanceof Error ? error.message : String(error) }, 409);
+  }
+});
+
+/**
+ * 手动触发前端 dist 热更新（不停服、不重启容器）。
+ * sudo + 交互 Header 双重防护，与整版升级一致。
+ */
+router.post("/web-hot-update", requireInteractiveMutation, requireSudo, async (c) => {
+  const userId = c.req.header("X-User-Id") || "";
+  const body = await c.req.json().catch(() => ({} as { targetVersion?: string }));
+  try {
+    const result = await applyWebDistHotUpdate(body.targetVersion);
+    logAudit(userId, "system", "web_dist_hot_update_succeeded", {
+      targetVersion: result.version,
+      frontendBuildId: result.frontendBuildId,
+      backupDir: result.backupDir,
+    }, { ...requestAuditContext(c), targetType: "system-update", targetId: result.version, level: result.changed ? "info" : "warn" });
+    return c.json({
+      version: result.version,
+      frontendBuildId: result.frontendBuildId,
+      backupDir: result.backupDir,
+      changed: result.changed,
+      message: result.changed ? "前端已热更新，请刷新页面加载新版本" : "前端已是目标版本，无需变更",
+    });
+  } catch (error) {
+    logAudit(userId, "system", "web_dist_hot_update_failed", {
+      targetVersion: body.targetVersion || null,
+      error: error instanceof Error ? error.message : String(error),
+    }, { ...requestAuditContext(c), targetType: "system-update", level: "warn" });
+    return c.json({ error: error instanceof Error ? error.message : String(error), code: "WEB_HOT_UPDATE_FAILED" }, 409);
+  }
+});
+
+/**
+ * 回滚到指定 .dist-backup-* 备份目录（dist 目录旁）。
+ */
+router.post("/web-hot-update/rollback", requireInteractiveMutation, requireSudo, async (c) => {
+  const userId = c.req.header("X-User-Id") || "";
+  const body = await c.req.json().catch(() => ({} as { backupDir?: string }));
+  if (!body.backupDir) return c.json({ error: "缺少 backupDir" }, 400);
+  try {
+    const result = await rollbackWebDist(body.backupDir);
+    logAudit(userId, "system", "web_dist_hot_update_rollback_succeeded", {
+      restoredFrom: result.restoredFrom,
+    }, { ...requestAuditContext(c), targetType: "system-update", targetId: result.restoredFrom });
+    return c.json({
+      restoredFrom: result.restoredFrom,
+      frontendBuildId: result.frontendBuildId,
+      message: "前端已回滚，请刷新页面",
+    });
+  } catch (error) {
+    logAudit(userId, "system", "web_dist_hot_update_rollback_failed", {
+      backupDir: body.backupDir,
+      error: error instanceof Error ? error.message : String(error),
+    }, { ...requestAuditContext(c), targetType: "system-update", level: "warn" });
+    return c.json({ error: error instanceof Error ? error.message : String(error), code: "WEB_HOT_UPDATE_ROLLBACK_FAILED" }, 409);
   }
 });
 

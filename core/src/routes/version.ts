@@ -36,8 +36,30 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { getDb, getDbSchemaVersion, getCodeSchemaVersion } from "../db/schema";
+import { systemSettingsRepository } from "../repositories";
 
 const router = new Hono();
+
+interface StartupUpdateInfo {
+  channel: string;
+  checkedAt: string;
+  latestVersion: string | null;
+  updateAvailable: boolean;
+  prerelease: boolean;
+}
+
+/** 读取启动时记录的更新检查结果（update_check:<channel>），供登录页/关于页展示"是否有新版"。 */
+function readStartupUpdateInfo(): StartupUpdateInfo | null {
+  try {
+    const channel = (process.env.GLEAN_UPDATE_CHANNEL || "stable").trim().toLowerCase() === "dev" ? "dev" : "stable";
+    const row = systemSettingsRepository.getMany([`update_check:${channel}`]).find((item) => item.key === `update_check:${channel}`);
+    if (!row) return null;
+    const info = JSON.parse(row.value) as StartupUpdateInfo;
+    return { ...info, channel: info.channel || "stable" };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * 解析"当前实例正在托管的前端 bundle 标识"。
@@ -58,11 +80,18 @@ const router = new Hono();
  *   2. 同仓库 `client/web/dist/.vite/manifest.json`（docker / npm run build 后）
  *   3. 回退 null —— 前端此时会降级到原来的 appVersion 比对逻辑
  *
- * 缓存：进程级，避免每次请求都 fs.readFileSync。若运维需要"不重启换包热生效"，
- * 应当重启进程——这是容器部署的默认假设，不必为此牺牲接口性能。
+ * 缓存：进程级，避免每次请求都 fs.readFileSync。dist 热更新替换文件后由
+ * resetFrontendBuildIdCache() 重置缓存；普通部署仍是重启进程生效。
  */
 let cachedFrontendBuildId: string | null | undefined = undefined;
-function resolveFrontendBuildId(): string | null {
+
+/** 重置 frontendBuildId 进程级缓存；dist 热更新替换文件后调用，让 /api/version 立即反映新 bundle。 */
+export function resetFrontendBuildIdCache(): void {
+  cachedFrontendBuildId = undefined;
+}
+
+/** 读取当前前端 bundle 标识（进程级缓存）。 */
+export function resolveFrontendBuildId(): string | null {
   if (cachedFrontendBuildId !== undefined) return cachedFrontendBuildId;
 
   const envId = process.env.GLEAN_FRONTEND_BUILD_ID?.trim();
@@ -267,6 +296,7 @@ router.get("/", (c) => {
   const frontendBuildId = resolveFrontendBuildId();
   const minClientVersion = resolveMinClientVersion();
   const serverInstanceId = resolveServerInstanceId();
+  const startupUpdate = readStartupUpdateInfo();
 
   return c.json({
     appVersion: resolveAppVersion(),
@@ -280,6 +310,9 @@ router.get("/", (c) => {
     // serverInstanceId：1.1.7 起用于"登录云端账号"迁移向导识别同源后端，
     // 阻止用户把数据迁移到同一台机器（会造成双份数据）。
     ...(serverInstanceId ? { serverInstanceId } : {}),
+    // startupUpdate：容器启动时自动检查结果（update_check:<channel>），
+    // 供登录页/关于页展示"最新版本 vX（稳定版/开发版）"。
+    ...(startupUpdate ? { startupUpdate } : {}),
   });
 });
 

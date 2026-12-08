@@ -97,6 +97,7 @@ import { getDb, closeDb } from "./db/schema";
 import { userSessionsRepository } from "./repositories";
 import { generateOpenAPISpec } from "./services/openapi";
 import { getBackupManager } from "./services/backup";
+import { runStartupAutoUpdate } from "./services/web-dist-update";
 import { attachRealtimeServer, broadcastToUser, getRealtimeStats, shutdownRealtime } from "./services/realtime";
 import { isLocalFirstSyncV2Enabled } from "./sync/flag";
 import { setSyncBroadcaster } from "./sync/notify";
@@ -261,6 +262,10 @@ try {
 try { initWebhookTables(); } catch (e) { console.warn("[init] initWebhookTables failed:", e); }
 try { initAuditTables(); } catch (e) { console.warn("[init] initAuditTables failed:", e); }
 try { initApiTokensTable(getDb()); } catch (e) { console.warn("[init] initApiTokensTable failed:", e); }
+
+// 启动自动检查更新 + 前端 dist 自动热更新（GLEAN_UPDATE_CHECK_ON_START / GLEAN_STARTUP_HOT_UPDATE 可关）。
+// 异步执行不阻塞启动；GitHub 不可达或多阶段部署（schema 尚未就绪）时仅记录日志降级。
+void runStartupAutoUpdate();
 
 // Same port, no child process or second externally exposed listener.
 app.route("/mcp", createEmbeddedMcpRouter(request => app.fetch(request)));

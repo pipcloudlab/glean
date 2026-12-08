@@ -21,6 +21,11 @@ services:
       - FILE_PUBLIC_ORIGIN=${FILE_PUBLIC_ORIGIN:-}
       - GLEAN_DEPLOYMENT_TYPE=docker-compose-managed
       - GLEAN_IMAGE_TAG=${GLEAN_IMAGE_TAG:-latest}
+      # 更新通道：stable=GitHub 正式版（默认）；dev=GitHub 最新 Pre-release
+      - GLEAN_UPDATE_CHANNEL=${GLEAN_UPDATE_CHANNEL:-stable}
+      # 容器启动时自动检查更新；GLEAN_STARTUP_HOT_UPDATE=true 时同时热更前端 dist（不停服）
+      - GLEAN_UPDATE_CHECK_ON_START=${GLEAN_UPDATE_CHECK_ON_START:-true}
+      - GLEAN_STARTUP_HOT_UPDATE=${GLEAN_STARTUP_HOT_UPDATE:-true}
       - GLEAN_UPDATER_URL=http://glean-updater:3002
       - GLEAN_UPDATER_TOKEN=${GLEAN_UPDATER_TOKEN:-}
       - GLEAN_UPDATER_INSTANCE=${GLEAN_INSTANCE_ID:-glean}

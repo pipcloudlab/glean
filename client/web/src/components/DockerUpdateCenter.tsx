@@ -35,6 +35,7 @@ interface SystemUpdateStatus {
     publishedAt: string;
   };
   deployment: { type: string; label: string; onlineUpdateEligible: boolean };
+  updateChannel: "stable" | "dev";
   updater: { configured: boolean; available: boolean; error: string | null; details: any };
   updateAvailable: boolean;
   canPreflight: boolean;
@@ -47,6 +48,14 @@ interface SystemUpdateStatus {
   blockers: Array<{ code: string; message: string }>;
   warnings: Array<{ code: string; message: string }>;
   manualGuidance: { title: string; steps: string[] };
+}
+
+interface WebHotUpdateResult {
+  version: string;
+  frontendBuildId: string | null;
+  backupDir: string;
+  changed: boolean;
+  message: string;
 }
 
 interface UpdatePreflight {
@@ -243,6 +252,7 @@ export default function DockerUpdateCenter() {
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const pendingSudoAction = useRef<((sudoToken: string) => Promise<void>) | null>(null);
+  const [hotUpdate, setHotUpdate] = useState<WebHotUpdateResult | null>(null);
 
   useEffect(() => {
     let frame = 0;
@@ -419,6 +429,52 @@ export default function DockerUpdateCenter() {
 
   const active = job && ["queued", "running"].includes(job.status);
   const latestVersion = status?.latest?.version || "";
+  const hotUpdateBusy = hotUpdateLoading || hotUpdateRollingBack;
+  const [hotUpdateLoading, setHotUpdateLoading] = useState(false);
+  const [hotUpdateRollingBack, setHotUpdateRollingBack] = useState(false);
+  const [hotUpdateError, setHotUpdateError] = useState("");
+
+  /** 手动触发前端 dist 热更新（不停服、不重启容器）。 */
+  const beginWebHotUpdate = useCallback(() => {
+    withSudo(async (sudoToken) => {
+      setHotUpdateLoading(true);
+      setHotUpdateError("");
+      try {
+        const result = await apiJson<WebHotUpdateResult>(
+          "/settings/system-update/web-hot-update",
+          { method: "POST", body: JSON.stringify({}) },
+          { interactive: true, sudoToken },
+        );
+        setHotUpdate(result);
+        setPreflight(null);
+      } catch (error) {
+        setHotUpdateError(error instanceof Error ? error.message : String(error));
+      } finally {
+        setHotUpdateLoading(false);
+      }
+    });
+  }, [withSudo]);
+
+  /** 用最近一次热更的备份目录回滚前端 dist。 */
+  const rollbackWebHotUpdate = useCallback(() => {
+    if (!hotUpdate?.backupDir) return;
+    withSudo(async (sudoToken) => {
+      setHotUpdateRollingBack(true);
+      setHotUpdateError("");
+      try {
+        const result = await apiJson<WebHotUpdateResult>(
+          "/settings/system-update/web-hot-update/rollback",
+          { method: "POST", body: JSON.stringify({ backupDir: hotUpdate.backupDir }) },
+          { interactive: true, sudoToken },
+        );
+        setHotUpdate(result);
+      } catch (error) {
+        setHotUpdateError(error instanceof Error ? error.message : String(error));
+      } finally {
+        setHotUpdateRollingBack(false);
+      }
+    });
+  }, [hotUpdate?.backupDir, withSudo]);
   const confirmReady =
     !!preflight?.preflightId &&
     confirmVersion === preflight.targetVersion &&
@@ -430,6 +486,7 @@ export default function DockerUpdateCenter() {
     if (!status) return [];
     return [
       ["部署类型", status.deployment.label],
+      ["版本通道", status.updateChannel === "dev" ? "开发版（最新 Pre-release）" : "稳定版（正式 Release）"],
       ["镜像 Tag", status.current.image || "—"],
       ["当前 Digest", shortDigest(status.current.digest)],
       ["更新代理", status.updater.available ? "已连接" : status.updater.configured ? "不可达" : "未启用"],
@@ -562,6 +619,32 @@ export default function DockerUpdateCenter() {
                   </div>
                 )}
 
+                {hotUpdate && (
+                  <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/40">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 size={14} className="shrink-0 text-emerald-500" />
+                      <p className="text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                        {hotUpdate.changed ? `前端热更新完成：v${formatDisplayVersion(hotUpdate.version)}` : `前端已是目标版本：v${formatDisplayVersion(hotUpdate.version)}`}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[11px] text-zinc-600 dark:text-zinc-300">
+                      <span className="text-zinc-400">前端 BuildId</span><span className="truncate text-right font-mono">{hotUpdate.frontendBuildId || "—"}</span>
+                      <span className="text-zinc-400">旧版备份</span><span className="truncate text-right font-mono" title={hotUpdate.backupDir || undefined}>{hotUpdate.backupDir || "—"}</span>
+                    </div>
+                    {hotUpdate.changed && hotUpdate.backupDir && (
+                      <button type="button" onClick={rollbackWebHotUpdate} disabled={hotUpdateBusy} className="text-[11px] text-zinc-500 hover:text-red-500 disabled:opacity-40">
+                        {hotUpdateRollingBack ? <Loader2 size={12} className="inline animate-spin" /> : null}回滚到此前的前端版本
+                      </button>
+                    )}
+                    <p className="text-[10px] leading-relaxed text-zinc-400">热更新只替换前端文件，容器不重启；请刷新页面加载新前端。</p>
+                  </div>
+                )}
+
+                <button type="button" onClick={beginWebHotUpdate} disabled={loading || active || hotUpdateBusy} className="flex w-full items-center justify-center gap-2 rounded-lg border border-accent-primary/40 bg-accent-primary/10 px-3 py-2 text-xs font-medium text-accent-primary disabled:opacity-50">
+                  {hotUpdateLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+                  热更新前端（不停服切换新前端，无需重启容器）
+                </button>
+
                 {status.updater.available && status.current.health && (
                   <div className="flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500">
                     <span className="flex items-center gap-1"><HardDrive size={11} />Schema {status.current.schemaVersion}/{status.current.codeSchemaVersion}</span>
@@ -573,6 +656,7 @@ export default function DockerUpdateCenter() {
           </div>
 
           {actionError && <p className="mt-3 text-[11px] leading-relaxed text-red-500">{actionError}</p>}
+          {hotUpdateError && <p className="mt-3 text-[11px] leading-relaxed text-red-500">前端热更新：{hotUpdateError}</p>}
         </div>,
         host,
       )}

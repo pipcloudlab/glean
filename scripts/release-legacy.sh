@@ -2750,6 +2750,18 @@ if [ "$DO_GITHUB_RELEASE" = "1" ]; then
     [ "${#FPK_ARTIFACTS[@]}" -gt 0 ]     && ALL_ASSETS+=( "${FPK_ARTIFACTS[@]}" )
     [ "${#UPK_ARTIFACTS[@]}" -gt 0 ]     && ALL_ASSETS+=( "${UPK_ARTIFACTS[@]}" )
     [ "${#CLIPPER_ARTIFACTS[@]}" -gt 0 ] && ALL_ASSETS+=( "${CLIPPER_ARTIFACTS[@]}" )
+    # 前端 dist 热更包（zip + sha256），供服务端启动自动热更/管理端手动热更
+    if [ -f "$REPO_ROOT/client/web/dist/index.html" ]; then
+        WEB_DIST_ZIP="$RELEASE_DIR/glean-web-dist-${VERSION}.zip"
+        WEB_DIST_SHA="$RELEASE_DIR/glean-web-dist-${VERSION}.sha256"
+        rm -f "$WEB_DIST_ZIP" "$WEB_DIST_SHA"
+        ( cd "$REPO_ROOT/client/web/dist" && zip -qr "$WEB_DIST_ZIP" . )
+        ( cd "$RELEASE_DIR" && sha256sum "$(basename "$WEB_DIST_ZIP")" > "$WEB_DIST_SHA" )
+        ALL_ASSETS+=( "$WEB_DIST_ZIP" "$WEB_DIST_SHA" )
+        info "web-dist 热更包: $(basename "$WEB_DIST_ZIP") ($(du -h "$WEB_DIST_ZIP" | awk '{print $1}'))"
+    else
+        warn "client/web/dist 不存在，跳过 web-dist 热更包"
+    fi
 
     if [ "${#ALL_ASSETS[@]}" -eq 0 ] && [ -z "$CI_DESKTOP_PLATFORMS" ]; then
         warn "没有产物需要上传到 GitHub Release，跳过"

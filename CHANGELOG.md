@@ -12,6 +12,20 @@
 
 <!-- ADD_NEW_HERE -->
 
+## v1.0.9 - 2026-12-08
+
+### ✨ 新增
+
+- **docker-update**: Docker 在线升级兼容 docker run 纳管部署（docker-managed 判定，compose 不变）
+- **docker-update**: GLEAN_UPDATE_CHANNEL 环境变量支持稳定版/开发版双通道（dev=最新 Pre-release）
+- **docker-update**: 容器启动自动检查更新（GLEAN_UPDATE_CHECK_ON_START），/api/version 暴露 startupUpdate
+- **docker-update**: 容器启动自动热更新前端 dist（GLEAN_STARTUP_HOT_UPDATE），sha256 校验 + 旧版备份 + 原子替换，容器不重启
+- **docker-update**: 管理端「Docker 服务端在线升级」新增前端热更新/回滚入口（sudo + 二次验证）
+
+## v1.0.7 - 2026-12-08
+
+_本版本无可展示的 commit 变更（可能全部是合并或工作流修改）_
+
 ## v1.0.6 - 2026-12-05
 
 ### ♻️ 重构
