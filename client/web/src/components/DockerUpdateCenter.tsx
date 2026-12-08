@@ -253,6 +253,9 @@ export default function DockerUpdateCenter() {
   const [passwordError, setPasswordError] = useState("");
   const pendingSudoAction = useRef<((sudoToken: string) => Promise<void>) | null>(null);
   const [hotUpdate, setHotUpdate] = useState<WebHotUpdateResult | null>(null);
+  const [hotUpdateLoading, setHotUpdateLoading] = useState(false);
+  const [hotUpdateRollingBack, setHotUpdateRollingBack] = useState(false);
+  const [hotUpdateError, setHotUpdateError] = useState("");
 
   useEffect(() => {
     let frame = 0;
@@ -430,9 +433,6 @@ export default function DockerUpdateCenter() {
   const active = job && ["queued", "running"].includes(job.status);
   const latestVersion = status?.latest?.version || "";
   const hotUpdateBusy = hotUpdateLoading || hotUpdateRollingBack;
-  const [hotUpdateLoading, setHotUpdateLoading] = useState(false);
-  const [hotUpdateRollingBack, setHotUpdateRollingBack] = useState(false);
-  const [hotUpdateError, setHotUpdateError] = useState("");
 
   /** 手动触发前端 dist 热更新（不停服、不重启容器）。 */
   const beginWebHotUpdate = useCallback(() => {
