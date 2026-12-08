@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   api: {
     features: vi.fn(), list: vi.fn(), registrySources: vi.fn(), registryIndex: vi.fn(), getRuntimePolicy: vi.fn(),
     grant: vi.fn(), enable: vi.fn(), disable: vi.fn(), uninstall: vi.fn(), settings: vi.fn(), executions: vi.fn(), install: vi.fn(), personalApps: vi.fn(),
+    getBuiltinDisabled: vi.fn(), setBuiltinDisabled: vi.fn(),
   },
 }));
 vi.mock("@/lib/api", () => ({ api: { getMe: mocks.getMe } }));
@@ -44,6 +45,8 @@ beforeEach(() => {
   mocks.api.getRuntimePolicy.mockResolvedValue({ allowNodeRuntime: false });
   mocks.api.grant.mockResolvedValue({ success: true });
   mocks.api.enable.mockResolvedValue({ success: true });
+  mocks.api.getBuiltinDisabled.mockResolvedValue({ disabled: [] });
+  mocks.api.setBuiltinDisabled.mockResolvedValue({ disabled: [] });
   mocks.confirm.mockResolvedValue(true);
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
 });
@@ -123,8 +126,28 @@ describe("My plugins", () => {
     await act(async () => button("extensionCenter.mine.advanced")!.click());
     expect(mocks.push).toHaveBeenLastCalledWith("/apps/manage");
     await act(async () => (host.querySelector('[aria-label="extensionCenter.mine.adminMenu"]') as HTMLButtonElement).click());
-    await act(async () => button("Office 集成")!.click());
+    await act(async () => button("extensionCenter.action.open", "office")!.click());
     expect(mocks.push).toHaveBeenLastCalledWith("/apps/office");
+  });
+
+  it("lets administrators disable a builtin module from its card", async () => {
+    await render();
+    await act(async () => button("extensionCenter.installed.actions.builtinDisable", "builtin:tasks")!.click());
+    await flush();
+    expect(mocks.api.setBuiltinDisabled).toHaveBeenCalledWith(["tasks"]);
+  });
+
+  it("hides builtin module toggles from ordinary members", async () => {
+    mocks.getMe.mockResolvedValue({ role: "user" });
+    await render();
+    expect(button("extensionCenter.installed.actions.builtinDisable", "builtin:tasks")).toBeUndefined();
+  });
+
+  it("hides a globally disabled builtin card from members", async () => {
+    mocks.api.getBuiltinDisabled.mockResolvedValue({ disabled: ["tasks"] });
+    mocks.getMe.mockResolvedValue({ role: "user" });
+    await render();
+    expect(host.querySelector('[data-extension-card="builtin:tasks"]')).toBeNull();
   });
 
   it("offers both uninstall choices for apps and never deletes data by default", async () => {
@@ -147,11 +170,12 @@ describe("My plugins", () => {
     expect(mocks.push).toHaveBeenCalledWith("/apps/personal/01234567-89ab-cdef-0123-456789abcdef");
   });
 
-  it("points an empty list at Discover", async () => {
+  it("keeps builtin cards visible when no third-party app is installed", async () => {
     mocks.api.list.mockResolvedValue([]);
     await render();
-    expect(host.textContent).toContain("extensionCenter.mine.empty");
-    await act(async () => button("extensionCenter.mine.browse")!.click());
-    expect(mocks.push).toHaveBeenCalledWith("/apps/discover");
+    expect(host.querySelector('[data-extension-card="builtin:tasks"]')).not.toBeNull();
+    expect(host.querySelector('[data-extension-card="builtin:diary"]')).not.toBeNull();
+    // 空列表不再整块替换网格；发现页入口仍可从顶部“发现”Tab 到达。
+    expect(mocks.push).not.toHaveBeenCalledWith("/apps/discover");
   });
 });

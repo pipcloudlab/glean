@@ -42,6 +42,7 @@ import { KNOWLEDGE_TREE_CLEAR_SEARCH_EVENT, type KnowledgeTreeClearSearchDetail 
 import { useSidebarTextStyle } from "@/hooks/useSidebarTextStyle";
 import { useMobileRailHidden } from "@/hooks/useMobileRailHidden";
 import { useUserPreferences } from "@/hooks/useUserPreferences";
+import { useBuiltinDisabled } from "./extension-center/useBuiltinDisabled";
 import {
   NAVIGATION_MODULE_IDS,
   isNavigationModuleVisible,
@@ -109,6 +110,8 @@ export default function NavRail({ variant = "desktop", notificationCount = 0 }: 
   const { state } = useApp();
   const actions = useAppActions();
   const { prefs: userPrefs } = useUserPreferences();
+  // 管理员全局停用的内置模块同样从主导航消失（与个人导航偏好取交集）。
+  const { disabled: globallyDisabledModules } = useBuiltinDisabled();
   // 服务端开启 AI 对话归档时才显示入口（默认开启，管理员可在「设置 → AI 助手」中关闭）。
   const { siteConfig } = useSiteSettings();
   const aiAvailable = useAIConnectionAvailable();
@@ -197,7 +200,8 @@ export default function NavRail({ variant = "desktop", notificationCount = 0 }: 
     }
   }
   const orderedNavigationModuleIds = normalizeNavigationModuleOrder(userPrefs.navigationModuleOrder)
-    .filter((id) => isNavigationModuleVisible(id, userPrefs.hiddenNavigationModules));
+    .filter((id) => isNavigationModuleVisible(id, userPrefs.hiddenNavigationModules))
+    .filter((id) => !globallyDisabledModules.includes(id));
   const trashItem = capabilityItems.find((item) => item.mode === "trash") || null;
 
   const handleClick = useCallback((mode: ViewMode) => {

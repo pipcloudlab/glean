@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Info, LayoutGrid, MoreHorizontal } from "lucide-react";
+import { AlertTriangle, FileType2, Info, LayoutGrid, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCurrentUserRole } from "@/hooks/useCurrentUserRole";
 import { pushAppPathState } from "@/lib/appPathNavigation";
@@ -15,6 +15,7 @@ import { ExtensionCenterLayout } from "./ExtensionCenterLayout";
 import { ExtensionDetailDrawer, type DrawerAction } from "./ExtensionDetailDrawer";
 import { CardSkeletons, Notice } from "./ExtensionDiscover";
 import { Chip } from "./extensionCenterUi";
+import { BUILTIN_DISABLE_IDS, useBuiltinDisabled } from "./useBuiltinDisabled";
 import { useExtensionActionRunner } from "./useExtensionActionRunner";
 import { useExtensionCatalog } from "./useExtensionCatalog";
 
@@ -60,7 +61,15 @@ export default function MyPlugins({ dashboardAvailable, appPagesAvailable, pages
   const isAdmin = role.status === "ready" && role.isAdmin;
   const { state, reload } = useExtensionCatalog({ enabled: role.status === "ready", isAdmin, dashboardAvailable });
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const runner = useExtensionActionRunner(useCallback((listing: ExtensionListing) => setSelectedKey(listing.key), []));
+  // 安装完成后、目录刷新前，runner 会传入带最新 installed 的临时快照，避免抽屉被关闭 effect 清掉。
+  const [selectedFallback, setSelectedFallback] = useState<ExtensionListing | null>(null);
+  const runner = useExtensionActionRunner(useCallback((listing: ExtensionListing) => {
+    setSelectedKey(listing.key);
+    setSelectedFallback(listing);
+  }, []));
+  // 内置模块停用状态（服务端持久化）：停用仅隐藏入口，数据保留。
+  const { disabled: builtinDisabledIds, toggle: toggleBuiltin } = useBuiltinDisabled();
+  const builtin = useMemo(() => state.listings.filter((listing) => listing.kind === "builtin"), [state.listings]);
   // undefined: loading, null: failed. Apps are private to the signed-in account.
   const [studioApps, setStudioApps] = useState<StudioApp[] | null | undefined>(undefined);
   const [studioAttempt, setStudioAttempt] = useState(0);
@@ -78,9 +87,11 @@ export default function MyPlugins({ dashboardAvailable, appPagesAvailable, pages
   const installed = useMemo(() => state.listings
     .filter((listing) => listing.kind === "plugin" && listing.installed)
     .sort((a, b) => STATE_ORDER[a.installState] - STATE_ORDER[b.installState] || a.name.localeCompare(b.name)), [state.listings]);
-  const selected = selectedKey ? state.listings.find((listing) => listing.key === selectedKey && listing.installed) || null : null;
+  const selected = selectedKey
+    ? state.listings.find((listing) => listing.key === selectedKey && (listing.installed || listing.kind === "builtin"))
+      || (selectedFallback?.key === selectedKey ? selectedFallback : null)
+    : null;
   useEffect(() => { if (selectedKey && state.status === "ready" && !selected) setSelectedKey(null); }, [selected, selectedKey, state.status]);
-
   if (role.status === "failed") {
     return <ExtensionCenterLayout section="mine" dashboardEnabled={dashboardAvailable}>
       <Notice tone="danger" icon={AlertTriangle} action={<Button size="sm" variant="outline" onClick={retry}>{t("extensionCenter.discover.retry")}</Button>}>{t("extensionCenter.error.identity")}</Notice>
@@ -108,7 +119,6 @@ export default function MyPlugins({ dashboardAvailable, appPagesAvailable, pages
     return items;
   };
   const moreLabel = (name: string) => t("extensionCenter.mine.more", { name });
-  const empty = !loading && state.status === "ready" && !installed.length && studioApps !== null && !studioApps?.length;
 
   const content = <div className="space-y-4">
     {unavailableApp && <p role="alert" className="text-sm text-tx-secondary">{t("pluginApps.unavailable")}</p>}
@@ -116,7 +126,6 @@ export default function MyPlugins({ dashboardAvailable, appPagesAvailable, pages
       <p className="min-w-0 text-sm text-tx-secondary">{t("extensionCenter.mine.description")}</p>
       {isAdmin && <CardMenu label={t("extensionCenter.mine.adminMenu")} placement="below" items={[
         { key: "advanced", label: t("extensionCenter.mine.advanced"), onSelect: () => pushAppPathState("/apps/manage") },
-        { key: "office", label: "Office 集成", onSelect: () => pushAppPathState("/apps/office") },
       ]} />}
     </div>
     {role.status === "ready" && !isAdmin && <Notice tone="info" icon={Info}>{t("extensionCenter.mine.memberHint")}</Notice>}
@@ -124,11 +133,21 @@ export default function MyPlugins({ dashboardAvailable, appPagesAvailable, pages
     {studioApps === null && <Notice tone="danger" icon={AlertTriangle} action={<Button size="sm" variant="outline" onClick={() => setStudioAttempt((value) => value + 1)}>{t("extensionCenter.discover.retry")}</Button>}>{t("extensionCenter.mine.appsFailed")}</Notice>}
 
     {loading ? <div role="status" aria-label={t("extensionCenter.mine.loading")}><CardSkeletons count={3} /></div>
-      : empty ? <div className="rounded-2xl border border-dashed border-app-border px-4 py-12 text-center">
-        <p className="mx-auto max-w-md text-sm text-tx-secondary">{t("extensionCenter.mine.empty")}</p>
-        <Button size="sm" className="mt-4 min-h-11 md:min-h-9" onClick={() => pushAppPathState("/apps/discover")}>{t("extensionCenter.mine.browse")}</Button>
-      </div>
-        : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {isAdmin && <article data-extension-card="office" className="flex min-w-0 flex-col rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm transition-interactive duration-fast ease-standard hover:border-accent-primary/40 hover:shadow-md">
+            <div className="flex items-start gap-3">
+              <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-primary/10 text-accent-primary"><FileType2 size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <h3 className="min-w-0 truncate pt-2 text-sm font-semibold text-tx-primary">{t("extensionCenter.office.title")}</h3>
+                <p className="truncate text-xs text-tx-tertiary">Glean</p>
+              </div>
+              <Chip tone="info">{t("extensionCenter.badge.builtin")}</Chip>
+            </div>
+            <p className="mt-3 line-clamp-2 min-h-[2.5rem] text-sm text-tx-secondary">{t("extensionCenter.office.description")}</p>
+            <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+              <Button type="button" size="sm" variant="default" className="min-h-11 md:min-h-9" onClick={() => pushAppPathState("/apps/office")}>{t("extensionCenter.action.open")}</Button>
+            </div>
+          </article>}
           {(studioApps || []).map((app) => <article key={app.id} data-studio-app={app.id} className="flex min-w-0 flex-col rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm transition-interactive duration-fast ease-standard hover:border-accent-primary/40 hover:shadow-md">
             <div className="flex items-start gap-3">
               <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-primary/10 text-accent-primary"><LayoutGrid size={18} /></span>
@@ -141,13 +160,17 @@ export default function MyPlugins({ dashboardAvailable, appPagesAvailable, pages
               <CardMenu label={moreLabel(app.spec.name)} items={[{ key: "edit", label: t("extensionCenter.mine.editApp"), onSelect: () => pushAppPathState("/apps/studio/" + app.id) }]} />
             </div>
           </article>)}
+          {builtin.filter((listing) => isAdmin || !builtinDisabledIds.includes(listing.id)).map((listing) => <ExtensionCard key={listing.key} listing={listing} busy={runner.busyKey === listing.key} appPagesAvailable={appPagesAvailable}
+            builtinDisabled={isAdmin && BUILTIN_DISABLE_IDS.includes(listing.id) ? builtinDisabledIds.includes(listing.id) : undefined}
+            onToggleBuiltin={isAdmin && BUILTIN_DISABLE_IDS.includes(listing.id) ? (enabled) => void toggleBuiltin(listing.id, enabled) : undefined}
+            onAction={runner.run} />)}
           {installed.map((listing) => <ExtensionCard key={listing.key} listing={listing} busy={runner.busyKey === listing.key} appPagesAvailable={appPagesAvailable}
             onAction={runner.run} menu={<CardMenu label={moreLabel(listing.name)} items={pluginMenu(listing)} />} />)}
         </div>}
 
     <AnimatePresence>
       {selected && <ExtensionDetailDrawer key={selected.key} listing={selected} isAdmin={isAdmin} appPagesAvailable={appPagesAvailable}
-        busy={runner.busyKey === selected.key} onClose={() => setSelectedKey(null)} onAction={runner.run} />}
+        busy={runner.busyKey === selected.key} onClose={() => { setSelectedKey(null); setSelectedFallback(null); }} onAction={runner.run} />}
     </AnimatePresence>
   </div>;
   return <ExtensionCenterLayout section="mine" dashboardEnabled={dashboardAvailable}

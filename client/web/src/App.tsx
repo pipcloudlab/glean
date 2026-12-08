@@ -19,6 +19,7 @@ import CommentManagementCenter from "@/components/CommentManagementCenter";
 import { openNoteComment } from "@/lib/noteCommentNavigation";
 import { openWorkspaceIssue, parseIssueAppPath } from "@/lib/workspaceIssueNavigation";
 import NavRail from "@/components/NavRail";
+import { useBuiltinDisabled } from "@/components/extension-center/useBuiltinDisabled";
 import SettingsModal from "@/components/SettingsModal";
 import { useRailMode } from "@/hooks/useRailMode";
 import { useMobileRailHidden } from "@/hooks/useMobileRailHidden";
@@ -508,6 +509,8 @@ function AppLayout() {
     }
   }, [appPathReady, state.viewMode]);
   const { prefs: userPrefs } = useUserPreferences();
+  // 管理员停用某内置模块时，若正停留在该模块，安全回到全部笔记，避免空白/不可达页面。
+  const { disabled: disabledBuiltinModules } = useBuiltinDisabled();
   // v16 P3 后续：Rail 视觉模式三档（icon / label / hidden）。
   // 约束：主侧栏折叠时强制显示 Rail（即便偏好是 hidden），
   // 否则用户会陷入"既无 Rail 又无主侧栏"的死局，找不到任何导航入口。
@@ -525,6 +528,12 @@ function AppLayout() {
       actions.setMobileView("list");
     }
   }, [actions, aiAvailable, state.viewMode]);
+  useEffect(() => {
+    if (disabledBuiltinModules.includes(state.viewMode)) {
+      actions.setViewMode("all");
+      actions.setMobileView("list");
+    }
+  }, [actions, disabledBuiltinModules, state.viewMode]);
   const isDiaryView = state.viewMode === "diary";
   const isFilesView = state.viewMode === "files";
   const isSharesView = state.viewMode === "shares";

@@ -23,17 +23,24 @@ export function cardActionFor(listing: ExtensionListing, appPagesAvailable = fal
   }
 }
 
-export function ExtensionCard({ listing, busy, onAction, compact = false, appPagesAvailable = false, menu }: {
+export function ExtensionCard({ listing, busy, compact = false, appPagesAvailable = false, menu, builtinDisabled, onToggleBuiltin, onAction }: {
   listing: ExtensionListing; busy: boolean; compact?: boolean; appPagesAvailable?: boolean;
   /** Secondary actions ("···"); the card itself keeps a single primary action. */
   menu?: React.ReactNode;
+  /** 内置模块停用开关（服务端持久化）；非内置模块不渲染。 */
+  builtinDisabled?: boolean;
+  onToggleBuiltin?: (enabled: boolean) => void;
   onAction: (listing: ExtensionListing, action: CardAction) => void;
 }) {
   const { t } = useTranslation();
   const primary = cardActionFor(listing, appPagesAvailable);
   const chips = statusChips(listing, t);
+  if (listing.kind === "builtin" && builtinDisabled) chips.push({ key: "builtin-disabled", tone: "muted", label: t("extensionCenter.state.disabled") });
   const meta = [listing.publisher, t(`extensionCenter.category.${listing.category}`)].filter(Boolean).join(" · ");
-  return <article data-extension-card={listing.key} className="flex min-w-0 flex-col rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm transition-interactive duration-fast ease-standard hover:border-accent-primary/40 hover:shadow-md">
+  const isBuiltin = listing.kind === "builtin";
+  return <article data-extension-card={listing.key} data-builtin={isBuiltin || undefined}
+    aria-disabled={busy || (isBuiltin && builtinDisabled)}
+    className={`flex min-w-0 flex-col rounded-2xl border border-app-border bg-app-surface p-4 shadow-sm transition-interactive duration-fast ease-standard hover:border-accent-primary/40 hover:shadow-md${isBuiltin && builtinDisabled ? " opacity-60" : ""}`}>
     <div className="flex items-start gap-3">
       <ExtensionIcon listing={listing} />
       <div className="min-w-0 flex-1">
@@ -49,9 +56,15 @@ export function ExtensionCard({ listing, busy, onAction, compact = false, appPag
       {chips.map((chip) => <Chip key={chip.key} tone={chip.tone}>{chip.label}</Chip>)}
     </div>}
     <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-      <Button type="button" size="sm" variant={primary.emphasis ? "default" : "outline"} disabled={busy} onClick={() => onAction(listing, primary.action)} className="min-h-11 md:min-h-9">
+      <Button type="button" size="sm" variant={primary.emphasis ? "default" : "outline"} disabled={busy || (isBuiltin && !!builtinDisabled)}
+        onClick={() => { if (!isBuiltin || !builtinDisabled) onAction(listing, primary.action); }} className="min-h-11 md:min-h-9">
         {busy && <Loader2 size={13} className="mr-1.5 animate-spin" />}{t(primary.labelKey)}
       </Button>
+      {isBuiltin && onToggleBuiltin && <Button type="button" size="sm" variant="ghost"
+        aria-label={builtinDisabled ? t("extensionCenter.installed.actions.builtinEnable") : t("extensionCenter.installed.actions.builtinDisable")}
+        onClick={() => onToggleBuiltin(!!builtinDisabled)} className="shrink-0 rounded-md px-2 text-accent-primary">
+        {builtinDisabled ? t("extensionCenter.installed.actions.builtinEnable") : t("extensionCenter.installed.actions.builtinDisable")}
+      </Button>}
       {menu}
     </div>
   </article>;

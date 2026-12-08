@@ -139,6 +139,8 @@ export const zhCNExtensionCenterTranslations = { extensionCenter: {
     detailsConfig: "详情与配置",
     more: "更多操作 · {{name}}",
   },
+  installed: { actions: { builtinEnable: "启用", builtinDisable: "停用" } },
+  office: { title: "Office 集成", description: "在笔记中查看与编辑 Word 文档，直接处理 .docx 附件。", adminOnly: "仅管理员可配置 Office 集成。" },
   advanced: {
     tab: "扩展管理",
     title: "高级设置",
@@ -406,6 +408,8 @@ export const enExtensionCenterTranslations = { extensionCenter: {
     detailsConfig: "Details and settings",
     more: "More actions · {{name}}",
   },
+  installed: { actions: { builtinEnable: "Enable", builtinDisable: "Disable" } },
+  office: { title: "Office integration", description: "View and edit Word documents in your notes, and work with .docx attachments.", adminOnly: "Only administrators can configure Office integration." },
   advanced: {
     tab: "Extensions",
     title: "Advanced settings",

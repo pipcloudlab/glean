@@ -20,12 +20,15 @@ import { PluginAppFrame } from "./PluginApps";
 import { BuiltinCardBody } from "./dashboard/BuiltinCards";
 import { StudioAppCardBody } from "./dashboard/StudioAppCard";
 import { BuiltinCardIcon, builtinCardText } from "./dashboard/dashboardUi";
+import { isBuiltinWidgetDisabled, useBuiltinDisabled } from "./extension-center/useBuiltinDisabled";
 import { pickerEntries, WidgetPicker, type PickerEntry } from "./dashboard/WidgetPicker";
 
 const SIZE_CLASS: Record<WidgetSize, string> = { small: "", medium: "md:col-span-2", large: "md:col-span-2 xl:col-span-3" };
 
 export default function PluginDashboard() {
   const { t } = useTranslation();
+  // 内置模块停用状态（服务端持久化）：停用的模块不再出现在工作台卡片中。
+  const { disabled: disabledBuiltinIds } = useBuiltinDisabled();
   const [widgets, setWidgets] = useState<PluginDashboardWidget[]>([]), [widgetsScope, setWidgetsScope] = useState<number | null>(null);
   const [layouts, setLayouts] = useState<DashboardLayouts | null>(null), [layoutsKey, setLayoutsKey] = useState<string | null>(null);
   const [history, setHistory] = useState<DashboardLayouts[]>([]);
@@ -263,6 +266,8 @@ export default function PluginDashboard() {
       {selected.items.map((item, index) => {
         if (item.hidden && !editing) return null;
         const resolution = resolveDashboardCard(item, widgetMap);
+        // 内置模块被停用时隐藏其仪表盘卡片（服务端持久化状态）。
+        if (resolution.type === "builtin" && isBuiltinWidgetDisabled(resolution.kind, disabledBuiltinIds)) return null;
         // Do not flash "unavailable" while plugin widgets are still loading.
         if (resolution.type === "dormant" && resolution.reason === "PLUGIN_UNAVAILABLE" && !widgetsLoaded) return null;
         const studioApp = resolution.type === "studio" ? studioMap.get(resolution.appId) : undefined;

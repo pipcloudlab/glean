@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   api: {
     getNotes: vi.fn(), createNote: vi.fn(), getTasks: vi.fn(), toggleTask: vi.fn(), getTaskStats: vi.fn(), getDiaryTimeline: vi.fn(),
   },
-  pluginApi: { features: vi.fn(), widgets: vi.fn(), widgetEvents: vi.fn(), personalApps: vi.fn() },
+  pluginApi: { features: vi.fn(), widgets: vi.fn(), widgetEvents: vi.fn(), personalApps: vi.fn(), getBuiltinDisabled: vi.fn() },
 }));
 vi.mock("@/lib/api", () => ({ api: mocks.api, getCurrentWorkspace: () => mocks.workspace.current }));
 vi.mock("@/lib/pluginApi", () => ({ pluginApi: mocks.pluginApi, PLUGIN_CONTRIBUTIONS_CHANGED_EVENT: "glean:plugin-contributions-changed" }));
@@ -46,6 +46,7 @@ beforeEach(() => {
   mocks.pluginApi.widgets.mockResolvedValue([]);
   mocks.pluginApi.widgetEvents.mockReturnValue(new Promise(() => undefined));
   mocks.pluginApi.personalApps.mockResolvedValue([]);
+  mocks.pluginApi.getBuiltinDisabled.mockResolvedValue({ disabled: [] });
   mocks.api.getNotes.mockResolvedValue([
     { id: "n-old", title: "Old", updatedAt: "2026-01-01 08:00:00" },
     { id: "n-new", title: "New", updatedAt: "2026-11-09 08:00:00" },
@@ -104,6 +105,15 @@ describe("workbench", () => {
     await render();
     await act(async () => (card("glean-builtin/today-tasks")!.querySelector('input[type="checkbox"]') as HTMLInputElement).click()); await flush();
     expect(mocks.api.toggleTask).toHaveBeenCalledWith("t1");
+  });
+
+  it("hides task and diary cards when their builtin modules are disabled", async () => {
+    mocks.pluginApi.getBuiltinDisabled.mockResolvedValue({ disabled: ["tasks", "diary"] });
+    await render();
+    for (const id of ["today-tasks", "task-stats", "diary-calendar"]) expect(card(`glean-builtin/${id}`)).toBeNull();
+    // 未停用的笔记/收藏卡片不受影响。
+    expect(card("glean-builtin/recent-notes")).not.toBeNull();
+    expect(card("glean-builtin/favorites")).not.toBeNull();
   });
 
   it("keeps a dormant placeholder for a missing plugin card instead of deleting it", async () => {

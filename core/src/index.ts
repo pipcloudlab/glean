@@ -38,6 +38,7 @@ import exportRouter from "./routes/export";
 import { handleMarkdownExportDownload } from "./services/markdownExportJobs";
 import dataFileRouter from "./routes/data-file";
 import settingsRouter from "./routes/settings";
+import builtinModulesRouter from "./routes/builtin-modules";
 import fontsRouter from "./routes/fonts";
 import attachmentsRouter, { handleDownloadAttachment, handleNamedImageAttachment, handleShortFileShareAttachment } from "./routes/attachments";
 import taskAttachmentsRouter, { handleDownloadTaskAttachment } from "./routes/task-attachments";
@@ -727,6 +728,7 @@ app.route("/api/user-preferences", userPreferencesRouter);
 app.route("/api/onboarding", onboardingRouter);
 
 app.route("/api/settings", settingsRouter);
+app.route("/api/builtin-modules", builtinModulesRouter);
 app.route("/api/fonts", fontsRouter);
 app.route("/api/attachments", attachmentsRouter);
 app.route("/api/task-attachments", taskAttachmentsRouter);

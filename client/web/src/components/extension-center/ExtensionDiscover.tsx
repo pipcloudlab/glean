@@ -14,6 +14,7 @@ import { ExtensionCard } from "./ExtensionCard";
 import { ExtensionCenterLayout } from "./ExtensionCenterLayout";
 import { ExtensionDetailDrawer } from "./ExtensionDetailDrawer";
 import { useExtensionActionRunner } from "./useExtensionActionRunner";
+import { useBuiltinDisabled } from "./useBuiltinDisabled";
 import { useExtensionCatalog } from "./useExtensionCatalog";
 
 function useOnline(): boolean {
@@ -55,16 +56,24 @@ export default function ExtensionDiscover({ dashboardAvailable, appPagesAvailabl
   const { t } = useTranslation();
   const { role, retry } = useCurrentUserRole();
   const aiAvailable = useAIConnectionAvailable();
+  // 已被管理员停用的内置模块不再出现在发现页（可在“我的扩展”重新启用）。
+  const { disabled: disabledBuiltinIds } = useBuiltinDisabled();
   const isAdmin = role.status === "ready" && role.isAdmin;
   const { state, reload } = useExtensionCatalog({ enabled: role.status === "ready", isAdmin, dashboardAvailable });
   const [query, setQuery] = useState("");
   const [requestedCategory, setCategory] = useState<ExtensionCategory | "all">("all");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const runner = useExtensionActionRunner(useCallback((listing: ExtensionListing) => setSelectedKey(listing.key), []));
+  // 与“我的扩展”相同：目录刷新前保留 runner 传入的最新快照，防止安装后抽屉闪退。
+  const [selectedFallback, setSelectedFallback] = useState<ExtensionListing | null>(null);
+  const runner = useExtensionActionRunner(useCallback((listing: ExtensionListing) => {
+    setSelectedKey(listing.key);
+    setSelectedFallback(listing);
+  }, []));
   const online = useOnline();
-  const listings = useMemo(() => aiAvailable
-    ? state.listings
-    : state.listings.filter((listing) => listing.kind !== "builtin" || listing.id !== "ai-chat"), [aiAvailable, state.listings]);
+  const listings = useMemo(() => state.listings
+    .filter((listing) => aiAvailable || listing.kind !== "builtin" || listing.id !== "ai-chat")
+    .filter((listing) => listing.kind !== "builtin" || !disabledBuiltinIds.includes(listing.id)),
+  [aiAvailable, disabledBuiltinIds, state.listings]);
   const category = requestedCategory === "ai" && !aiAvailable && !listings.some((listing) => listing.category === "ai")
     ? "all"
     : requestedCategory;
@@ -74,7 +83,9 @@ export default function ExtensionDiscover({ dashboardAvailable, appPagesAvailabl
   const categories = useMemo(() => EXTENSION_CATEGORIES.filter((value) => value === category || listings.some((listing) => listing.category === value)), [listings, category]);
   const featured = useMemo(() => (!query.trim() && category === "all" ? pickFeaturedListings(listings) : []), [listings, query, category]);
   // Re-derive from the latest server state so the drawer never shows a stale install status.
-  const selected = selectedKey ? listings.find((listing) => listing.key === selectedKey) || null : null;
+  const selected = selectedKey
+    ? listings.find((listing) => listing.key === selectedKey) || (selectedFallback?.key === selectedKey ? selectedFallback : null)
+    : null;
   useEffect(() => { if (selectedKey && state.status === "ready" && !selected) setSelectedKey(null); }, [selected, selectedKey, state.status]);
 
   if (role.status === "failed") {
@@ -147,7 +158,7 @@ export default function ExtensionDiscover({ dashboardAvailable, appPagesAvailabl
 
     <AnimatePresence>
       {selected && <ExtensionDetailDrawer key={selected.key} listing={selected} isAdmin={isAdmin} appPagesAvailable={appPagesAvailable}
-        busy={runner.busyKey === selected.key} onClose={() => setSelectedKey(null)} onAction={runner.run} />}
+        busy={runner.busyKey === selected.key} onClose={() => { setSelectedKey(null); setSelectedFallback(null); }} onAction={runner.run} />}
     </AnimatePresence>
   </div>;
   return <ExtensionCenterLayout section="discover" dashboardEnabled={dashboardAvailable}
