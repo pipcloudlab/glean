@@ -1225,7 +1225,7 @@ else
         IFS='.' read -r major minor patch <<EOF
 $latest
 EOF
-        patch=$((patch + 1))
+        patch=$((10#$patch + 1))
         echo "${major}.${minor}.${patch}"
     }
 
